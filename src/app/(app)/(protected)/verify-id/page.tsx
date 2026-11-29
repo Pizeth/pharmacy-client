@@ -88,10 +88,10 @@ const ButtonContainer = styled(Box, {
   name: PREFIX,
   slot: "ButtonContainer",
   overridesResolver: (_props, styles) => styles.buttonContainer,
-})(({ theme }) => ({
+})({
   display: "flex",
   flexDirection: "column", // Stack the input, error, and button h
-}));
+});
 
 function OfficerIdInput() {
   return (
@@ -251,7 +251,7 @@ export default function VerifyIdPage() {
     create(
       {
         resource: "api/account/link-employee", // Target backend API resource route
-        values: values,
+        values,
       },
       {
         onSuccess: async () => {
