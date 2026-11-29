@@ -23,7 +23,7 @@ import FormHelperText from "@mui/material/FormHelperText";
 
 const PREFIX = "RazethVerifyIdForm";
 
-export const Root = styled(Box, {
+const Root = styled(Box, {
   name: PREFIX,
   slot: "Root",
   overridesResolver: (_props, styles) => styles.root,
@@ -57,7 +57,7 @@ export const Root = styled(Box, {
   },
 }));
 
-export const FormContainer = styled("form", {
+const FormContainer = styled("form", {
   name: PREFIX,
   slot: "Form",
   overridesResolver: (_props, styles) => styles.form,
