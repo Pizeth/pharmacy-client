@@ -21,6 +21,14 @@ it("omits unchanged unique fields from a name-only update", async () => {
  await usersApi.save("edit", { name: "Jane Doe", username: user.username, email: user.email, password: "" }, user);
  expect(update).toHaveBeenCalledWith({ userId: "12", data: { name: "Jane Doe" } });
 });
+it("updates only the display username when capitalization changes", async () => {
+ const user = userSchema.parse({ id: "12", name: "Jane", username: "jane1", displayUsername: "Jane1", email: "jane@example.com" });
+ const update = jest.mocked(authClient.admin.updateUser).mockResolvedValue({
+   data: { ...user, displayUsername: "JANE1" }, error: null,
+ } as Awaited<ReturnType<typeof authClient.admin.updateUser>>);
+ await usersApi.save("edit", { name: user.name, username: "JANE1", email: user.email, password: "" }, user);
+ expect(update).toHaveBeenCalledWith({ userId: "12", data: { displayUsername: "JANE1" } });
+});
 it("sends combined filters and sorting through the shared server-query contract", async () => {
  const fetch = jest.fn<Promise<Response>, Parameters<typeof global.fetch>>().mockResolvedValue({ ok: true, json: async () => ({ users: [], total: 0 }) } as Response);
  global.fetch = fetch;
