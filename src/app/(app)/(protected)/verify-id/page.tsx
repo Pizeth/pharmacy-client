@@ -23,7 +23,7 @@ import FormHelperText from "@mui/material/FormHelperText";
 
 const PREFIX = "RazethVerifyIdForm";
 
-export const Root = styled(Box, {
+const Root = styled(Box, {
   name: PREFIX,
   slot: "Root",
   overridesResolver: (_props, styles) => styles.root,
@@ -57,7 +57,7 @@ export const Root = styled(Box, {
   },
 }));
 
-export const FormContainer = styled("form", {
+const FormContainer = styled("form", {
   name: PREFIX,
   slot: "Form",
   overridesResolver: (_props, styles) => styles.form,
@@ -88,10 +88,10 @@ const ButtonContainer = styled(Box, {
   name: PREFIX,
   slot: "ButtonContainer",
   overridesResolver: (_props, styles) => styles.buttonContainer,
-})(({ theme }) => ({
+})({
   display: "flex",
   flexDirection: "column", // Stack the input, error, and button h
-}));
+});
 
 function OfficerIdInput() {
   return (
@@ -251,7 +251,7 @@ export default function VerifyIdPage() {
     create(
       {
         resource: "api/account/link-employee", // Target backend API resource route
-        values: values,
+        values,
       },
       {
         onSuccess: async () => {

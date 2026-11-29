@@ -4,7 +4,7 @@ import { API_URL, TOKEN_KEY } from "@/types/constants";
 import { authClient } from "@/lib/auth-client";
 import { registerSchema } from "@/schema/auth.schema";
 const optionalDate = z.union([z.string(), z.date().transform(value => value.toISOString())]).nullish();
-export const userSchema = z.object({ createdAt: optionalDate, updatedAt: optionalDate, banReason: z.string().nullish(), banExpires: optionalDate, id: z.coerce.string(), name: z.string(), email: z.string(), role: z.string().nullish(), banned: z.boolean().nullish(), isLinked: z.boolean().nullish(), emailVerified: z.boolean().optional(), image: z.string().nullish(), roleId: z.number().nullish(), username: z.string().nullish() });
+export const userSchema = z.object({ createdAt: optionalDate, updatedAt: optionalDate, banReason: z.string().nullish(), banExpires: optionalDate, id: z.coerce.string(), name: z.string(), email: z.string(), role: z.string().nullish(), banned: z.boolean().nullish(), isLinked: z.boolean().nullish(), emailVerified: z.boolean().optional(), image: z.string().nullish(), roleId: z.number().nullish(), username: z.string().nullish(), displayUsername: z.string().nullish() });
 export const roleSchema = z.object({ id: z.number(), name: z.string(), description: z.string().nullish(), icon: z.string().nullish(), color: z.string().nullish() });
 export type UserRole = z.infer<typeof roleSchema>;
 export const userDetailSchema = userSchema.extend({
@@ -68,7 +68,15 @@ export const usersApi = {
       const data = unwrap(await authClient.admin.createUser({ ...identity, data: { username: username.toLowerCase(), displayUsername: username } })); return userSchema.parse(data.user);
     }
     if (!record) throw new Error("User not found.");
-    const data = unwrap(await authClient.admin.updateUser({ userId: record.id, data: { name: fields.name, email: fields.email, ...(fields.username ? { username: fields.username.toLowerCase(), displayUsername: fields.username } : {}) } }));
-    return userSchema.parse(data);
+    const username = fields.username?.toLowerCase();
+    const displayUsername = record.displayUsername ?? record.username;
+    const changes = {
+      ...(fields.name !== record.name ? { name: fields.name } : {}),
+      ...(fields.email.toLowerCase() !== record.email.toLowerCase() ? { email: fields.email } : {}),
+      ...(username && username !== record.username?.toLowerCase() ? { username } : {}),
+      ...(username && fields.username !== displayUsername ? { displayUsername: fields.username } : {}),
+    };
+    if (Object.keys(changes).length === 0) return record;
+    return userSchema.parse(unwrap(await authClient.admin.updateUser({ userId: record.id, data: changes })));
   },
 };

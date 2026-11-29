@@ -18,7 +18,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
     username: (value: string) => mode === "edit" && value.toLowerCase() === record?.username?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
   }), [mode, record?.email, record?.username, emailValidate, usernameValidate]);
   const form = useForm({
-    defaultValues: { name: record?.name ?? "", username: record?.username ?? "", email: record?.email ?? "", password: "" },
+    defaultValues: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
     resolver: hybridResolver(mode === "create" ? createUserInputSchema : userInputSchema, asyncMap),
     mode: "onChange",
   });

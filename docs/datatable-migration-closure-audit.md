@@ -72,12 +72,94 @@ change uses the current session and account state and stores the R2 URL in
 field is empty. This flow depends on deploying the API endpoint before the
 client and has yet to be verified on a deployed environment.
 
-The old `/api/admin/[...slug]` proxy remains a separate route audit item. Its
-implementation forwards server credentials, and the active legacy Users provider
-uses its own configured API URL. Verify the proxy's callers and authorization
-boundary independently before deciding its retirement.
+The old `/api/admin/[[...slug]]` proxy forwarded server credentials without
+checking the caller in the route handler. The only application reference to
+the proxy was in commented code. The active legacy Users provider calls the
+configured application API directly. The proxy can therefore be removed
+independently of `/admin-old`.
 
 Unreferenced React Admin login and FTS prototype sources are preserved as
 commented TypeScript files under `archive/legacy-react-admin`. Each archived
 file records its original path. Components still used by `/admin-old` or shared
 application routes remain active.
+
+## November 29 legacy Users contract investigation
+
+The isolated browser run signed in with a disposable Better Auth admin and
+linked profile. The modern Users list loaded, selecting the test row enabled
+its overflow menu, and its detail page displayed the Print action. Opening
+`/admin-old` in the same browser sent the user to `/admin-old#/login`.
+The disposable user, profile, account and sessions were removed and checked
+after the run.
+
+| Workflow | Legacy client contract | Current replacement |
+| --- | --- | --- |
+| Sign-in | React Admin checks browser storage for `oidc_user` and `oidc_tokens`. Its provider posts to `/auth/login`, `/auth/validate` and `/auth/refresh`, expecting the old user and token response. | The shared login calls Better Auth email or username sign-in with a Turnstile token. The old Nest auth controller is commented out. |
+| List and detail | The registered resource is singular `user`. The provider builds URLs from the configured application API and consumes the legacy pagination and record formats. | The modern list uses the versioned plural Users query. Detail uses the authorized admin detail endpoint and maps current user, profile and account fields. |
+| Create | The provider posts to `<API_URL>/user` with legacy fields such as `authMethod`, `createdBy` and optional avatar multipart data. | The modern form calls Better Auth admin create. The Nest plural Users create route has a separate contract and does not provide the legacy singular endpoint. Account Settings handles self-service avatar changes. |
+| Edit and delete | The provider sends `PUT <API_URL>/user` and `DELETE <API_URL>/user/:id`. The edit form can submit a legacy role, avatar and `lastUpdatedBy`. | The modern forms call Better Auth admin update and remove. The current Nest Users controller has no matching PUT or DELETE handlers. The modern edit form updates identity fields. Role assignment and admin-managed avatar changes are outside that form's current scope. |
+
+The browser evidence covers sign-in and read behavior. The legacy write
+findings are source-level contract checks. Finish modern create, edit and
+delete acceptance with a second synthetic record and verify cleanup. Treat
+legacy role editing, actor inputs and admin avatar uploads as separate
+capability decisions before retiring the route. If deep links are carried
+forward, account for React Admin hash paths in the client because the
+fragment is unavailable to server-side redirects. Keep the shared React
+Admin theme dependency in place until its live consumers have been migrated.
+
+The next isolated run reproduced a name-only edit failing because Better
+Auth received the unchanged username. After limiting the update payload to
+changed fields, the dedicated edit page saved the name and the Users list
+displayed it. The row delete dialog removed a separately seeded record.
+Create remains pending: the form rejected the disposable address and also
+reported an MX validation failure for the supplied Gmail address, even
+though the host resolved Gmail MX records. No create request was submitted.
+The test users and linked records were removed and checked after the run.
+
+A DNS-only reproduction showed Node's default resolver returning
+`ECONNREFUSED`, which the email library reported as missing MX records.
+Using the host's configured Wi-Fi resolvers for the disposable API process
+allowed the form to validate the address and submit. Better Auth then
+rejected creation for missing Sentinel device identification. The isolated
+launch cleared its Sentinel server credentials. A matching isolated SDK and
+server configuration is needed to verify successful creation with the guard
+enabled. Cleanup confirmed no test account or session remained.
+
+Better Auth onboarding for **Razeth Realtime Test** uses
+`https://realtime-test.razeth.com` with the default `/api/auth` base path.
+The first verification attempt stopped at the Cloudflare Access sign-in
+redirect. The service credential below let the dashboard complete
+verification with the disposable API running.
+
+Cloudflare Access policy **Better Auth Realtime Test Connection** uses
+Service Auth and selects the service token of the same name. Its sole
+attachment is **Pharmacy realtime acceptance** at
+`realtime-test.razeth.com`. The owner sign-in policy is still attached.
+Better Auth verified the connection using the two Cloudflare Access
+headers and opened the [Razeth Realtime Test project](https://dash.better-auth.com/razeth-realtime-test).
+A request without the service headers still returned HTTP 302.
+The replacement token was issued November 29, 2026 with a one-year
+duration. The first token, **Better Auth Realtime Test**, has no policy
+attachment. Its one-time secret appeared in inspection output during setup.
+Remove that unused token with owner approval.
+
+Infisical **Razeth / Development / /** stores the dashboard key as
+`REALTIME_TEST_SENTINEL_API_KEY`. Map this to `BETTER_AUTH_API_KEY` only
+when launching the disposable API after its database identity check.
+Keep the Cloudflare service-token values in Better Auth's saved connection
+headers. The test project dashboard presents Sentinel as a Pro feature.
+The test identify URL remains unconfigured. Successful Create User
+acceptance still requires an enabled Sentinel project and the matching
+identify URL in both the API and client Development environments.
+
+### Production Create User acceptance
+
+On November 29, the owner approved one synthetic user in production using
+an authorized admin session. The dedicated Create User page validated the
+test email and username, submitted successfully with production Sentinel,
+and returned to the Users list. The synthetic record appeared in search.
+After the owner confirmed permanent deletion of that exact record, the
+Users list reported no matching users and zero results for its username.
+This verifies production create and cleanup through the application.
+The disposable Sentinel configuration remains pending.
