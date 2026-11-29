@@ -72,10 +72,11 @@ change uses the current session and account state and stores the R2 URL in
 field is empty. This flow depends on deploying the API endpoint before the
 client and has yet to be verified on a deployed environment.
 
-The old `/api/admin/[...slug]` proxy remains a separate route audit item. Its
-implementation forwards server credentials, and the active legacy Users provider
-uses its own configured API URL. Verify the proxy's callers and authorization
-boundary independently before deciding its retirement.
+The old `/api/admin/[[...slug]]` proxy forwarded server credentials without
+checking the caller in the route handler. The only application reference to
+the proxy was in commented code. The active legacy Users provider calls the
+configured application API directly. The proxy can therefore be removed
+independently of `/admin-old`.
 
 Unreferenced React Admin login and FTS prototype sources are preserved as
 commented TypeScript files under `archive/legacy-react-admin`. Each archived
