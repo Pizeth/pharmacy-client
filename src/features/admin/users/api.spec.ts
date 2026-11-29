@@ -1,6 +1,6 @@
 import { usersApi, userSchema } from "./api";
 import { authClient } from "@/lib/auth-client";
-jest.mock("@/lib/auth-client", () => ({ authClient: { admin: { createUser: jest.fn() } } }));
+jest.mock("@/lib/auth-client", () => ({ authClient: { admin: { createUser: jest.fn(), updateUser: jest.fn() } } }));
 const originalFetch = global.fetch;
 afterEach(() => { global.fetch = originalFetch; jest.restoreAllMocks(); });
 it("sends the validated username through Better Auth's additional data", async () => {
@@ -12,6 +12,14 @@ it("sends the validated username through Better Auth's additional data", async (
 it("shows a readable not-found message for an empty detail response", async () => {
  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => null } as Response);
  await expect(usersApi.detail("123")).rejects.toThrow("User not found.");
+});
+it("omits unchanged unique fields from a name-only update", async () => {
+ const user = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com" };
+ const update = jest.mocked(authClient.admin.updateUser).mockResolvedValue({
+   data: { ...user, name: "Jane Doe" }, error: null,
+ } as Awaited<ReturnType<typeof authClient.admin.updateUser>>);
+ await usersApi.save("edit", { name: "Jane Doe", username: user.username, email: user.email, password: "" }, user);
+ expect(update).toHaveBeenCalledWith({ userId: "12", data: { name: "Jane Doe" } });
 });
 it("sends combined filters and sorting through the shared server-query contract", async () => {
  const fetch = jest.fn<Promise<Response>, Parameters<typeof global.fetch>>().mockResolvedValue({ ok: true, json: async () => ({ users: [], total: 0 }) } as Response);

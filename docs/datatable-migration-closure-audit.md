@@ -82,3 +82,37 @@ Unreferenced React Admin login and FTS prototype sources are preserved as
 commented TypeScript files under `archive/legacy-react-admin`. Each archived
 file records its original path. Components still used by `/admin-old` or shared
 application routes remain active.
+
+## November 29 legacy Users contract investigation
+
+The isolated browser run signed in with a disposable Better Auth admin and
+linked profile. The modern Users list loaded, selecting the test row enabled
+its overflow menu, and its detail page displayed the Print action. Opening
+`/admin-old` in the same browser sent the user to `/admin-old#/login`.
+The disposable user, profile, account and sessions were removed and checked
+after the run.
+
+| Workflow | Legacy client contract | Current replacement |
+| --- | --- | --- |
+| Sign-in | React Admin checks browser storage for `oidc_user` and `oidc_tokens`. Its provider posts to `/auth/login`, `/auth/validate` and `/auth/refresh`, expecting the old user and token response. | The shared login calls Better Auth email or username sign-in with a Turnstile token. The old Nest auth controller is commented out. |
+| List and detail | The registered resource is singular `user`. The provider builds URLs from the configured application API and consumes the legacy pagination and record formats. | The modern list uses the versioned plural Users query. Detail uses the authorized admin detail endpoint and maps current user, profile and account fields. |
+| Create | The provider posts to `<API_URL>/user` with legacy fields such as `authMethod`, `createdBy` and optional avatar multipart data. | The modern form calls Better Auth admin create. The Nest plural Users create route has a separate contract and does not provide the legacy singular endpoint. Account Settings handles self-service avatar changes. |
+| Edit and delete | The provider sends `PUT <API_URL>/user` and `DELETE <API_URL>/user/:id`. The edit form can submit a legacy role, avatar and `lastUpdatedBy`. | The modern forms call Better Auth admin update and remove. The current Nest Users controller has no matching PUT or DELETE handlers. The modern edit form updates identity fields. Role assignment and admin-managed avatar changes are outside that form's current scope. |
+
+The browser evidence covers sign-in and read behavior. The legacy write
+findings are source-level contract checks. Finish modern create, edit and
+delete acceptance with a second synthetic record and verify cleanup. Treat
+legacy role editing, actor inputs and admin avatar uploads as separate
+capability decisions before retiring the route. If deep links are carried
+forward, account for React Admin hash paths in the client because the
+fragment is unavailable to server-side redirects. Keep the shared React
+Admin theme dependency in place until its live consumers have been migrated.
+
+The next isolated run reproduced a name-only edit failing because Better
+Auth received the unchanged username. After limiting the update payload to
+changed fields, the dedicated edit page saved the name and the Users list
+displayed it. The row delete dialog removed a separately seeded record.
+Create remains pending: the form rejected the disposable address and also
+reported an MX validation failure for the supplied Gmail address, even
+though the host resolved Gmail MX records. No create request was submitted.
+The test users and linked records were removed and checked after the run.

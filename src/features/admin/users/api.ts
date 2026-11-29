@@ -68,7 +68,15 @@ export const usersApi = {
       const data = unwrap(await authClient.admin.createUser({ ...identity, data: { username: username.toLowerCase(), displayUsername: username } })); return userSchema.parse(data.user);
     }
     if (!record) throw new Error("User not found.");
-    const data = unwrap(await authClient.admin.updateUser({ userId: record.id, data: { name: fields.name, email: fields.email, ...(fields.username ? { username: fields.username.toLowerCase(), displayUsername: fields.username } : {}) } }));
-    return userSchema.parse(data);
+    const username = fields.username?.toLowerCase();
+    const changes = {
+      ...(fields.name !== record.name ? { name: fields.name } : {}),
+      ...(fields.email.toLowerCase() !== record.email.toLowerCase() ? { email: fields.email } : {}),
+      ...(username && username !== record.username?.toLowerCase()
+        ? { username, displayUsername: fields.username }
+        : {}),
+    };
+    if (Object.keys(changes).length === 0) return record;
+    return userSchema.parse(unwrap(await authClient.admin.updateUser({ userId: record.id, data: changes })));
   },
 };
