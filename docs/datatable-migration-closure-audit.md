@@ -116,3 +116,50 @@ Create remains pending: the form rejected the disposable address and also
 reported an MX validation failure for the supplied Gmail address, even
 though the host resolved Gmail MX records. No create request was submitted.
 The test users and linked records were removed and checked after the run.
+
+A DNS-only reproduction showed Node's default resolver returning
+`ECONNREFUSED`, which the email library reported as missing MX records.
+Using the host's configured Wi-Fi resolvers for the disposable API process
+allowed the form to validate the address and submit. Better Auth then
+rejected creation for missing Sentinel device identification. The isolated
+launch cleared its Sentinel server credentials. A matching isolated SDK and
+server configuration is needed to verify successful creation with the guard
+enabled. Cleanup confirmed no test account or session remained.
+
+Better Auth onboarding for **Razeth Realtime Test** uses
+`https://realtime-test.razeth.com` with the default `/api/auth` base path.
+The first verification attempt stopped at the Cloudflare Access sign-in
+redirect. The service credential below let the dashboard complete
+verification with the disposable API running.
+
+Cloudflare Access policy **Better Auth Realtime Test Connection** uses
+Service Auth and selects the service token of the same name. Its sole
+attachment is **Pharmacy realtime acceptance** at
+`realtime-test.razeth.com`. The owner sign-in policy is still attached.
+Better Auth verified the connection using the two Cloudflare Access
+headers and opened the [Razeth Realtime Test project](https://dash.better-auth.com/razeth-realtime-test).
+A request without the service headers still returned HTTP 302.
+The replacement token was issued November 29, 2026 with a one-year
+duration. The first token, **Better Auth Realtime Test**, has no policy
+attachment. Its one-time secret appeared in inspection output during setup.
+Remove that unused token with owner approval.
+
+Infisical **Razeth / Development / /** stores the dashboard key as
+`REALTIME_TEST_SENTINEL_API_KEY`. Map this to `BETTER_AUTH_API_KEY` only
+when launching the disposable API after its database identity check.
+Keep the Cloudflare service-token values in Better Auth's saved connection
+headers. The test project dashboard presents Sentinel as a Pro feature.
+The test identify URL remains unconfigured. Successful Create User
+acceptance still requires an enabled Sentinel project and the matching
+identify URL in both the API and client Development environments.
+
+### Production Create User acceptance
+
+On November 29, the owner approved one synthetic user in production using
+an authorized admin session. The dedicated Create User page validated the
+test email and username, submitted successfully with production Sentinel,
+and returned to the Users list. The synthetic record appeared in search.
+After the owner confirmed permanent deletion of that exact record, the
+Users list reported no matching users and zero results for its username.
+This verifies production create and cleanup through the application.
+The disposable Sentinel configuration remains pending.
