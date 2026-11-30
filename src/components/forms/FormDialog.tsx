@@ -173,6 +173,30 @@ export function FormDialog(inProps: FormDialogProps) {
 
   const subtitleId = useId();
 
+  const openPage = dedicatedPageHref && <Tooltip title={dedicatedPageLabel}>
+    <span>
+      {pending ? <HeaderButtonRoot size="small" disabled aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderButtonRoot>
+        : <HeaderLinkRoot size="small" component={NextLink} href={dedicatedPageHref} aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderLinkRoot>}
+    </span>
+  </Tooltip>;
+  const heading = <HeaderRoot component="div">
+    <HeaderLayoutRoot>
+      <HeaderMainRoot>
+        {icon && <HeaderIconRoot>{icon}</HeaderIconRoot>}
+        <HeaderTextRoot>
+          <Typography id={titleId} component="h2" variant="h6">{title}</Typography>
+          {subtitle && <SubtitleRoot id={subtitleId} variant="body2">{subtitle}</SubtitleRoot>}
+        </HeaderTextRoot>
+      </HeaderMainRoot>
+      <HeaderActionsRoot>
+        {openPage}
+        <HeaderButtonRoot aria-label={closeAriaLabel} disabled={pending} onClick={onClose}>
+          <CloseRounded />
+        </HeaderButtonRoot>
+      </HeaderActionsRoot>
+    </HeaderLayoutRoot>
+  </HeaderRoot>;
+
   return (
     <Root
       open={open}
@@ -197,41 +221,7 @@ export function FormDialog(inProps: FormDialogProps) {
       aria-describedby={subtitle ? subtitleId : undefined}
       PaperComponent={CardRoot}
     >
-      <HeaderRoot component="div">
-        <HeaderLayoutRoot>
-          <HeaderMainRoot>
-            {icon && <HeaderIconRoot>{icon}</HeaderIconRoot>}
-
-            <HeaderTextRoot>
-              <Typography id={titleId} component="h2" variant="h6">
-                {title}
-              </Typography>
-
-              {subtitle && (
-                <SubtitleRoot id={subtitleId} variant="body2">
-                  {subtitle}
-                </SubtitleRoot>
-              )}
-            </HeaderTextRoot>
-          </HeaderMainRoot>
-
-          <HeaderActionsRoot>
-            {dedicatedPageHref && <Tooltip title={dedicatedPageLabel}>
-              <span>
-                {pending ? <HeaderButtonRoot size="small" disabled aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderButtonRoot>
-                  : <HeaderLinkRoot size="small" component={NextLink} href={dedicatedPageHref} aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderLinkRoot>}
-              </span>
-            </Tooltip>}
-            <HeaderButtonRoot
-              aria-label={closeAriaLabel}
-              disabled={pending}
-              onClick={onClose}
-            >
-              <CloseRounded />
-            </HeaderButtonRoot>
-          </HeaderActionsRoot>
-        </HeaderLayoutRoot>
-      </HeaderRoot>
+      {heading}
 
       <FormContentRoot dividers>{children}</FormContentRoot>
     </Root>
