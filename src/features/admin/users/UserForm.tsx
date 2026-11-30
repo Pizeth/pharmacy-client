@@ -96,9 +96,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   const identityDisabled = saving || Boolean(created);
   const label = saving ? "Saving…" : form.formState.isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabels[mode];
   const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : mode !== "delete" && !form.formState.isValid);
-  return <>
-    <FormProvider {...form}>
-      <Form noValidate aria-busy={pending} onSubmit={submit}>
+  const editor = <Form noValidate aria-busy={pending} onSubmit={submit}>
     {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
       <UserIdentityFields creating={mode === "create"} disabled={identityDisabled} />
       {mode === "create" && !created && <PasswordField name="password" label="Temporary password" iconStart={<LockOutlined fontSize="small" />} required fullWidth autoComplete="new-password" helperText="At least 8 characters. Share securely with the account owner." disabled={mutation.isPending} />}
@@ -114,8 +112,9 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
         {label}
       </Button>
     </FormActions>
-      </Form>
-    </FormProvider>
+  </Form>;
+  return <>
+    <FormProvider {...form}>{editor}</FormProvider>
     {mode === "edit" && record && <UserRoleAssignmentForm key={record.id} userId={record.id} onPendingChange={setRolePending} />}
   </>;
 }
