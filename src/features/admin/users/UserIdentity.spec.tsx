@@ -23,7 +23,8 @@ it("keeps credentials out of the user-detail view contract", () => {
 
 it.each(["sys-admin", "SYS_ADMIN", "Sys Admin"])("uses primary for %s without a saved color", name => {
   render(<RoleBadge role={{ id: 1, name }} />);
-  const badge = screen.getByText(name).closest(".MuiChip-root")!;
+  const badge = screen.getByText(name).closest(".MuiChip-root");
+  if (!badge) throw new Error("Expected a shared role badge");
   expect(badge).toHaveAttribute("data-tone", "primary");
   expect(getComputedStyle(badge).borderRadius).toBe("999px");
   expect(getComputedStyle(badge).padding).toBe("1px 6px");

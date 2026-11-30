@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, MenuItem, TextField } from "@mui/material";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
-import * as S from "../social/styles";
+import { Form } from "../social/styles";
 
 export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: string; onPendingChange: (pending: boolean) => void }) {
   const client = useQueryClient();
   const queryKey = ["user-role-assignment", userId];
-  const [draft, setDraft] = useState<{ roleId: number | null; version: number | null }>();
+  const [draft, setDraft] = useState<{ roleId: number | null; version: number | null } | null>(null);
   const assignment = useQuery({
     queryKey,
     queryFn: ({ signal }) => rolesApi.userAssignment(userId, signal),
@@ -25,7 +25,7 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
       rolesApi.assignUserRole(userId, input.roleId, input.version),
     onSuccess: async (result: UserRoleAssignment) => {
       client.setQueryData(queryKey, result);
-      setDraft(undefined);
+      setDraft(null);
       await Promise.all([
         client.invalidateQueries({ queryKey: ["admin-users"] }),
         client.invalidateQueries({ queryKey: ["admin-roles"] }),
@@ -40,7 +40,7 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
   const current = assignment.data;
   const roleId = draft ? draft.roleId : current.roleId;
   const options = (roles.data ?? []).filter(role => role.isEnabled && !role.isProtected);
-  return <S.Form onSubmit={event => {
+  return <Form onSubmit={event => {
     event.preventDefault();
     if (draft && !save.isPending) save.mutate(draft);
   }}>
@@ -57,12 +57,12 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
     {roles.error && <Alert severity="error">Could not load available roles.</Alert>}
     {save.error && <Alert severity="error">{save.error.message}</Alert>}
     {save.error instanceof RoleRequestError && save.error.status === 409 &&
-      <Button type="button" onClick={() => {
-        setDraft(undefined);
+      <Button type="button" onClick={async () => {
+        setDraft(null);
         save.reset();
-        void assignment.refetch();
+        await assignment.refetch();
       }}>Reload role</Button>}
     {save.isSuccess && <Alert severity="success">Application role saved.</Alert>}
     <Button type="submit" variant="contained" disabled={!draft || roleId === current.roleId || save.isPending || assignment.isFetching}>Save role</Button>
-  </S.Form>;
+  </Form>;
 }

@@ -20,7 +20,7 @@ it("passes an optional HTTPS avatar URL to Better Auth without uploading a file"
  const input = { name: user.name, username: "Jane1", email: user.email, password: "12345678" };
  await expect(usersApi.save("create", input, undefined, image)).resolves.toMatchObject({ image });
  expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ data: { username: "jane1", displayUsername: "Jane1", image } }));
- await expect(usersApi.save("create", input, undefined, "javascript:alert(1)")).rejects.toThrow();
+ await expect(usersApi.save("create", input, undefined, "data:image/png;base64,AA==")).rejects.toThrow();
  await expect(usersApi.save("create", input, undefined, "https://name:password@images.example.com/avatar.png")).rejects.toThrow();
 });
 it("omits unchanged unique fields from a name-only update", async () => {
