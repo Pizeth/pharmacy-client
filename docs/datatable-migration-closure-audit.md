@@ -163,3 +163,21 @@ After the owner confirmed permanent deletion of that exact record, the
 Users list reported no matching users and zero results for its username.
 This verifies production create and cleanup through the application.
 The disposable Sentinel configuration remains pending.
+
+### November 30 acceptance status after PR #77
+
+| Area | Verified evidence | Remaining acceptance |
+| --- | --- | --- |
+| Legacy route and API | PR #77 removed the unused Supabase proxy. The legacy auth and singular Users contracts were checked against current API source. Modern sign-in with a linked profile passed in the disposable browser. | Exercise denied list, detail and mutation paths in the isolated environment. Decide how to handle supported legacy hash bookmarks before redirecting `/admin-old`. |
+| Modern Users CRUD | Disposable list, detail, name-only edit and delete passed. Production Create User and deletion of its synthetic fixture passed with owner approval. The capitalization fix has automated regression coverage. | Exercise browser duplicate validation, rejected mutations, double submission, and dedicated-route and dialog parity. Keep disposable Create User open until test Sentinel is configured. |
+| Table interactions | Browser selection gating passed. Users tests cover server paging, combined filters and sorting, and the detail print action. | Verify keyboard shortcuts, table/card continuity, 420/900/1280px viewports, and light/dark and LTR/RTL presentation in the browser. |
+| Print | The shared renderer test covers mounting all loaded rows on `beforeprint` and restoring windowing on `afterprint`. The Users detail action was visible in the disposable browser. | Verify print preview excludes controls, shows only the intended loaded page and formats the record detail as A4. |
+| Cleanup | Disposable fixtures and sessions were removed and checked. Production search returned zero results for the synthetic username after cleanup. | Repeat fixture cleanup for future signed-in runs. |
+
+Keep admin role assignment and admin-managed avatar replacement as explicit
+product decisions before retiring the legacy route. Preserve application
+Role/CASL authorization independently of Better Auth account administration.
+
+The November 30 rerun passed 77 client Users and shared renderer tests and
+7 API authentication-security and Users query tests. These automated
+results complement the browser evidence above.
