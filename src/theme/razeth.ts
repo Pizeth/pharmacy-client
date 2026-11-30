@@ -1,4 +1,5 @@
 "use client";
+import { resourceFormGlass } from "./resourceFormGlass";
 import { resourceFormStyles } from "@/components/forms/resourceFormStyles";
 import { ROW_ACTION_CARD_PADDING } from "@/components/DataTable/mui/columns/actions/rowActionStyles";
 
@@ -247,7 +248,7 @@ const standardizedFormComponents = {
         borderRadius: theme.spacing(2.5),
         overflow: "hidden",
         backgroundImage: "none",
-        backgroundColor: (theme.vars ?? theme).palette.background.paper,
+        ...resourceFormGlass(theme),
       }),
 
       heading: ({ theme }: { theme: Theme }) => ({

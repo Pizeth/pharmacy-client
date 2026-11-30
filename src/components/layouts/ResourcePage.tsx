@@ -6,6 +6,7 @@ import type { ContainerProps, TypographyProps } from "@mui/material";
 import { styled, useThemeProps } from "@mui/material/styles";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import Image from "next/image";
+import { resourceFormGlass } from "@/theme/resourceFormGlass";
 // import { ShieldCheck } from "lucide-react";
 
 const PREFIX = "RazethResourcePage";
@@ -49,8 +50,7 @@ const SurfaceRoot = styled(Paper, {
 })({});
 
 const FormSurface = styled(SurfaceRoot, { name: PREFIX, slot: "FormSurface" })(({ theme }) => ({
-  backgroundColor: `color-mix(in srgb, ${(theme.vars ?? theme).palette.background.paper} 68%, transparent)`,
-  backdropFilter: "blur(18px)",
+  ...resourceFormGlass(theme),
   [theme.breakpoints.down("sm")]: { padding: theme.spacing(2) },
 }));
 
