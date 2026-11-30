@@ -8,9 +8,10 @@ const mockEmail = jest.fn().mockResolvedValue(true);
 const mockUsername = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/hooks/useFieldValidation", () => ({ useAsyncFieldRule: (source: string) => ({ validate: source === "email" ? mockEmail : mockUsername, invalidate: jest.fn() }) }));
 const record = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com", role: "user" };
+const revokePreviewUrl = jest.fn();
 Object.defineProperties(URL, {
   createObjectURL: { configurable: true, value: jest.fn(() => "blob:avatar-preview") },
-  revokeObjectURL: { configurable: true, value: jest.fn() },
+  revokeObjectURL: { configurable: true, value: revokePreviewUrl },
 });
 beforeEach(() => { mockEmail.mockReset().mockResolvedValue(true); mockUsername.mockReset().mockResolvedValue(true); });
 afterEach(() => jest.restoreAllMocks());
@@ -28,9 +29,9 @@ it("validates create fields and submits the shared form", async () => {
   await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   const submit = await screen.findByRole("button", { name: "Create user" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
-  await waitFor(() => expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }), undefined));
+  await waitFor(() => { expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }), undefined); });
 });
 it("blocks a username or email that signup reports as already registered", async () => {
   mockEmail.mockResolvedValue("Email already exists");
@@ -43,7 +44,7 @@ it("blocks a username or email that signup reports as already registered", async
   expect(await screen.findByText("Email already exists")).toBeInTheDocument();
   expect(await screen.findByText("Username already exists")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Create user" }));
-  await waitFor(() => expect(screen.getByText("Email already exists")).toBeInTheDocument());
+  await waitFor(() => { expect(screen.getByText("Email already exists")).toBeInTheDocument(); });
   expect(save).not.toHaveBeenCalled();
 });
 it("retries the optional avatar without creating a second account", async () => {
@@ -57,7 +58,7 @@ it("retries the optional avatar without creating a second account", async () => 
   await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   const submit = await screen.findByRole("button", { name: "Create user" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   const avatar = new File(["image"], "avatar.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("Avatar file (optional)"), { target: { files: [avatar] } });
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "blob:avatar-preview");
@@ -66,12 +67,12 @@ it("retries the optional avatar without creating a second account", async () => 
   expect(await screen.findByText("Upload failed")).toBeInTheDocument();
   expect(success).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Retry avatar upload" }));
-  await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+  await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
   expect(save).toHaveBeenCalledTimes(1);
   expect(upload).toHaveBeenCalledTimes(2);
   expect(upload).toHaveBeenLastCalledWith(record.id, avatar);
   cleanup();
-  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:avatar-preview");
+  expect(revokePreviewUrl).toHaveBeenCalledWith("blob:avatar-preview");
 });
 it("accepts an image URL in place of an uploaded avatar", async () => {
   const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
@@ -81,7 +82,7 @@ it("accepts an image URL in place of an uploaded avatar", async () => {
   await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
+  await waitFor(() => { expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled(); });
   fireEvent.mouseDown(screen.getByRole("combobox", { name: /Avatar source/ }));
   fireEvent.click(await screen.findByRole("option", { name: "Image URL" }));
   const field = screen.getByRole("textbox", { name: "Image URL" });
@@ -91,14 +92,14 @@ it("accepts an image URL in place of an uploaded avatar", async () => {
   fireEvent.change(field, { target: { value: url } });
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", url);
   fireEvent.click(screen.getByRole("button", { name: "Create user" }));
-  await waitFor(() => expect(success).toHaveBeenCalled());
+  await waitFor(() => { expect(success).toHaveBeenCalled(); });
   expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane" }), undefined, url);
   expect(upload).not.toHaveBeenCalled();
 });
 it("keeps the edit form open when the API rejects an update", async () => {
   jest.spyOn(usersApi, "save").mockRejectedValue(new Error("Email already exists")); const success = mount("edit");
   const submit = await screen.findByRole("button", { name: "Save user" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   expect(await screen.findByText("Email already exists")).toBeInTheDocument(); expect(success).not.toHaveBeenCalled();
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
@@ -113,7 +114,7 @@ it("saves the application role with the version shown in the form", async () => 
   const saveUser = jest.spyOn(usersApi, "save");
   mount("edit");
   const role = await screen.findByRole("combobox", { name: "Application role" });
-  await waitFor(() => expect(role).not.toHaveAttribute("aria-disabled", "true"));
+  await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
   fireEvent.mouseDown(role);
   fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
   fireEvent.click(screen.getByRole("button", { name: "Save role" }));
@@ -129,5 +130,5 @@ it("only deletes after confirmation and blocks repeated submissions", async () =
   const pending = await screen.findByRole("button", { name: "Saving…" });
   expect(pending).toBeDisabled();
   fireEvent.click(pending);
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(1)); resolve(record); await waitFor(() => expect(success).toHaveBeenCalled());
+  await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); }); resolve(record); await waitFor(() => { expect(success).toHaveBeenCalled(); });
 });

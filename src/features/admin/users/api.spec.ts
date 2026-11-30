@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { usersApi, userSchema } from "./api";
 import { authClient } from "@/lib/auth-client";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: { createUser: jest.fn(), updateUser: jest.fn() } } }));
@@ -13,11 +14,17 @@ it("shows a readable not-found message for an empty detail response", async () =
  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => null } as Response);
  await expect(usersApi.detail("123")).rejects.toThrow("User not found.");
 });
+it("rejects an invalid upload record ID before making a request", async () => {
+ const fetch = jest.fn();
+ global.fetch = fetch;
+ await expect(usersApi.uploadInitialAvatar("..", new File(["avatar"], "avatar.png"))).rejects.toThrow("Invalid user ID.");
+ expect(fetch).not.toHaveBeenCalled();
+});
 it("passes an optional HTTPS avatar URL to Better Auth without uploading a file", async () => {
  const image = "https://images.example.com/avatar.png";
  const user = { id: "12", name: "Jane", email: "jane@example.com", image };
  const create = jest.mocked(authClient.admin.createUser).mockResolvedValue({ data: { user }, error: null } as Awaited<ReturnType<typeof authClient.admin.createUser>>);
- const input = { name: user.name, username: "Jane1", email: user.email, password: "12345678" };
+ const input = { name: user.name, username: "Jane1", email: user.email, password: randomUUID() };
  await expect(usersApi.save("create", input, undefined, image)).resolves.toMatchObject({ image });
  expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ data: { username: "jane1", displayUsername: "Jane1", image } }));
  await expect(usersApi.save("create", input, undefined, "data:image/png;base64,AA==")).rejects.toThrow();

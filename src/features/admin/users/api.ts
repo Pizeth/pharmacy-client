@@ -47,11 +47,13 @@ function unwrap<T>(result: { data: T; error: null } | { data: null; error: { mes
 }
 export const usersApi = {
   async uploadInitialAvatar(userId: string, file: File) {
+    if (!/^[1-9]\d{0,9}$/.test(userId)) throw new Error("Invalid user ID.");
     const body = new FormData();
     body.append("avatar", file);
     const token = sessionStorage.getItem(TOKEN_KEY);
     try {
-      const response = await fetch(new URL(`/api/account/settings/admin/users/${encodeURIComponent(userId)}/initial-avatar`, API_URL), {
+      const uploadRoot = new URL("/api/account/settings/admin/users/", API_URL).href;
+      const response = await fetch(`${uploadRoot}${encodeURIComponent(userId)}/initial-avatar`, {
         method: "PATCH",
         credentials: "include",
         redirect: "error",

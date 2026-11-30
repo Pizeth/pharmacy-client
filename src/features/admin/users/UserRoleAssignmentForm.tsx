@@ -57,10 +57,10 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
     {roles.error && <Alert severity="error">Could not load available roles.</Alert>}
     {save.error && <Alert severity="error">{save.error.message}</Alert>}
     {save.error instanceof RoleRequestError && save.error.status === 409 &&
-      <Button type="button" onClick={async () => {
+      <Button type="button" onClick={() => {
         setDraft(null);
         save.reset();
-        await assignment.refetch();
+        assignment.refetch().catch(() => undefined);
       }}>Reload role</Button>}
     {save.isSuccess && <Alert severity="success">Application role saved.</Alert>}
     <Button type="submit" variant="contained" disabled={!draft || roleId === current.roleId || save.isPending || assignment.isFetching}>Save role</Button>

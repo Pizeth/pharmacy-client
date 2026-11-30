@@ -48,11 +48,10 @@ function TrackingRecordView({
   </>;
 }
 
-const formPresentation = {
-  create: "Register document",
-  edit: "Edit document",
-  delete: "Archive document record",
-};
+function formTitle(mode: DocumentFormMode) {
+  if (mode === "create") return "Register document";
+  return mode === "edit" ? "Edit document" : "Archive document record";
+}
 
 function TrackingRecordForm({
   mode, id, valid, metadata, record, back,
@@ -112,7 +111,7 @@ export function TrackingRecordPage({
   if (viewing) return <TrackingRecordView id={id} valid={valid} metadata={metadata} record={record} />;
   return (
     <ResourcePage
-      title={formPresentation[mode]}
+      title={formTitle(mode)}
       surface="form"
       maxWidth="xl"
     >

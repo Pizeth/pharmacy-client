@@ -5,6 +5,7 @@ import { AccountCircleOutlined } from "@mui/icons-material";
 import { Avatar, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ResourceFileUploadButton } from "@/components/forms/ResourceFileUploadButton";
+import { resourceFormPalette } from "@/theme/resourceFormGlass";
 import { avatarUrlSchema } from "./api";
 
 export interface UserAvatarDraft {
@@ -17,14 +18,17 @@ const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const fileError = "Choose a JPEG, PNG, or WebP image up to 2 MB.";
 const urlError = "Enter a valid HTTPS image URL without credentials.";
 
-const Preview = styled(Avatar, { name: "RazethUserAvatarPreview", slot: "Root" })(({ theme }) => ({
-  width: "100%",
-  height: "auto",
-  aspectRatio: "1 / 1",
-  border: `1px solid ${(theme.vars ?? theme).palette.divider}`,
-  backgroundColor: (theme.vars ?? theme).palette.action.hover,
-  color: (theme.vars ?? theme).palette.text.secondary,
-}));
+const Preview = styled(Avatar, { name: "RazethUserAvatarPreview", slot: "Root" })(({ theme }) => {
+  const palette = resourceFormPalette(theme);
+  return {
+    width: "100%",
+    height: "auto",
+    aspectRatio: "1 / 1",
+    border: `1px solid ${palette.divider}`,
+    backgroundColor: palette.action.hover,
+    color: palette.text.secondary,
+  };
+});
 
 const Fields = styled("div", { name: "RazethUserForm", slot: "AvatarFields" })(({ theme }) => ({
   display: "grid",
@@ -80,11 +84,11 @@ export function UserAvatarFields({ draft, pending, created, onChange }: {
       </TextField>
       {source === "upload" ? <Stack spacing={0.5}>
         <ResourceFileUploadButton aria-label="Avatar file (optional)" accept={imageTypes.join(",")} disabled={pending}
-          onChange={event => selectFile(event.currentTarget.files?.[0])} />
+          onChange={event => { selectFile(event.currentTarget.files?.[0]); }} />
         <Typography variant="caption" noWrap title={draft.file?.name}>{draft.file?.name ?? "No file selected"} · Maximum 2 MB</Typography>
       </Stack> : <TextField size="small" label="Image URL" type="url" value={draft.url ?? ""} disabled={pending}
         error={Boolean(draft.error)} helperText={draft.error ?? "Leave blank to use the generated avatar."}
-        onChange={event => updateUrl(event.target.value)} />}
+        onChange={event => { updateUrl(event.target.value); }} />}
     </Stack>
   </Fields>;
 }
