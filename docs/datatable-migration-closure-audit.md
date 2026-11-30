@@ -241,4 +241,14 @@ Infisical's API development environment contains the disposable database,
 auth secret, Sentinel API key, and four R2 test settings. Its disposable
 Sentinel identify URL remains unset. An end-to-end disposable Create User run
 still needs that URL and an enabled test Sentinel configuration. Signed-in
-role changes and avatar persistence still need integration evidence.
+role changes and avatar persistence were subsequently verified through loopback
+HTTP using real disposable Better Auth database sessions. The run checked the
+audit entry, stale-version rejection, initial upload to the test R2 bucket,
+replacement rejection, and fixture cleanup.
+
+With owner approval, the current Create User page completed one synthetic
+submission on the Sentinel-enabled ASUS client against the production API.
+The Users list showed the new account and its exact HTTPS avatar URL. The
+owner approved deletion of that record, and the Users list showed no match
+after deletion. This hosted run covered the URL avatar mode. Direct file
+upload was verified separately against disposable R2.

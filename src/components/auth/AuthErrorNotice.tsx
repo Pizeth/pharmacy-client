@@ -7,7 +7,7 @@ import { InlineError } from "./LoginFeedback.styles";
 
 export function AuthErrorNotice() {
   const params = useSearchParams();
-  const failed = params?.get("authError") === "1";
+  const failure = params?.get("authError");
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
     const clear = () => setMessage(null);
@@ -22,7 +22,12 @@ export function AuthErrorNotice() {
       window.removeEventListener(LOGIN_FEEDBACK_EVENT, receive);
     };
   }, []);
-  useEffect(() => { if (failed) reportLoginFailure(); }, [failed]);
+  useEffect(() => {
+    if (failure === "1") reportLoginFailure();
+    if (failure === "not-linked") {
+      reportLoginFailure("If you already have an account, sign in with your current method and link this method in Account settings.");
+    }
+  }, [failure]);
   if (!message) return null;
   return <InlineError severity="error">{message}</InlineError>;
 }
