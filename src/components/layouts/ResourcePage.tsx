@@ -48,6 +48,12 @@ const SurfaceRoot = styled(Paper, {
   overridesResolver: (_props, styles) => styles.card,
 })({});
 
+const FormSurface = styled(SurfaceRoot, { name: PREFIX, slot: "FormSurface" })(({ theme }) => ({
+  backgroundColor: `color-mix(in srgb, ${(theme.vars ?? theme).palette.background.paper} 68%, transparent)`,
+  backdropFilter: "blur(18px)",
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(2) },
+}));
+
 /**
  * ------------------------------------------------------------------
  * A few small presentational pieces, kept local since this page is
@@ -113,8 +119,12 @@ export interface ResourcePageProps {
    *
    * true:
    *   children receive a page-form/content Paper surface
+   *
+   * "form":
+   *   dedicated CRUD pages receive a glass surface and use the breadcrumb
+   *   for the visible page title
    */
-  readonly surface?: boolean;
+  readonly surface?: boolean | "form";
 
   readonly hero?: boolean;
 
@@ -153,7 +163,7 @@ export function ResourcePage(inProps: ResourcePageProps) {
       disableGutters={disableGutters}
       className={className}
     >
-      {showHeader && <HeaderRoot>
+      {showHeader && surface !== "form" && <HeaderRoot>
         {hero ? (
           <HeroBanner>
             <Box
@@ -273,7 +283,9 @@ export function ResourcePage(inProps: ResourcePageProps) {
       </HeaderRoot>}
 
       <ContentRoot>
-        {surface ? (
+        {surface === "form" ? (
+          <FormSurface variant="outlined">{children}</FormSurface>
+        ) : surface ? (
           <SurfaceRoot variant="outlined">{children}</SurfaceRoot>
         ) : (
           children

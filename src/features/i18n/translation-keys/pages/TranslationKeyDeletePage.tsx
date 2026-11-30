@@ -22,7 +22,7 @@ export function TranslationKeyDeletePage({ recordId }: { readonly recordId: numb
   const record = query.data;
   useBreadcrumbLabel(`${listPath}/delete/${recordId}`, record ? `Delete ${record.key}` : undefined);
   return (
-    <ResourcePage title="Delete translation key" subtitle="This action cannot be undone." maxWidth="md" surface>
+    <ResourcePage title="Delete translation key" maxWidth="md" surface="form">
       {query.isPending ? <ResourceFormLoading message="Loading translation key…" /> :
         query.isError ? (
           <Alert severity="error" action={<Button onClick={() => { query.refetch().catch(console.error); }}>Retry</Button>}>

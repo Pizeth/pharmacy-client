@@ -1,5 +1,4 @@
 "use client";
-import { DescriptionOutlined, EditOutlined, ArchiveOutlined } from "@mui/icons-material";
 import { useBreadcrumbLabel } from "@/components/layouts/breadcrumbLabels";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,7 +9,6 @@ import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ResourceFormLoading } from "@/components/forms/ResourceFormLoading";
 import { trackingApi } from "./api";
 import { useDocumentTrackingRealtime } from "./useDocumentTrackingRealtime";
-import { documentReference } from "./contracts";
 import { DocumentForm, type DocumentFormMode } from "./DocumentTrackingForm";
 import { DocumentRecordContent } from "./DocumentRecordContent";
 import { ResourceRecordPage } from "@/components/Tables/ResourceRecordPage";
@@ -51,9 +49,9 @@ function TrackingRecordView({
 }
 
 const formPresentation = {
-  create: { title: "Register document", Icon: DescriptionOutlined },
-  edit: { title: "Edit document", Icon: EditOutlined },
-  delete: { title: "Archive document record", Icon: ArchiveOutlined },
+  create: "Register document",
+  edit: "Edit document",
+  delete: "Archive document record",
 };
 
 function TrackingRecordForm({
@@ -88,16 +86,14 @@ function TrackingRecordForm({
   }
   if (mode !== "create" && !record.data) return null;
   return (
-    <S.Panel>
-      <DocumentForm
-        key={`${mode}-${id ?? "new"}`}
-        mode={mode}
-        metadata={metadata.data}
-        record={record.data}
-        onCancel={back}
-        onSuccess={(result) => { router.push(`/admin/documents/${result.id}`); }}
-      />
-    </S.Panel>
+    <DocumentForm
+      key={`${mode}-${id ?? "new"}`}
+      mode={mode}
+      metadata={metadata.data}
+      record={record.data}
+      onCancel={back}
+      onSuccess={(result) => { router.push(`/admin/documents/${result.id}`); }}
+    />
   );
 }
 
@@ -114,19 +110,13 @@ export function TrackingRecordPage({
   useBreadcrumbLabel(viewing ? `/admin/documents/${id ?? ""}` : `/admin/documents/${mode}/${id ?? ""}`, mode !== "create" && !record.error && record.data ? `${viewing ? "" : mode === "delete" ? "Archive " : "Edit "}${record.data.title}` : undefined);
   const back = () => router.push("/admin/documents");
   if (viewing) return <TrackingRecordView id={id} valid={valid} metadata={metadata} record={record} />;
-  const { title, Icon } = mode === "create" ? formPresentation.create : mode === "edit" ? formPresentation.edit : formPresentation.delete;
   return (
     <ResourcePage
-      titleIcon={<Icon />}
-      title={title}
-      subtitle={
-        record.data
-          ? `${documentReference(record.data)} · ${record.data.title}`
-          : undefined
-      }
+      title={formPresentation[mode]}
+      surface="form"
       maxWidth="xl"
     >
-      <S.Root>
+      <S.Root data-page-content>
         <S.Actions>
           <Button onClick={back}>Back to document register</Button>
         </S.Actions>
