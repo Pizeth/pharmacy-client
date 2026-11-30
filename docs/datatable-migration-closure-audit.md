@@ -168,7 +168,7 @@ The disposable Sentinel configuration remains pending.
 
 | Area | Verified evidence | Remaining acceptance |
 | --- | --- | --- |
-| Legacy route and API | PR #77 removed the unused Supabase proxy. The legacy auth and singular Users contracts were checked against current API source. Modern sign-in with a linked profile passed in the disposable browser. On the disposable API, the Users query, admin detail and Better Auth admin get-user requests each returned HTTP 401 without a session. | Check the signed-in non-admin boundary and denied mutations. Decide how to handle supported legacy hash bookmarks before redirecting `/admin-old`. |
+| Legacy route and API | PR #77 removed the unused Supabase proxy. The legacy auth and singular Users contracts were checked against current API source. Modern sign-in with a linked profile passed in the disposable browser. On the disposable API, the Users query, admin detail and Better Auth admin get-user requests each returned HTTP 401 without a session. | Verify direct API denials for signed-in non-admin requests. Decide how to handle supported legacy hash bookmarks before redirecting `/admin-old`. |
 | Modern Users CRUD | Disposable list, detail, name-only edit and delete passed. Production Create User and deletion of its synthetic fixture passed with owner approval. The capitalization fix has automated regression coverage. | Exercise browser duplicate validation, rejected mutations, double submission, and dedicated-route and dialog parity. Keep disposable Create User open until test Sentinel is configured. |
 | Table interactions | Browser selection gating passed. Users tests cover server paging, combined filters and sorting, and the detail print action. | Verify keyboard shortcuts, table/card continuity, 420/900/1280px viewports, and light/dark and LTR/RTL presentation in the browser. |
 | Print | The shared renderer test covers mounting all loaded rows on `beforeprint` and restoring windowing on `afterprint`. The Users detail action was visible in the disposable browser. | Verify print preview excludes controls, shows only the intended loaded page and formats the record detail as A4. |
@@ -181,3 +181,10 @@ Role/CASL authorization independently of Better Auth account administration.
 The November 30 rerun passed 77 client Users and shared renderer tests and
 7 API authentication-security and Users query tests. These automated
 results complement the browser evidence above.
+
+A linked disposable non-admin signed in and reached the dashboard.
+The Users list and the dedicated create, detail, edit and delete pages
+each displayed “Administrator access is required.” The record routes used
+the test account's own ID. This verifies UI route gates. Direct
+authenticated API denials still need separate evidence. The test account,
+profile, credential and sessions were removed and checked after the run.
