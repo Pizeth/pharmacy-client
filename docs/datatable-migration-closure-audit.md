@@ -202,3 +202,9 @@ development mode and exposed the Print table control. Activating the
 control timed out and the browser surface did not expose a print preview.
 Printed content, control visibility and A4 layout remain unverified in a
 real preview. The renderer test above supplies print-event coverage.
+
+The loopback DataTable fixture showed both table print controls at 420,
+900 and 1280 CSS pixels. The document stayed within the viewport at each
+width. At 420px, toggling the sticky fixture to cards exposed card sorting
+and retained pagination. This is shared-renderer coverage. Signed-in Users
+layout and persistent table/card state still need their own browser checks.
