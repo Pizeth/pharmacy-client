@@ -207,4 +207,14 @@ The loopback DataTable fixture showed both table print controls at 420,
 900 and 1280 CSS pixels. The document stayed within the viewport at each
 width. At 420px, toggling the sticky fixture to cards exposed card sorting
 and retained pagination. This is shared-renderer coverage. Signed-in Users
-layout and persistent table/card state still need their own browser checks.
+layout and persistent table/card state were checked separately below.
+
+On the isolated signed-in Users page, the document stayed within the
+viewport at 420, 900 and 1280 CSS pixels. The tested session showed cards
+at 420 and 900 and the table at 1280. An explicit card selection persisted
+on desktop after reload, and the synthetic row remained visible. The
+selected row's `E` shortcut opened its dedicated edit page. The row
+remained visible in both light and dark themes. The Create User form
+rejected the existing synthetic username and disabled submission. The
+browser viewport and theme were restored, the synthetic admin and linked
+records were removed, and the isolated services were stopped.
