@@ -196,3 +196,9 @@ session flow. The admin get, create, update and remove handlers all
 returned HTTP 403, and the sole user record stayed unchanged. This
 verifies the plugin's authorization contract without a network connection
 or a write to the application database.
+
+The built-in browser rendered the loopback DataTable fixture in
+development mode and exposed the Print table control. Activating the
+control timed out and the browser surface did not expose a print preview.
+Printed content, control visibility and A4 layout remain unverified in a
+real preview. The renderer test above supplies print-event coverage.
