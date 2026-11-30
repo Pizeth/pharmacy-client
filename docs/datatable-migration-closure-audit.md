@@ -186,5 +186,13 @@ A linked disposable non-admin signed in and reached the dashboard.
 The Users list and the dedicated create, detail, edit and delete pages
 each displayed “Administrator access is required.” The record routes used
 the test account's own ID. This verifies UI route gates. Direct
-authenticated API denials still need separate evidence. The test account,
+authenticated denials on the deployed Nest integration still need
+separate evidence. The test account,
 profile, credential and sessions were removed and checked after the run.
+
+A process-local Better Auth run used the installed admin plugin and an
+in-memory adapter. A synthetic member signed in through the normal
+session flow. The admin get, create, update and remove handlers all
+returned HTTP 403, and the sole user record stayed unchanged. This
+verifies the plugin's authorization contract without a network connection
+or a write to the application database.
