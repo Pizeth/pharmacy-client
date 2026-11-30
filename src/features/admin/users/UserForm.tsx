@@ -106,9 +106,9 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
     } catch { /* Keep the form open and present the API error. */ } finally { inFlight.current = false; }
   }}>
     {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
-      <TextField name="name" label="Name" required fullWidth iconStart={<UserRound fontSize="small" />} disabled={mutation.isPending || !!created} />
-      <TextField name="username" label="Username" required={mode === "create"} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={mutation.isPending || !!created} />
-      <TextField name="email" label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={mutation.isPending || !!created} />
+      <TextField name="name" label="Name" required fullWidth iconStart={<UserRound fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
+      <TextField name="username" label="Username" required={mode === "create"} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
+      <TextField name="email" label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
       {mode === "create" && !created && <PasswordField name="password" label="Temporary password" iconStart={<LockOutlined fontSize="small" />} required fullWidth autoComplete="new-password" helperText="At least 8 characters. Share securely with the account owner." disabled={mutation.isPending} />}
       {mode === "create" && <AvatarFields>
         <Stack spacing={0.5}>
@@ -119,7 +119,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
           <Typography variant="caption">Avatar preview</Typography>
         </Stack>
         <Stack spacing={1.5}>
-        <MuiTextField select size="small" label="Avatar source (optional)" value={avatarSource} disabled={pending || !!created}
+        <MuiTextField select size="small" label="Avatar source (optional)" value={avatarSource} disabled={pending || Boolean(created)}
           onChange={event => {
             setAvatarSource(event.target.value === "link" ? "link" : "upload");
             setAvatar(undefined);

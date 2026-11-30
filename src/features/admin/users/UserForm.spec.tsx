@@ -50,12 +50,12 @@ it("retries the optional avatar without creating a second account", async () => 
   const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
   const upload = jest.spyOn(usersApi, "uploadInitialAvatar")
     .mockRejectedValueOnce(new Error("Upload failed"))
-    .mockResolvedValueOnce(undefined);
+    .mockImplementationOnce(() => Promise.resolve());
   const success = mount("create");
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Jane" } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "jane@example.com" } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Jane" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "jane@example.com" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   const submit = await screen.findByRole("button", { name: "Create user" });
   await waitFor(() => expect(submit).toBeEnabled());
   const avatar = new File(["image"], "avatar.png", { type: "image/png" });
@@ -77,10 +77,10 @@ it("accepts an image URL in place of an uploaded avatar", async () => {
   const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
   const upload = jest.spyOn(usersApi, "uploadInitialAvatar");
   const success = mount("create");
-  await act(async () => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane" } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
   fireEvent.mouseDown(screen.getByRole("combobox", { name: /Avatar source/ }));
   fireEvent.click(await screen.findByRole("option", { name: "Image URL" }));
