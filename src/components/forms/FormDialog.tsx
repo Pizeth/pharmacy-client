@@ -179,14 +179,15 @@ export function FormDialog(inProps: FormDialogProps) {
         : <HeaderLinkRoot size="small" component={NextLink} href={dedicatedPageHref} aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderLinkRoot>}
     </span>
   </Tooltip>;
+  const headerText = <HeaderTextRoot>
+    <Typography id={titleId} component="h2" variant="h6">{title}</Typography>
+    {subtitle && <SubtitleRoot id={subtitleId} variant="body2">{subtitle}</SubtitleRoot>}
+  </HeaderTextRoot>;
   const heading = <HeaderRoot component="div">
     <HeaderLayoutRoot>
       <HeaderMainRoot>
         {icon && <HeaderIconRoot>{icon}</HeaderIconRoot>}
-        <HeaderTextRoot>
-          <Typography id={titleId} component="h2" variant="h6">{title}</Typography>
-          {subtitle && <SubtitleRoot id={subtitleId} variant="body2">{subtitle}</SubtitleRoot>}
-        </HeaderTextRoot>
+        {headerText}
       </HeaderMainRoot>
       <HeaderActionsRoot>
         {openPage}
