@@ -1,10 +1,10 @@
 "use client";
 import { ResourceBadge as Chip } from "@/components/Tables/ResourceBadge";
-import { UserAccountStatus } from "./UserAccountStatus";
+import { UserAccountStatus, UserEmailVerificationBadge } from "./UserAccountStatus";
 import NextLink from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Link, Typography } from "@mui/material";
-import { PersonOutline, AccountCircleOutlined, VpnKeyOutlined, LoginOutlined, Fingerprint, VerifiedOutlined, ErrorOutline, BadgeOutlined, ShareOutlined, DeleteOutline, LinkOutlined, LinkOffOutlined } from "@mui/icons-material";
+import { PersonOutline, AccountCircleOutlined, VpnKeyOutlined, LoginOutlined, Fingerprint, BadgeOutlined, ShareOutlined, DeleteOutline, LinkOutlined, LinkOffOutlined } from "@mui/icons-material";
 import { RecordCard, RecordFacts } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
 import { formatAdminDate } from "@/lib/utils/adminDate";
@@ -12,14 +12,13 @@ import { socialApi } from "../social/api";
 import { RoleBadge, getAccountProviderLabel } from "./UserIdentity";
 import { SocialProfileLinks } from "./SocialProfileLinks";
 import { UserProfileHeader } from "./UserProfileHeader";
-import * as U from "./styles";
 import { usersApi, type AdminUserDetail } from "./api";
 
 export function UserRecordContent({ user, isSelf, canManageRole }: { readonly user: AdminUserDetail; readonly isSelf: boolean; readonly canManageRole: boolean }) {
   const metadata = useQuery({ queryKey: ["admin-users", "record-metadata", user.id], queryFn: () => usersApi.get(user.id), retry: false });
   const numericId = Number(user.id);
   const profiles = useQuery({ queryKey: ["admin-social", "user-profiles", user.id], queryFn: ({ signal }) => socialApi.profiles(numericId, signal), enabled: Number.isSafeInteger(numericId) && numericId > 0, retry: false });
-  const verified = <U.RoleBadge role="img" data-icon-only="true" tone={user.emailVerified ? "success" : "warning"} aria-label={user.emailVerified ? "Email verified" : "Email not verified"}>{user.emailVerified ? <VerifiedOutlined aria-hidden="true" /> : <ErrorOutline aria-hidden="true" />}</U.RoleBadge>;
+  const verified = <UserEmailVerificationBadge verified={user.emailVerified} />;
   const createdAt = metadata.data?.createdAt ?? user.createdAt;
   const updatedAt = metadata.data?.updatedAt ?? user.updatedAt;
   const banReason = metadata.data?.banReason ?? user.banReason;

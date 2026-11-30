@@ -28,13 +28,22 @@ const CardRoot = styled(Paper, {
   name: PREFIX,
   slot: "Card",
   overridesResolver: (_props, styles) => styles.card,
-})({
-  display: "flex",
-  flexDirection: "column",
-  maxHeight: "calc(100dvh - 64px)",
-  minHeight: 0,
-  overflow: "hidden",
-});
+})(({ theme }) => ({
+  "&.MuiDialog-paper": {
+    display: "flex",
+    flexDirection: "column",
+    maxHeight: "calc(100dvh - 64px)",
+    minHeight: 0,
+    overflow: "hidden",
+  },
+  [theme.breakpoints.down("sm")]: {
+    "&.MuiDialog-paperFullWidth": {
+      margin: theme.spacing(1.5),
+      width: "calc(100% - 24px)",
+      maxHeight: "calc(100dvh - 24px)",
+    },
+  },
+}));
 
 const HeaderRoot = styled(DialogTitle, {
   name: PREFIX,
@@ -186,9 +195,7 @@ export function FormDialog(inProps: FormDialogProps) {
       }}
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
-      slots={{
-        paper: CardRoot,
-      }}
+      PaperComponent={CardRoot}
     >
       <HeaderRoot component="div">
         <HeaderLayoutRoot>

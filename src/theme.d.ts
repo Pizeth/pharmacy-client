@@ -115,6 +115,7 @@ declare module "@mui/material/styles" {
     RazethResourceBadge: "root";
     RazethResourceRecord: import("@/components/Tables/resourceRecordStyles").ResourceRecordSlot;
     RazethDocumentTracking: import("@/features/document-tracking/styles").DocumentTrackingSlot;
+    RazethResourceFileUpload: "root" | "input";
     RazethCompactCardToggle: import("@/components/Tables/CompactCardToggle").CompactCardToggleSlot;
     RazethResourceTableLoading: import("@/components/Tables/ResourceTableLoading").ResourceTableLoadingSlot;
     RazethAdminUsers: import("@/features/admin/users/styles").AdminUserSlot;
@@ -153,6 +154,7 @@ declare module "@mui/material/styles" {
     RazethResourceBadge: Record<string, unknown>;
     RazethResourceRecord: Record<string, unknown>;
     RazethDocumentTracking: Record<string, unknown>;
+    RazethResourceFileUpload: Record<string, unknown>;
     RazethCompactCardToggle: Record<string, unknown>;
     RazethResourceTableLoading: Record<string, unknown>;
     RazethAdminUsers: Record<string, unknown>;
@@ -186,6 +188,7 @@ declare module "@mui/material/styles" {
     RazethResourceBadge?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethResourceBadge"] };
     RazethResourceRecord?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethResourceRecord"] };
     RazethDocumentTracking?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethDocumentTracking"] };
+    RazethResourceFileUpload?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethResourceFileUpload"] };
     RazethCompactCardToggle?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethCompactCardToggle"] };
     RazethResourceTableLoading?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethResourceTableLoading"] };
     RazethAdminUsers?: { styleOverrides?: ComponentsOverrides<MuiTheme>["RazethAdminUsers"] };

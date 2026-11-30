@@ -3,7 +3,8 @@ import { alpha, type Theme } from "@mui/material/styles";
 /** The same tinted pill surface is used by roles, statuses and record metadata. */
 export function resourceBadgeStyles(theme: Theme, main?: string) {
   const palette = (theme.vars ?? theme).palette;
-  const tint = (color: string, opacity: number) => theme.alpha ? theme.alpha(color, opacity) : alpha(color, opacity);
+  const tint = (color: string, opacity: number) =>
+    color.startsWith("#") || !theme.alpha ? alpha(color, opacity) : theme.alpha(color, opacity);
   const base = {
     display: "inline-flex", width: "fit-content", maxWidth: "100%", justifySelf: "start", alignItems: "center", justifyContent: "center", gap: theme.spacing(0.5),
     minHeight: 20, boxSizing: "border-box" as const, fontSize: "0.6875rem", fontWeight: 700, lineHeight: 1.5,

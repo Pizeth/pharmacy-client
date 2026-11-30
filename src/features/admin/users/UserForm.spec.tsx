@@ -1,12 +1,17 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UserForm } from "./UserForm";
 import { usersApi } from "./api";
+import { rolesApi } from "../roles/api";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: {} } }));
 const mockEmail = jest.fn().mockResolvedValue(true);
 const mockUsername = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/hooks/useFieldValidation", () => ({ useAsyncFieldRule: (source: string) => ({ validate: source === "email" ? mockEmail : mockUsername, invalidate: jest.fn() }) }));
 const record = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com", role: "user" };
+Object.defineProperties(URL, {
+  createObjectURL: { configurable: true, value: jest.fn(() => "blob:avatar-preview") },
+  revokeObjectURL: { configurable: true, value: jest.fn() },
+});
 beforeEach(() => { mockEmail.mockReset().mockResolvedValue(true); mockUsername.mockReset().mockResolvedValue(true); });
 afterEach(() => jest.restoreAllMocks());
 function mount(mode: "create" | "edit" | "delete") {
@@ -41,6 +46,55 @@ it("blocks a username or email that signup reports as already registered", async
   await waitFor(() => expect(screen.getByText("Email already exists")).toBeInTheDocument());
   expect(save).not.toHaveBeenCalled();
 });
+it("retries the optional avatar without creating a second account", async () => {
+  const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
+  const upload = jest.spyOn(usersApi, "uploadInitialAvatar")
+    .mockRejectedValueOnce(new Error("Upload failed"))
+    .mockResolvedValueOnce(undefined);
+  const success = mount("create");
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Jane" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "jane@example.com" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  const submit = await screen.findByRole("button", { name: "Create user" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  const avatar = new File(["image"], "avatar.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Avatar file (optional)"), { target: { files: [avatar] } });
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "blob:avatar-preview");
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  expect(await screen.findByText("Upload failed")).toBeInTheDocument();
+  expect(success).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Retry avatar upload" }));
+  await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(upload).toHaveBeenLastCalledWith(record.id, avatar);
+  cleanup();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:avatar-preview");
+});
+it("accepts an image URL in place of an uploaded avatar", async () => {
+  const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
+  const upload = jest.spyOn(usersApi, "uploadInitialAvatar");
+  const success = mount("create");
+  await act(async () => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: /Avatar source/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Image URL" }));
+  const field = screen.getByRole("textbox", { name: "Image URL" });
+  fireEvent.change(field, { target: { value: "http://images.example.com/avatar.png" } });
+  expect(screen.getByRole("button", { name: "Create user" })).toBeDisabled();
+  const url = "https://images.example.com/avatar.png";
+  fireEvent.change(field, { target: { value: url } });
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", url);
+  fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+  await waitFor(() => expect(success).toHaveBeenCalled());
+  expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane" }), undefined, url);
+  expect(upload).not.toHaveBeenCalled();
+});
 it("keeps the edit form open when the API rejects an update", async () => {
   jest.spyOn(usersApi, "save").mockRejectedValue(new Error("Email already exists")); const success = mount("edit");
   const submit = await screen.findByRole("button", { name: "Save user" });
@@ -48,6 +102,24 @@ it("keeps the edit form open when the API rejects an update", async () => {
   fireEvent.click(submit);
   expect(await screen.findByText("Email already exists")).toBeInTheDocument(); expect(success).not.toHaveBeenCalled();
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
+});
+it("saves the application role with the version shown in the form", async () => {
+  jest.spyOn(rolesApi, "userAssignment").mockResolvedValue({ roleId: null, version: 2, editable: true });
+  jest.spyOn(rolesApi, "list").mockResolvedValue([{
+    id: 5, name: "EDITOR", description: null, icon: null, color: null, isEnabled: true,
+    objectVersionId: 1, createdAt: "", updatedAt: "", userCount: 0, isProtected: false, permissions: [],
+  }]);
+  const assign = jest.spyOn(rolesApi, "assignUserRole").mockResolvedValue({ roleId: 5, version: 3, editable: true });
+  const saveUser = jest.spyOn(usersApi, "save");
+  mount("edit");
+  const role = await screen.findByRole("combobox", { name: "Application role" });
+  await waitFor(() => expect(role).not.toHaveAttribute("aria-disabled", "true"));
+  fireEvent.mouseDown(role);
+  fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+  expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
+  expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
+  expect(saveUser).not.toHaveBeenCalled();
 });
 it("only deletes after confirmation and blocks repeated submissions", async () => {
   let resolve!: (value: typeof record) => void;

@@ -7,6 +7,26 @@ import { createMuiDataTableColumnHelper, useMuiDataTable } from "../../table";
 import { dataTableClasses } from "../../styles";
 import { DataTableFilterRow } from "./DataTableFilterRow";
 import { DataTableColumnGroup } from "../DataTableColumnGroup";
+import { DATA_TABLE_ACTIONS_COLUMN_ID } from "../../columns/actions/types";
+
+const columnGroupHelper = createMuiDataTableColumnHelper<{ email: string; status: string }>();
+const columnGroupColumns = columnGroupHelper.columns([
+  columnGroupHelper.accessor("email", { size: 280, meta: { growToFill: true } }),
+  columnGroupHelper.accessor("status", { size: 140 }),
+  columnGroupHelper.display({ id: DATA_TABLE_ACTIONS_COLUMN_ID, size: 80 }),
+]);
+const columnGroupData = [{ email: "person@example.com", status: "Active" }];
+
+function FilledColumnGroup() {
+  const table = useMuiDataTable({ columns: columnGroupColumns, data: columnGroupData });
+  return <table><DataTableColumnGroup table={table} fillContainer /></table>;
+}
+
+it("grows the designated content column and keeps the trailing status column compact", () => {
+  const { container } = render(<FilledColumnGroup />);
+  expect(container.querySelector('col[data-column-id="status"]')).toHaveStyle({ width: "140px" });
+  expect(container.querySelector('col[data-column-id="email"]')).toHaveStyle({ width: "max(280px, calc(100cqw - 220px))" });
+});
 
 const helper = createMuiDataTableColumnHelper<{ name: string }>();
 const columns = helper.columns([

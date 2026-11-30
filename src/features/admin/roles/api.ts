@@ -52,6 +52,12 @@ export type ApplicationRole = z.infer<typeof roleSchema>;
 export type RoleInput = z.infer<typeof roleInputSchema>;
 export type RoleMetadata = z.infer<typeof metadataSchema>;
 export type RoleMode = "create" | "edit" | "delete";
+const userRoleAssignmentSchema = z.object({
+  roleId: z.number().int().positive().nullable(),
+  version: z.number().int().positive().nullable(),
+  editable: z.boolean(),
+});
+export type UserRoleAssignment = z.infer<typeof userRoleAssignmentSchema>;
 export class RoleRequestError extends Error {
   constructor(
     message: string,
@@ -103,6 +109,13 @@ async function request<T>(
   );
 }
 export const rolesApi = {
+  userAssignment: (userId: string, signal?: AbortSignal) =>
+    request(`/user-assignments/${encodeURIComponent(userId)}`, userRoleAssignmentSchema, { signal }),
+  assignUserRole: (userId: string, roleId: number | null, version: number | null) =>
+    request(`/user-assignments/${encodeURIComponent(userId)}`, userRoleAssignmentSchema, {
+      method: "PATCH",
+      body: JSON.stringify({ roleId, version }),
+    }),
   metadata: (signal?: AbortSignal) =>
     request("/metadata", metadataSchema, { signal }),
   list: (signal?: AbortSignal) => request("", z.array(roleSchema), { signal }),

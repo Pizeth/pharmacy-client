@@ -218,3 +218,27 @@ remained visible in both light and dark themes. The Create User form
 rejected the existing synthetic username and disabled submission. The
 browser viewport and theme were restored, the synthetic admin and linked
 records were removed, and the isolated services were stopped.
+
+### Users role assignment and optional avatar
+
+The local changes add a separate Save role action for application super
+administrators. The API checks the record version and commits the role change
+and audit entry in the same transaction. Create User accepts an optional
+image upload or HTTPS image URL. An upload can be retried against the created
+account without creating another account.
+
+The signed-in ASUS browser check covered layout only. At 1280 and 390 CSS
+pixels, identity fields remained full-width and the avatar preview sat left of
+the stacked controls. The 390px run covered both upload and URL modes. No
+account was submitted. The broader automated run passed 99 client tests and
+34 API tests, and the client TypeScript check passed.
+
+Users and Roles now render role badges through the shared resource badge.
+Regression tests cover icon alignment, the background and border for saved
+hex colors, and the four Users account statuses.
+
+Infisical's API development environment contains the disposable database,
+auth secret, Sentinel API key, and four R2 test settings. Its disposable
+Sentinel identify URL remains unset. An end-to-end disposable Create User run
+still needs that URL and an enabled test Sentinel configuration. Signed-in
+role changes and avatar persistence still need integration evidence.

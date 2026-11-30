@@ -58,6 +58,9 @@ export interface MuiDataTableFilterOption<
  * remain directly on ColumnDef.
  */
 export interface MuiDataTableColumnMeta {
+  /** Prefer this column for spare width when the table fills its container. */
+  readonly growToFill?: boolean;
+
   /**
    * Logical alignment for body cells.
    *

@@ -13,6 +13,16 @@ it("shows a readable not-found message for an empty detail response", async () =
  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => null } as Response);
  await expect(usersApi.detail("123")).rejects.toThrow("User not found.");
 });
+it("passes an optional HTTPS avatar URL to Better Auth without uploading a file", async () => {
+ const image = "https://images.example.com/avatar.png";
+ const user = { id: "12", name: "Jane", email: "jane@example.com", image };
+ const create = jest.mocked(authClient.admin.createUser).mockResolvedValue({ data: { user }, error: null } as Awaited<ReturnType<typeof authClient.admin.createUser>>);
+ const input = { name: user.name, username: "Jane1", email: user.email, password: "12345678" };
+ await expect(usersApi.save("create", input, undefined, image)).resolves.toMatchObject({ image });
+ expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ data: { username: "jane1", displayUsername: "Jane1", image } }));
+ await expect(usersApi.save("create", input, undefined, "javascript:alert(1)")).rejects.toThrow();
+ await expect(usersApi.save("create", input, undefined, "https://name:password@images.example.com/avatar.png")).rejects.toThrow();
+});
 it("omits unchanged unique fields from a name-only update", async () => {
  const user = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com" };
  const update = jest.mocked(authClient.admin.updateUser).mockResolvedValue({
