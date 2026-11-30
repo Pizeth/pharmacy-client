@@ -1,6 +1,6 @@
 "use client";
 import { FormActions } from "@/components/forms/FormActions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { Alert, Button, Typography } from "@mui/material";
@@ -9,12 +9,11 @@ import { TextField, PasswordField } from "@/components/inputs";
 import { usersApi, userInputSchema, createUserInputSchema, type AdminUser, type AdminUserInput, type UserMode } from "./api";
 import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
 import hybridResolver from "@/lib/validations/hybridResolver";
-import * as S from "../social/styles";
+import { Form } from "../social/styles";
 import { UserRoleAssignmentForm } from "./UserRoleAssignmentForm";
-
 import { UserAvatarFields, type UserAvatarDraft } from "./UserAvatarFields";
 
-export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }: { mode: UserMode; record?: AdminUser; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void }) {
+function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
   const { validate: emailValidate, invalidate: invalidateEmail } = useAsyncFieldRule("email");
   const { validate: usernameValidate, invalidate: invalidateUsername } = useAsyncFieldRule("username");
   const asyncMap = useMemo(() => mode === "delete" ? {} : ({
@@ -26,6 +25,21 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
     resolver: hybridResolver(mode === "create" ? createUserInputSchema : userInputSchema, asyncMap),
     mode: "onChange",
   });
+  return { form, invalidateEmail, invalidateUsername };
+}
+
+const submitLabels: Record<UserMode, string> = { create: "Create user", edit: "Save user", delete: "Delete user" };
+
+function UserIdentityFields({ creating, disabled }: { creating: boolean; disabled: boolean }) {
+  return <>
+    <TextField name="name" label="Name" required fullWidth iconStart={<UserRound fontSize="small" />} disabled={disabled} />
+    <TextField name="username" label="Username" required={creating} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={disabled} />
+    <TextField name="email" label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={disabled} />
+  </>;
+}
+
+export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }: { mode: UserMode; record?: AdminUser; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void }) {
+  const { form, invalidateEmail, invalidateUsername } = useUserIdentityForm(mode, record);
   const [saveInterrupted, setSaveInterrupted] = useState(false);
   const [avatar, setAvatar] = useState<UserAvatarDraft>({});
   const [created, setCreated] = useState<AdminUser>();
@@ -48,7 +62,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   });
   const pending = mutation.isPending || form.formState.isValidating || rolePending;
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
-  return <><FormProvider {...form}><S.Form noValidate aria-busy={pending} onSubmit={async event => {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (inFlight.current) return;
     inFlight.current = true;
     setSaveInterrupted(false);
@@ -77,11 +91,16 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
       await mutation.mutateAsync(values);
       invalidateEmail(); invalidateUsername();
     } catch { /* Keep the form open and present the API error. */ } finally { inFlight.current = false; }
-  }}>
+  }
+  const saving = mutation.isPending;
+  const identityDisabled = saving || Boolean(created);
+  const label = saving ? "Saving…" : form.formState.isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabels[mode];
+  const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : mode !== "delete" && !form.formState.isValid);
+  return <>
+    <FormProvider {...form}>
+      <Form noValidate aria-busy={pending} onSubmit={submit}>
     {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
-      <TextField name="name" label="Name" required fullWidth iconStart={<UserRound fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
-      <TextField name="username" label="Username" required={mode === "create"} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
-      <TextField name="email" label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={mutation.isPending || Boolean(created)} />
+      <UserIdentityFields creating={mode === "create"} disabled={identityDisabled} />
       {mode === "create" && !created && <PasswordField name="password" label="Temporary password" iconStart={<LockOutlined fontSize="small" />} required fullWidth autoComplete="new-password" helperText="At least 8 characters. Share securely with the account owner." disabled={mutation.isPending} />}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} onChange={setAvatar} />}
     </>}
@@ -91,11 +110,12 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
     <FormActions>
       <Button disabled={pending} onClick={created ? onSuccess : onCancel}>{created ? "Continue without avatar" : "Cancel"}</Button>
       <Button type="submit" variant="contained" color={mode === "delete" ? "error" : "primary"}
-        disabled={pending || Boolean(avatar.error) || (created ? !avatar.file : mode !== "delete" && !form.formState.isValid)}>
-        {mutation.isPending ? "Saving…" : form.formState.isValidating ? "Checking…" : created ? "Retry avatar upload" : mode === "create" ? "Create user" : mode === "edit" ? "Save user" : "Delete user"}
+        disabled={submitDisabled}>
+        {label}
       </Button>
     </FormActions>
-  </S.Form></FormProvider>
+      </Form>
+    </FormProvider>
     {mode === "edit" && record && <UserRoleAssignmentForm key={record.id} userId={record.id} onPendingChange={setRolePending} />}
   </>;
 }
