@@ -37,8 +37,9 @@ export function SiteBreadcrumbs() {
       const content = <Current component={current && crumb.formTitle ? "h1" : "span"} variant="body2" aria-current={current ? "page" : undefined}>
         {icon && <Icon aria-hidden="true">{icon}</Icon>}{recordLabels.get(crumb.href) ?? crumb.label}
       </Current>;
-      return current ? <div key={`${index}-${crumb.href}`}>{content}</div>
-        : <Ancestor key={`${index}-${crumb.href}`} component={NextLink} href={crumb.href} underline="none">{content}</Ancestor>;
+      const key = `${crumb.href}-${crumb.label}`;
+      return current ? <div key={key}>{content}</div>
+        : <Ancestor key={key} component={NextLink} href={crumb.href} underline="none">{content}</Ancestor>;
     })}
   </Trail></Root>;
 }
