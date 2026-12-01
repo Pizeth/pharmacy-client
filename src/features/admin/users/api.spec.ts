@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { usersApi, userSchema } from "./api";
 import { authClient } from "@/lib/auth-client";
+import { API_URL } from "@/types/constants";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: { createUser: jest.fn(), updateUser: jest.fn() } } }));
 const originalFetch = global.fetch;
 afterEach(() => { global.fetch = originalFetch; jest.restoreAllMocks(); });
@@ -19,6 +20,14 @@ it("rejects an invalid upload record ID before making a request", async () => {
  global.fetch = fetch;
  await expect(usersApi.uploadInitialAvatar("..", new File(["avatar"], "avatar.png"))).rejects.toThrow("Invalid user ID.");
  expect(fetch).not.toHaveBeenCalled();
+});
+it("pins the initial avatar upload to the configured API origin and refuses redirects", async () => {
+ const fetch = jest.fn<Promise<Response>, Parameters<typeof global.fetch>>().mockResolvedValue({ ok: true } as Response);
+ global.fetch = fetch;
+ await usersApi.uploadInitialAvatar("12", new File(["avatar"], "avatar.png"));
+ const [request, options] = fetch.mock.calls[0];
+ expect(String(request)).toBe(`${new URL(API_URL).origin}/api/account/settings/admin/users/12/initial-avatar`);
+ expect(options).toMatchObject({ method: "PATCH", credentials: "include", redirect: "error" });
 });
 it("passes an optional HTTPS avatar URL to Better Auth without uploading a file", async () => {
  const image = "https://images.example.com/avatar.png";
