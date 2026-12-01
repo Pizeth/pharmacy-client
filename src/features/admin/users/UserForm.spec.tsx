@@ -125,6 +125,7 @@ it("saves the application role with the version shown in the form", async () => 
   const userForm = screen.getByRole<HTMLButtonElement>("button", { name: "Save user" }).form;
   if (!userForm) throw new Error("Save user must be associated with its form.");
   fireEvent.submit(userForm);
+  expect(screen.getByText("Another save is in progress. Try again when it finishes.")).toBeInTheDocument();
   expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
   expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
   expect(saveUser).not.toHaveBeenCalled();

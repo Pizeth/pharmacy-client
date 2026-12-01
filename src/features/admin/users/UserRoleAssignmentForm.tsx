@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, MenuItem, TextField } from "@mui/material";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
 import { Form } from "../social/styles";
 
-export function UserRoleAssignmentForm({ userId, identityPending, runSubmission, onPendingChange }: {
+export function UserRoleAssignmentForm({ userId, identityPending, runSubmission }: {
   userId: string;
   identityPending: boolean;
   runSubmission: (saveRole: () => Promise<unknown>) => Promise<void>;
-  onPendingChange: (pending: boolean) => void;
 }) {
   const client = useQueryClient();
   const queryKey = ["user-role-assignment", userId];
@@ -38,7 +37,6 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission,
       ]);
     },
   });
-  useEffect(() => { onPendingChange(save.isPending); }, [onPendingChange, save.isPending]);
   if (assignment.error instanceof RoleRequestError && assignment.error.status === 403) return null;
   if (assignment.error) return <Alert severity="error">Could not load the application role.</Alert>;
   if (!assignment.data?.editable) return null;
