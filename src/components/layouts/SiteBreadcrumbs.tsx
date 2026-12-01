@@ -34,10 +34,10 @@ export function SiteBreadcrumbs() {
       const icon = index === 1 && pathname?.split("/")[1] === "admin"
         ? <LocalPoliceIcon color="primary" /> : getRouteNavigationItem(crumb.href)?.Icon;
       const current = index === crumbs.length - 1;
-      const content = <Current component="span" variant="body2" aria-current={current ? "page" : undefined}>
+      const content = <Current component={current && crumb.formTitle ? "h1" : "span"} variant="body2" aria-current={current ? "page" : undefined}>
         {icon && <Icon aria-hidden="true">{icon}</Icon>}{recordLabels.get(crumb.href) ?? crumb.label}
       </Current>;
-      return current ? <span key={`${index}-${crumb.href}`}>{content}</span>
+      return current ? <div key={`${index}-${crumb.href}`}>{content}</div>
         : <Ancestor key={`${index}-${crumb.href}`} component={NextLink} href={crumb.href} underline="none">{content}</Ancestor>;
     })}
   </Trail></Root>;

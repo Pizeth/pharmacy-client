@@ -14,7 +14,7 @@ export function RoleBadge({ role, fallback }: { role?: UserRole | null; fallback
 }
 export function UserIdentity({ user }: { user: AdminUser }) {
   const source = user.image && /^(https?:\/\/|\/[^/])/.test(user.image) ? user.image : undefined;
-  return <S.Identity><S.UserAvatar src={source} alt={user.name}>{user.name.trim().slice(0, 1).toUpperCase()}</S.UserAvatar><Typography variant="subtitle2">{user.name}</Typography></S.Identity>;
+  return <S.Identity><S.UserAvatar src={source} alt={user.name} slotProps={{ img: { referrerPolicy: "no-referrer" } }}>{user.name.trim().slice(0, 1).toUpperCase()}</S.UserAvatar><Typography variant="subtitle2">{user.name}</Typography></S.Identity>;
 }
 export function findRole(roles: readonly UserRole[] | undefined, name?: string | null, roleId?: number | null) {
   const normalize = (value: string) => value.toLowerCase().replace(/_/g, "-");

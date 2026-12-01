@@ -54,21 +54,26 @@ export const usersApi = {
     const body = new FormData();
     body.append("avatar", file);
     const token = sessionStorage.getItem(TOKEN_KEY);
+    let response: Response;
     try {
       const endpoint = new URL(API_URL);
       endpoint.pathname = `/api/account/settings/admin/users/${id}/initial-avatar`;
       endpoint.search = "";
       endpoint.hash = "";
-      const response = await fetch(endpoint, {
+      response = await fetch(endpoint, {
         method: "PATCH",
         credentials: "include",
         redirect: "error",
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body,
       });
-      if (!response.ok) throw new Error(`Upload returned HTTP ${response.status}.`);
     } catch (cause) {
       throw new Error("The account was created. Choose another avatar, retry, or continue without uploading.", { cause });
+    }
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null) as { message?: unknown } | null;
+      const message = typeof detail?.message === "string" ? detail.message : `Avatar upload returned HTTP ${response.status}.`;
+      throw new Error(`The account was created. ${message}`);
     }
   },
   roles: (signal?: AbortSignal) => displayRequest("admin-roles", z.array(roleSchema), signal),

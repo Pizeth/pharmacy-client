@@ -65,6 +65,15 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   });
   const pending = mutation.isPending || form.formState.isValidating || rolePending;
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
+  async function runRoleSubmission(saveRole: () => Promise<unknown>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      await saveRole();
+    } finally {
+      inFlight.current = false;
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (inFlight.current) return;
     inFlight.current = true;
@@ -127,6 +136,6 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   </Form>;
   return <>
     <FormProvider {...form}>{editor}</FormProvider>
-    {mode === "edit" && record && <UserRoleAssignmentForm key={record.id} userId={record.id} onPendingChange={setRolePending} />}
+    {mode === "edit" && record && <UserRoleAssignmentForm key={record.id} userId={record.id} identityPending={mutation.isPending || form.formState.isValidating} runSubmission={runRoleSubmission} onPendingChange={setRolePending} />}
   </>;
 }

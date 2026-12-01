@@ -6,7 +6,12 @@ import { Alert, Button, MenuItem, TextField } from "@mui/material";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
 import { Form } from "../social/styles";
 
-export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: string; onPendingChange: (pending: boolean) => void }) {
+export function UserRoleAssignmentForm({ userId, identityPending, runSubmission, onPendingChange }: {
+  userId: string;
+  identityPending: boolean;
+  runSubmission: (saveRole: () => Promise<unknown>) => Promise<void>;
+  onPendingChange: (pending: boolean) => void;
+}) {
   const client = useQueryClient();
   const queryKey = ["user-role-assignment", userId];
   const [draft, setDraft] = useState<{ roleId: number | null; version: number | null } | null>(null);
@@ -24,6 +29,7 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
     mutationFn: (input: NonNullable<typeof draft>) =>
       rolesApi.assignUserRole(userId, input.roleId, input.version),
     onSuccess: async (result: UserRoleAssignment) => {
+      await client.cancelQueries({ queryKey, exact: true });
       client.setQueryData(queryKey, result);
       setDraft(null);
       await Promise.all([
@@ -40,11 +46,18 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
   const current = assignment.data;
   const roleId = draft ? draft.roleId : current.roleId;
   const options = (roles.data ?? []).filter(role => role.isEnabled && !role.isProtected);
-  return <Form onSubmit={event => {
+  const pending = identityPending || save.isPending;
+  const canSubmit = draft && roleId !== current.roleId && !pending && !assignment.isFetching;
+  return <Form aria-busy={pending} onSubmit={async event => {
     event.preventDefault();
-    if (draft && !save.isPending) save.mutate(draft);
+    if (!canSubmit) return;
+    try {
+      await runSubmission(() => save.mutateAsync(draft));
+    } catch {
+      // The mutation error is displayed below the role field.
+    }
   }}>
-    <TextField select label="Application role" value={roleId ?? ""} disabled={!roles.isSuccess || save.isPending}
+    <TextField select label="Application role" value={roleId ?? ""} disabled={!roles.isSuccess || pending}
       onChange={event => {
         save.reset();
         setDraft({ roleId: event.target.value ? Number(event.target.value) : null, version: current.version });
@@ -57,12 +70,12 @@ export function UserRoleAssignmentForm({ userId, onPendingChange }: { userId: st
     {roles.error && <Alert severity="error">Could not load available roles.</Alert>}
     {save.error && <Alert severity="error">{save.error.message}</Alert>}
     {save.error instanceof RoleRequestError && save.error.status === 409 &&
-      <Button type="button" onClick={() => {
+      <Button type="button" disabled={pending} onClick={() => {
         setDraft(null);
         save.reset();
         assignment.refetch().catch(() => undefined);
       }}>Reload role</Button>}
     {save.isSuccess && <Alert severity="success">Application role saved.</Alert>}
-    <Button type="submit" variant="contained" disabled={!draft || roleId === current.roleId || save.isPending || assignment.isFetching}>Save role</Button>
+    <Button type="submit" variant="contained" disabled={!canSubmit}>Save role</Button>
   </Form>;
 }

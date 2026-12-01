@@ -122,6 +122,8 @@ it("saves the application role with the version shown in the form", async () => 
   fireEvent.mouseDown(role);
   fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
   fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+  const userForm = screen.getByRole("button", { name: "Save user" }).closest("form")!;
+  fireEvent.submit(userForm);
   expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
   expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
   expect(saveUser).not.toHaveBeenCalled();

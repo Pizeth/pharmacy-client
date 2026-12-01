@@ -20,7 +20,7 @@ export function UserProfileHeader({ user, isSelf }: { readonly user: AdminUserDe
     <S.ProfileCover><RecordPageActions /></S.ProfileCover>
     <S.ProfileBody>
       <S.ProfileIdentity>
-        <S.ProfileAvatar src={image} alt={`${user.name}'s profile photo`} role={!image ? "img" : undefined} aria-label={!image ? `${user.name}'s profile photo` : undefined}>{initials}</S.ProfileAvatar>
+        <S.ProfileAvatar src={image} slotProps={{ img: { referrerPolicy: "no-referrer" } }} alt={`${user.name}'s profile photo`} role={!image ? "img" : undefined} aria-label={!image ? `${user.name}'s profile photo` : undefined}>{initials}</S.ProfileAvatar>
         <S.ProfileHeading>
           <Typography component="h1" variant="h4">{user.name}</Typography>
           {user.username && <Typography variant="body2" color="text.secondary">@{user.username}</Typography>}
