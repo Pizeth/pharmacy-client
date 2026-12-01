@@ -183,6 +183,9 @@ export function FormDialog(inProps: FormDialogProps) {
     <Typography id={titleId} component="h2" variant="h6">{title}</Typography>
     {subtitle && <SubtitleRoot id={subtitleId} variant="body2">{subtitle}</SubtitleRoot>}
   </HeaderTextRoot>;
+  const closeButton = <HeaderButtonRoot aria-label={closeAriaLabel} disabled={pending} onClick={onClose}>
+    <CloseRounded />
+  </HeaderButtonRoot>;
   const heading = <HeaderRoot component="div">
     <HeaderLayoutRoot>
       <HeaderMainRoot>
@@ -191,9 +194,7 @@ export function FormDialog(inProps: FormDialogProps) {
       </HeaderMainRoot>
       <HeaderActionsRoot>
         {openPage}
-        <HeaderButtonRoot aria-label={closeAriaLabel} disabled={pending} onClick={onClose}>
-          <CloseRounded />
-        </HeaderButtonRoot>
+        {closeButton}
       </HeaderActionsRoot>
     </HeaderLayoutRoot>
   </HeaderRoot>;

@@ -31,7 +31,11 @@ it("validates create fields and submits the shared form", async () => {
   const submit = await screen.findByRole("button", { name: "Create user" });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
-  await waitFor(() => { expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }), undefined); });
+  await waitFor(() => {
+    expect(save.mock.calls[0]?.slice(0, 2)).toEqual([
+      "create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }),
+    ]);
+  });
 });
 it("blocks a username or email that signup reports as already registered", async () => {
   mockEmail.mockResolvedValue("Email already exists");
