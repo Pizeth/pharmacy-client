@@ -1,9 +1,11 @@
-import { appendToSheet, getGoogleSheetsData } from "@/lib/google-sheets";
+import { getGoogleSheetsData } from "@/lib/google-sheets";
 import Image from "next/image";
+import { connection } from "next/server";
 
 export default async function Home() {
-  // await appendToSheet(["1ក", "2ខ", "3គ", "4ឃ", "5ង", "6ច", "7ឆ", "8ជ", "9ឈ", "10ញ", "11ដ"]);
-  const data = await getGoogleSheetsData("Database!A3:AF");
+  await connection();
+  const range = process.env.GOOGLE_SHEET_DATA?.trim() || "Database!A3:AF";
+  const data = await getGoogleSheetsData(range);
   return (
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
