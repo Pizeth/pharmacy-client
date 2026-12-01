@@ -16,7 +16,8 @@ Object.defineProperties(URL, {
 beforeEach(() => { mockEmail.mockReset().mockResolvedValue(true); mockUsername.mockReset().mockResolvedValue(true); });
 afterEach(() => jest.restoreAllMocks());
 function mount(mode: "create" | "edit" | "delete") {
-  const success = jest.fn(); const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const success = jest.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
   render(<QueryClientProvider client={client}><UserForm mode={mode} record={mode === "create" ? undefined : record} onCancel={jest.fn()} onSuccess={success} /></QueryClientProvider>);
   return success;
 }
@@ -129,6 +130,19 @@ it("saves the application role with the version shown in the form", async () => 
   expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
   expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
   expect(saveUser).not.toHaveBeenCalled();
+});
+it("can retry both failed role queries without reopening the form", async () => {
+  jest.spyOn(rolesApi, "userAssignment")
+    .mockRejectedValueOnce(new Error("Assignment unavailable"))
+    .mockResolvedValue({ roleId: null, version: 2, editable: true });
+  jest.spyOn(rolesApi, "list")
+    .mockRejectedValueOnce(new Error("Roles unavailable"))
+    .mockResolvedValue([]);
+  mount("edit");
+  fireEvent.click(await screen.findByRole("button", { name: "Retry loading assignment" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Retry loading roles" }));
+  const role = screen.getByRole("combobox", { name: "Application role" });
+  await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
 });
 it("only deletes after confirmation and blocks repeated submissions", async () => {
   let resolve!: (value: typeof record) => void;

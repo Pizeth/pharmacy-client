@@ -37,15 +37,19 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
       ]);
     },
   });
+  const pending = identityPending || save.isPending;
   if (assignment.error instanceof RoleRequestError && assignment.error.status === 403) return null;
-  if (assignment.error) return <Alert severity="error">Could not load the application role.</Alert>;
+  if (assignment.error) return <Alert severity="error" action={
+    <Button type="button" color="inherit" disabled={pending || assignment.isFetching} onClick={() => { void assignment.refetch(); }}>
+      Retry loading assignment
+    </Button>
+  }>Could not load the application role.</Alert>;
   if (!assignment.data?.editable) return null;
 
   const current = assignment.data;
   const roleId = draft ? draft.roleId : current.roleId;
   const options = (roles.data ?? []).filter(role => role.isEnabled && !role.isProtected);
-  const pending = identityPending || save.isPending;
-  const canSubmit = draft && roleId !== current.roleId && !pending && !assignment.isFetching;
+  const canSubmit = draft && roleId !== current.roleId && roles.isSuccess && !pending && !assignment.isFetching;
   return <Form aria-busy={pending} onSubmit={async event => {
     event.preventDefault();
     if (!canSubmit) return;
@@ -65,7 +69,11 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
         <MenuItem value={roleId} disabled>Current role</MenuItem>}
       {options.map(role => <MenuItem key={role.id} value={role.id}>{role.name}</MenuItem>)}
     </TextField>
-    {roles.error && <Alert severity="error">Could not load available roles.</Alert>}
+    {roles.error && <Alert severity="error" action={
+      <Button type="button" color="inherit" disabled={pending || roles.isFetching} onClick={() => { void roles.refetch(); }}>
+        Retry loading roles
+      </Button>
+    }>Could not load available roles.</Alert>}
     {save.error && <Alert severity="error">{save.error.message}</Alert>}
     {save.error instanceof RoleRequestError && save.error.status === 409 &&
       <Button type="button" disabled={pending} onClick={() => {
