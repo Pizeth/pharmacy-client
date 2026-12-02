@@ -8,6 +8,10 @@ The core DataTable remains transport- and resource-agnostic.
 
 ## Shared presentation
 
+Dedicated create, edit, delete and archive pages use `ResourcePage` with
+`surface="form"`. It provides the shared glass panel and leaves the breadcrumb
+as the visible page title. Keep destructive-action warnings in the confirmation.
+
 Admin display dates use `d MMMM yyyy` (for example, `26 October 2026`), without time by default. Explicit time displays append `HH:mm`. Date/time editors retain `dd-MM-yyyy HH:mm`. Use
 `lib/utils/adminDate.ts` for display (Cambodia office time); keep transport
 timestamps as ISO strings. Date editors must use an explicit display format

@@ -28,13 +28,22 @@ const CardRoot = styled(Paper, {
   name: PREFIX,
   slot: "Card",
   overridesResolver: (_props, styles) => styles.card,
-})({
-  display: "flex",
-  flexDirection: "column",
-  maxHeight: "calc(100dvh - 64px)",
-  minHeight: 0,
-  overflow: "hidden",
-});
+})(({ theme }) => ({
+  "&.MuiDialog-paper": {
+    display: "flex",
+    flexDirection: "column",
+    maxHeight: "calc(100dvh - 64px)",
+    minHeight: 0,
+    overflow: "hidden",
+  },
+  [theme.breakpoints.down("sm")]: {
+    "&.MuiDialog-paperFullWidth": {
+      margin: theme.spacing(1.5),
+      width: "calc(100% - 24px)",
+      maxHeight: "calc(100dvh - 24px)",
+    },
+  },
+}));
 
 const HeaderRoot = styled(DialogTitle, {
   name: PREFIX,
@@ -164,6 +173,32 @@ export function FormDialog(inProps: FormDialogProps) {
 
   const subtitleId = useId();
 
+  const openPage = dedicatedPageHref && <Tooltip title={dedicatedPageLabel}>
+    <span>
+      {pending ? <HeaderButtonRoot size="small" disabled aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderButtonRoot>
+        : <HeaderLinkRoot size="small" component={NextLink} href={dedicatedPageHref} aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderLinkRoot>}
+    </span>
+  </Tooltip>;
+  const headerText = <HeaderTextRoot>
+    <Typography id={titleId} component="h2" variant="h6">{title}</Typography>
+    {subtitle && <SubtitleRoot id={subtitleId} variant="body2">{subtitle}</SubtitleRoot>}
+  </HeaderTextRoot>;
+  const closeButton = <HeaderButtonRoot aria-label={closeAriaLabel} disabled={pending} onClick={onClose}>
+    <CloseRounded />
+  </HeaderButtonRoot>;
+  const heading = <HeaderRoot component="div">
+    <HeaderLayoutRoot>
+      <HeaderMainRoot>
+        {icon && <HeaderIconRoot>{icon}</HeaderIconRoot>}
+        {headerText}
+      </HeaderMainRoot>
+      <HeaderActionsRoot>
+        {openPage}
+        {closeButton}
+      </HeaderActionsRoot>
+    </HeaderLayoutRoot>
+  </HeaderRoot>;
+
   return (
     <Root
       open={open}
@@ -186,45 +221,9 @@ export function FormDialog(inProps: FormDialogProps) {
       }}
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
-      slots={{
-        paper: CardRoot,
-      }}
+      PaperComponent={CardRoot}
     >
-      <HeaderRoot component="div">
-        <HeaderLayoutRoot>
-          <HeaderMainRoot>
-            {icon && <HeaderIconRoot>{icon}</HeaderIconRoot>}
-
-            <HeaderTextRoot>
-              <Typography id={titleId} component="h2" variant="h6">
-                {title}
-              </Typography>
-
-              {subtitle && (
-                <SubtitleRoot id={subtitleId} variant="body2">
-                  {subtitle}
-                </SubtitleRoot>
-              )}
-            </HeaderTextRoot>
-          </HeaderMainRoot>
-
-          <HeaderActionsRoot>
-            {dedicatedPageHref && <Tooltip title={dedicatedPageLabel}>
-              <span>
-                {pending ? <HeaderButtonRoot size="small" disabled aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderButtonRoot>
-                  : <HeaderLinkRoot size="small" component={NextLink} href={dedicatedPageHref} aria-label={dedicatedPageLabel}><OpenInNewRounded fontSize="small" /></HeaderLinkRoot>}
-              </span>
-            </Tooltip>}
-            <HeaderButtonRoot
-              aria-label={closeAriaLabel}
-              disabled={pending}
-              onClick={onClose}
-            >
-              <CloseRounded />
-            </HeaderButtonRoot>
-          </HeaderActionsRoot>
-        </HeaderLayoutRoot>
-      </HeaderRoot>
+      {heading}
 
       <FormContentRoot dividers>{children}</FormContentRoot>
     </Root>

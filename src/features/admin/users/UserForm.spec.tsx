@@ -1,16 +1,23 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UserForm } from "./UserForm";
 import { usersApi } from "./api";
+import { rolesApi } from "../roles/api";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: {} } }));
 const mockEmail = jest.fn().mockResolvedValue(true);
 const mockUsername = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/hooks/useFieldValidation", () => ({ useAsyncFieldRule: (source: string) => ({ validate: source === "email" ? mockEmail : mockUsername, invalidate: jest.fn() }) }));
 const record = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com", role: "user" };
+const revokePreviewUrl = jest.fn();
+Object.defineProperties(URL, {
+  createObjectURL: { configurable: true, value: jest.fn(() => "blob:avatar-preview") },
+  revokeObjectURL: { configurable: true, value: revokePreviewUrl },
+});
 beforeEach(() => { mockEmail.mockReset().mockResolvedValue(true); mockUsername.mockReset().mockResolvedValue(true); });
 afterEach(() => jest.restoreAllMocks());
 function mount(mode: "create" | "edit" | "delete") {
-  const success = jest.fn(); const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const success = jest.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
   render(<QueryClientProvider client={client}><UserForm mode={mode} record={mode === "create" ? undefined : record} onCancel={jest.fn()} onSuccess={success} /></QueryClientProvider>);
   return success;
 }
@@ -23,9 +30,13 @@ it("validates create fields and submits the shared form", async () => {
   await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   const submit = await screen.findByRole("button", { name: "Create user" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
-  await waitFor(() => expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }), undefined));
+  await waitFor(() => {
+    expect(save.mock.calls[0]?.slice(0, 2)).toEqual([
+      "create", expect.objectContaining({ name: "Jane", email: "jane@example.com" }),
+    ]);
+  });
 });
 it("blocks a username or email that signup reports as already registered", async () => {
   mockEmail.mockResolvedValue("Email already exists");
@@ -38,16 +49,100 @@ it("blocks a username or email that signup reports as already registered", async
   expect(await screen.findByText("Email already exists")).toBeInTheDocument();
   expect(await screen.findByText("Username already exists")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Create user" }));
-  await waitFor(() => expect(screen.getByText("Email already exists")).toBeInTheDocument());
+  await waitFor(() => { expect(screen.getByText("Email already exists")).toBeInTheDocument(); });
   expect(save).not.toHaveBeenCalled();
+});
+it("retries the optional avatar without creating a second account", async () => {
+  const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
+  const upload = jest.spyOn(usersApi, "uploadInitialAvatar")
+    .mockRejectedValueOnce(new Error("Upload failed"))
+    .mockImplementationOnce(() => Promise.resolve());
+  const success = mount("create");
+  await act(() => { fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Jane" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "jane@example.com" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
+  const submit = await screen.findByRole("button", { name: "Create user" });
+  await waitFor(() => { expect(submit).toBeEnabled(); });
+  const avatar = new File(["image"], "avatar.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Avatar file (optional)"), { target: { files: [avatar] } });
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "blob:avatar-preview");
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  expect(await screen.findByText("Upload failed")).toBeInTheDocument();
+  expect(success).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Retry avatar upload" }));
+  await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(upload).toHaveBeenLastCalledWith(record.id, avatar);
+  cleanup();
+  expect(revokePreviewUrl).toHaveBeenCalledWith("blob:avatar-preview");
+});
+it("accepts an image URL in place of an uploaded avatar", async () => {
+  const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
+  const upload = jest.spyOn(usersApi, "uploadInitialAvatar");
+  const success = mount("create");
+  await act(() => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
+  await waitFor(() => { expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled(); });
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: /Avatar source/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Image URL" }));
+  const field = screen.getByRole("textbox", { name: "Image URL" });
+  fireEvent.change(field, { target: { value: "http://images.example.com/avatar.png" } });
+  expect(screen.getByRole("button", { name: "Create user" })).toBeDisabled();
+  const url = "https://images.example.com/avatar.png";
+  fireEvent.change(field, { target: { value: url } });
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", url);
+  fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+  await waitFor(() => { expect(success).toHaveBeenCalled(); });
+  expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane" }), undefined, url);
+  expect(upload).not.toHaveBeenCalled();
 });
 it("keeps the edit form open when the API rejects an update", async () => {
   jest.spyOn(usersApi, "save").mockRejectedValue(new Error("Email already exists")); const success = mount("edit");
   const submit = await screen.findByRole("button", { name: "Save user" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   expect(await screen.findByText("Email already exists")).toBeInTheDocument(); expect(success).not.toHaveBeenCalled();
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
+});
+it("saves the application role with the version shown in the form", async () => {
+  jest.spyOn(rolesApi, "userAssignment").mockResolvedValue({ roleId: null, version: 2, editable: true });
+  jest.spyOn(rolesApi, "list").mockResolvedValue([{
+    id: 5, name: "EDITOR", description: null, icon: null, color: null, isEnabled: true,
+    objectVersionId: 1, createdAt: "", updatedAt: "", userCount: 0, isProtected: false, permissions: [],
+  }]);
+  const assign = jest.spyOn(rolesApi, "assignUserRole").mockResolvedValue({ roleId: 5, version: 3, editable: true });
+  const saveUser = jest.spyOn(usersApi, "save");
+  mount("edit");
+  const role = await screen.findByRole("combobox", { name: "Application role" });
+  await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
+  fireEvent.mouseDown(role);
+  fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+  const userForm = screen.getByRole<HTMLButtonElement>("button", { name: "Save user" }).form;
+  if (!userForm) throw new Error("Save user must be associated with its form.");
+  fireEvent.submit(userForm);
+  expect(screen.getByText("Another save is in progress. Try again when it finishes.")).toBeInTheDocument();
+  expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
+  expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
+  expect(saveUser).not.toHaveBeenCalled();
+});
+it("can retry both failed role queries without reopening the form", async () => {
+  jest.spyOn(rolesApi, "userAssignment")
+    .mockRejectedValueOnce(new Error("Assignment unavailable"))
+    .mockResolvedValue({ roleId: null, version: 2, editable: true });
+  jest.spyOn(rolesApi, "list")
+    .mockRejectedValueOnce(new Error("Roles unavailable"))
+    .mockResolvedValue([]);
+  mount("edit");
+  fireEvent.click(await screen.findByRole("button", { name: "Retry loading assignment" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Retry loading roles" }));
+  const role = screen.getByRole("combobox", { name: "Application role" });
+  await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
 });
 it("only deletes after confirmation and blocks repeated submissions", async () => {
   let resolve!: (value: typeof record) => void;
@@ -57,5 +152,5 @@ it("only deletes after confirmation and blocks repeated submissions", async () =
   const pending = await screen.findByRole("button", { name: "Saving…" });
   expect(pending).toBeDisabled();
   fireEvent.click(pending);
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(1)); resolve(record); await waitFor(() => expect(success).toHaveBeenCalled());
+  await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); }); resolve(record); await waitFor(() => { expect(success).toHaveBeenCalled(); });
 });

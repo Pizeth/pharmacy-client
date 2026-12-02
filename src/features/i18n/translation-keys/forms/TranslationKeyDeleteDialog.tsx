@@ -100,6 +100,7 @@ export function TranslationKeyDeleteConfirmation({
     <ContentRoot aria-busy={pending}>
       <Typography>
         Confirm deletion of translation key <strong>{record.key}</strong>.
+        {presentation === "page" && " This action cannot be undone."}
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
       <ActionsRoot>

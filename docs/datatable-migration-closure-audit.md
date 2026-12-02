@@ -163,3 +163,92 @@ After the owner confirmed permanent deletion of that exact record, the
 Users list reported no matching users and zero results for its username.
 This verifies production create and cleanup through the application.
 The disposable Sentinel configuration remains pending.
+
+### November 30 acceptance status after PR #77
+
+| Area | Verified evidence | Remaining acceptance |
+| --- | --- | --- |
+| Legacy route and API | PR #77 removed the unused Supabase proxy. The legacy auth and singular Users contracts were checked against current API source. Modern sign-in with a linked profile passed in the disposable browser. On the disposable API, the Users query, admin detail and Better Auth admin get-user requests each returned HTTP 401 without a session. | Verify direct API denials for signed-in non-admin requests. Decide how to handle supported legacy hash bookmarks before redirecting `/admin-old`. |
+| Modern Users CRUD | Disposable list, detail, name-only edit and delete passed. Production Create User and deletion of its synthetic fixture passed with owner approval. The capitalization fix has automated regression coverage. | Exercise browser duplicate validation, rejected mutations, double submission, and dedicated-route and dialog parity. Keep disposable Create User open until test Sentinel is configured. |
+| Table interactions | Browser selection gating passed. Users tests cover server paging, combined filters and sorting, and the detail print action. | Verify keyboard shortcuts, table/card continuity, 420/900/1280px viewports, and light/dark and LTR/RTL presentation in the browser. |
+| Print | The shared renderer test covers mounting all loaded rows on `beforeprint` and restoring windowing on `afterprint`. The Users detail action was visible in the disposable browser. | Verify print preview excludes controls, shows only the intended loaded page and formats the record detail as A4. |
+| Cleanup | Disposable fixtures and sessions were removed and checked. Production search returned zero results for the synthetic username after cleanup. | Repeat fixture cleanup for future signed-in runs. |
+
+Keep admin role assignment and admin-managed avatar replacement as explicit
+product decisions before retiring the legacy route. Preserve application
+Role/CASL authorization independently of Better Auth account administration.
+
+The November 30 rerun passed 77 client Users and shared renderer tests and
+7 API authentication-security and Users query tests. These automated
+results complement the browser evidence above.
+
+A linked disposable non-admin signed in and reached the dashboard.
+The Users list and the dedicated create, detail, edit and delete pages
+each displayed “Administrator access is required.” The record routes used
+the test account's own ID. This verifies UI route gates. Direct
+authenticated denials on the deployed Nest integration still need
+separate evidence. The test account,
+profile, credential and sessions were removed and checked after the run.
+
+A process-local Better Auth run used the installed admin plugin and an
+in-memory adapter. A synthetic member signed in through the normal
+session flow. The admin get, create, update and remove handlers all
+returned HTTP 403, and the sole user record stayed unchanged. This
+verifies the plugin's authorization contract without a network connection
+or a write to the application database.
+
+The built-in browser rendered the loopback DataTable fixture in
+development mode and exposed the Print table control. Activating the
+control timed out and the browser surface did not expose a print preview.
+Printed content, control visibility and A4 layout remain unverified in a
+real preview. The renderer test above supplies print-event coverage.
+
+The loopback DataTable fixture showed both table print controls at 420,
+900 and 1280 CSS pixels. The document stayed within the viewport at each
+width. At 420px, toggling the sticky fixture to cards exposed card sorting
+and retained pagination. This is shared-renderer coverage. Signed-in Users
+layout and persistent table/card state were checked separately below.
+
+On the isolated signed-in Users page, the document stayed within the
+viewport at 420, 900 and 1280 CSS pixels. The tested session showed cards
+at 420 and 900 and the table at 1280. An explicit card selection persisted
+on desktop after reload, and the synthetic row remained visible. The
+selected row's `E` shortcut opened its dedicated edit page. The row
+remained visible in both light and dark themes. The Create User form
+rejected the existing synthetic username and disabled submission. The
+browser viewport and theme were restored, the synthetic admin and linked
+records were removed, and the isolated services were stopped.
+
+### Users role assignment and optional avatar
+
+The local changes add a separate Save role action for application super
+administrators. The API checks the record version and commits the role change
+and audit entry in the same transaction. Create User accepts an optional
+image upload or HTTPS image URL. An upload can be retried against the created
+account without creating another account.
+
+The signed-in ASUS browser check covered layout only. At 1280 and 390 CSS
+pixels, identity fields remained full-width and the avatar preview sat left of
+the stacked controls. The 390px run covered both upload and URL modes. No
+account was submitted. The broader automated run passed 99 client tests and
+34 API tests, and the client TypeScript check passed.
+
+Users and Roles now render role badges through the shared resource badge.
+Regression tests cover icon alignment, the background and border for saved
+hex colors, and the four Users account statuses.
+
+Infisical's API development environment contains the disposable database,
+auth secret, Sentinel API key, and four R2 test settings. Its disposable
+Sentinel identify URL remains unset. An end-to-end disposable Create User run
+still needs that URL and an enabled test Sentinel configuration. Signed-in
+role changes and avatar persistence were subsequently verified through loopback
+HTTP using real disposable Better Auth database sessions. The run checked the
+audit entry, stale-version rejection, initial upload to the test R2 bucket,
+replacement rejection, and fixture cleanup.
+
+With owner approval, the current Create User page completed one synthetic
+submission on the Sentinel-enabled ASUS client against the production API.
+The Users list showed the new account and its exact HTTPS avatar URL. The
+owner approved deletion of that record, and the Users list showed no match
+after deletion. This hosted run covered the URL avatar mode. Direct file
+upload was verified separately against disposable R2.

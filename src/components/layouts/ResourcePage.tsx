@@ -6,6 +6,7 @@ import type { ContainerProps, TypographyProps } from "@mui/material";
 import { styled, useThemeProps } from "@mui/material/styles";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import Image from "next/image";
+import { resourceFormGlass } from "@/theme/resourceFormGlass";
 // import { ShieldCheck } from "lucide-react";
 
 const PREFIX = "RazethResourcePage";
@@ -47,6 +48,11 @@ const SurfaceRoot = styled(Paper, {
   slot: "Card",
   overridesResolver: (_props, styles) => styles.card,
 })({});
+
+const FormSurface = styled(SurfaceRoot, { name: PREFIX, slot: "FormSurface" })(({ theme }) => ({
+  ...resourceFormGlass(theme),
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(2) },
+}));
 
 /**
  * ------------------------------------------------------------------
@@ -113,8 +119,12 @@ export interface ResourcePageProps {
    *
    * true:
    *   children receive a page-form/content Paper surface
+   *
+   * "form":
+   *   dedicated CRUD pages receive a glass surface and use the breadcrumb
+   *   for the visible page title
    */
-  readonly surface?: boolean;
+  readonly surface?: boolean | "form";
 
   readonly hero?: boolean;
 
@@ -153,7 +163,7 @@ export function ResourcePage(inProps: ResourcePageProps) {
       disableGutters={disableGutters}
       className={className}
     >
-      {showHeader && <HeaderRoot>
+      {showHeader && surface !== "form" && <HeaderRoot>
         {hero ? (
           <HeroBanner>
             <Box
@@ -273,7 +283,9 @@ export function ResourcePage(inProps: ResourcePageProps) {
       </HeaderRoot>}
 
       <ContentRoot>
-        {surface ? (
+        {surface === "form" ? (
+          <FormSurface variant="outlined">{children}</FormSurface>
+        ) : surface ? (
           <SurfaceRoot variant="outlined">{children}</SurfaceRoot>
         ) : (
           children

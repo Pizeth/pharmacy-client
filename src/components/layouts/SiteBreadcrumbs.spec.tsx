@@ -20,7 +20,7 @@ it("keeps HRD labels and icons when the dashboard has shortcuts to the same rout
 it.each([
   ["/admin/dashboard", "Dashboard"],
   ["/admin/social-provider", "Social providers"],
-  ["/admin/social-provider/create", "Create"],
+  ["/admin/social-provider/create", "Create social provider"],
   ["/admin/social-provider/edit/12", "Edit social provider"],
   ["/admin/social-provider/delete/12", "Delete social provider"],
   ["/admin/i18n/edit/7", "Edit translation key"],
@@ -32,6 +32,18 @@ it.each([
   expect(within(nav).getByText(current)).toHaveAttribute("aria-current", "page");
   expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   expect(within(nav).queryByRole("link", { name: current })).not.toBeInTheDocument();
+});
+it.each([
+  ["users/create", "Create user"],
+  ["roles/create", "Create role"],
+  ["social-provider/create", "Create social provider"],
+  ["i18n/create", "Create translation key"],
+  ["documents/create", "Register document"],
+  ["users/edit/12", "Edit user"],
+])("uses the current breadcrumb as the form heading for %s", (path, name) => {
+  jest.mocked(usePathname).mockReturnValue(`/admin/${path}`);
+  render(<SiteBreadcrumbs />);
+  expect(screen.getByRole("heading", { level: 1, name })).toHaveAttribute("aria-current", "page");
 });
 it("links to the resource and dashboard without inventing intermediate edit pages", () => {
   jest.mocked(usePathname).mockReturnValue("/admin/social-provider/edit/12");

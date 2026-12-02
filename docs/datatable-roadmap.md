@@ -1692,7 +1692,7 @@ Each should get its own bounded proof rather than being enabled speculatively.
 
 # 2.4 — migration closure
 
-**Status: planned**
+**Status: in progress**
 
 The project reaches migration closure when:
 
@@ -1710,6 +1710,19 @@ The project reaches migration closure when:
 At that point the custom stack is not merely an MRT replacement. It is the
 application's reusable data-presentation platform built around TanStack v9,
 MUI and replaceable data-source adapters.
+
+### November 30 — Admin Users acceptance
+
+PR #74 retired FTS and removed Material React Table. PR #77 removed the
+unused legacy Supabase admin proxy and shipped modern Users edit fixes.
+Production Create User and synthetic-account cleanup passed with owner
+approval. Disposable browser coverage includes signed-in list, detail,
+selection gating, edit and delete.
+
+Complete the remaining authorization, responsive browser and print checks
+listed in the [migration audit](datatable-migration-closure-audit.md#november-30-acceptance-status-after-pr-77)
+before deciding on `/admin-old` retirement. React Admin dependency removal
+and the final public API audit follow that decision.
 
 ### October 13 — browser continuation after PR #39
 

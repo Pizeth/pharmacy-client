@@ -1,21 +1,14 @@
 "use client";
 import { Avatar, IconButton, type IconButtonProps } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { resourceBadgeStyles } from "@/components/Tables/resourceBadgeStyles";
 import type { CSSInterpolation } from "@mui/system";
-export type AdminUserSlot = "profileSocialLinks" | "profileSocialLink" | "profileHeader" | "profileCover" | "profileBody" | "profileIdentity" | "profileAvatar" | "profileHeading" | "profileContact" | "identity" | "avatar" | "roleBadge" | "details" | "detailHero" | "detailSection" | "detailHeading" | "detailFields" | "detailField" | "accountList";
+export type AdminUserSlot = "profileSocialLinks" | "profileSocialLink" | "profileHeader" | "profileCover" | "profileBody" | "profileIdentity" | "profileAvatar" | "profileHeading" | "profileContact" | "identity" | "avatar" | "details" | "detailHero" | "detailSection" | "detailHeading" | "detailFields" | "detailField" | "accountList";
 function slot(name: Capitalize<AdminUserSlot>) {
   const key = name.charAt(0).toLowerCase() + name.slice(1);
   return { name: "RazethAdminUsers", slot: name, overridesResolver: (_: unknown, styles: Record<string, CSSInterpolation>) => styles[key] };
 }
 export const Identity = styled("div", slot("Identity"))(({ theme }) => ({ display: "flex", alignItems: "center", gap: theme.spacing(1.5), minWidth: 0 }));
 export const UserAvatar = styled(Avatar, slot("Avatar"))(({ theme }) => ({ width: 40, height: 40, flexShrink: 0, boxShadow: (theme.vars ?? theme).palette.customShadows?.neumorphic ?? theme.shadows[1] }));
-export const RoleBadge = styled("span", { ...slot("RoleBadge"), shouldForwardProp: prop => prop !== "roleColor" && prop !== "primaryRole" && prop !== "tone" })<{ roleColor?: string; primaryRole?: boolean; tone?: "success" | "warning" | "error" }>(({ theme, roleColor, primaryRole, tone }) => {
-  const palette = (theme.vars ?? theme).palette;
-  const customColor = roleColor && /^#[0-9a-f]{6}$/i.test(roleColor) ? roleColor : undefined;
-  const main = customColor ?? (primaryRole ? palette.primary.main : tone ? palette[tone].main : undefined);
-  return resourceBadgeStyles(theme, main);
-});
 export const Details = styled("div", slot("Details"))(({ theme }) => ({
   display: "grid", minWidth: 0, overflowWrap: "anywhere", color: (theme.vars ?? theme).palette.text.primary,
   border: "1px solid " + (theme.vars ?? theme).palette.divider, borderRadius: 0, overflow: "hidden",

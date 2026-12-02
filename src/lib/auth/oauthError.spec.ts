@@ -13,3 +13,11 @@ it.each(["https://evil.example", "//evil.example", "/\\evil.example"])("rejects 
   expect(url.pathname).toBe("/login");
   expect(url.searchParams.get("callbackUrl")).not.toContain("evil.example");
 });
+
+it.each(["account_not_linked", "signup_disabled"])("maps %s to linking guidance", error => {
+  expect(createOAuthErrorLoginRedirect("/admin/dashboard", error)).toContain("authError=not-linked");
+});
+
+it("keeps other provider errors generic", () => {
+  expect(createOAuthErrorLoginRedirect("/", "access_denied")).toContain("authError=1");
+});

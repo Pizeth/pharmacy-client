@@ -40,3 +40,13 @@ it("shows an OAuth callback failure once and clears it when retrying", () => {
   act(() => beginLoginAttempt());
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("shows provider-neutral linking instructions only after an unlinked sign-in", () => {
+  const { rerender } = render(<AuthErrorNotice />);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  mockSearch = "authError=not-linked";
+  rerender(<AuthErrorNotice />);
+  expect(screen.getByRole("alert")).toHaveTextContent("sign in with your current method and link this method in Account settings");
+  act(() => beginLoginAttempt());
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

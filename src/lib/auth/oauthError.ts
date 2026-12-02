@@ -7,6 +7,7 @@ export function createOAuthErrorCallback(origin: string, destination: string): s
   return url.toString();
 }
 
-export function createOAuthErrorLoginRedirect(destination?: string): string {
-  return `${createLoginRedirect(destination ?? "/")}&authError=1`;
+export function createOAuthErrorLoginRedirect(destination?: string, error?: string): string {
+  const reason = error === "account_not_linked" || error === "signup_disabled" ? "not-linked" : "1";
+  return `${createLoginRedirect(destination ?? "/")}&authError=${reason}`;
 }

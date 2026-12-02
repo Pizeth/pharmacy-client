@@ -2,7 +2,8 @@
 import { useId } from "react";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { FormHelperText, Typography } from "@mui/material";
-import { AttachFileOutlined, FolderOutlined, LinkOutlined, CloudUploadOutlined } from "@mui/icons-material";
+import { AttachFileOutlined, FolderOutlined, LinkOutlined } from "@mui/icons-material";
+import { ResourceFileUploadButton } from "@/components/forms/ResourceFileUploadButton";
 import { SelectField, TextField } from "@/components/inputs";
 
 import * as S from "./styles";
@@ -24,15 +25,13 @@ export function AttachmentFields({ names = DEFAULT_NAMES, file, onFileChange, di
     <S.AttachmentSourceRow>
       <SelectField name={names.source} label="Attachment source" required includeEmptyOption={false} iconStart={<AttachFileOutlined />} disabled={disabled}
         options={[{ value: "upload", label: "Upload file" }, { value: "link", label: "File URL" }]} />
-      {source === "upload" ? <S.UploadButton component="label" role={undefined} tabIndex={-1} variant="text" startIcon={<CloudUploadOutlined />} disabled={disabled}>Upload file
-        <S.FileInput name={names.file} type="file" required aria-label="Attachment file" aria-invalid={Boolean(fileError)} aria-describedby={fileError ? fileErrorId : undefined} disabled={disabled} onChange={event => {
+      {source === "upload" ? <ResourceFileUploadButton name={names.file} required aria-label="Attachment file" aria-invalid={Boolean(fileError)} aria-describedby={fileError ? fileErrorId : undefined} disabled={disabled} onChange={event => {
           const selected = event.target.files?.[0] ?? null;
           clearErrors(names.file);
           onFileChange(selected);
           const currentName = getValues(names.name);
           if (selected && (!currentName || currentName === file?.name)) setValue(names.name, selected.name, { shouldDirty: true });
-        }} />
-      </S.UploadButton> : <TextField name={names.url} label="File URL" iconStart={<LinkOutlined />} type="url" required fullWidth disabled={disabled} />}
+        }} /> : <TextField name={names.url} label="File URL" iconStart={<LinkOutlined />} type="url" required fullWidth disabled={disabled} />}
     </S.AttachmentSourceRow>
     {source === "upload" && fileError && <FormHelperText id={fileErrorId} error>{fileError}</FormHelperText>}
     {source === "upload" && !fileError && <Typography variant="caption">{file?.name ?? "No file selected"} · Maximum 32 MB</Typography>}

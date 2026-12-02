@@ -97,13 +97,8 @@ export function TranslationKeyEditPage(
   return (
     <ResourcePage
       title="Edit translation key"
-      subtitle={
-        record
-          ? `Update metadata for ${record.key}.`
-          : "Load and update translation key metadata."
-      }
       maxWidth="md"
-      surface
+      surface="form"
     >
       {loading ? (
         <ResourceFormLoading message="Loading translation key…" />

@@ -36,12 +36,46 @@ export const createUserInputSchema = userInputSchema.extend({
   password: z.string().min(8, "Use a password with at least 8 characters.").max(128),
 });
 export type AdminUserInput = z.infer<typeof userInputSchema>;
+export const avatarUrlSchema = z.url({ protocol: /^https$/ }).refine(value => {
+  const url = new URL(value);
+  return !url.username && !url.password;
+}, "Enter a valid HTTPS image URL without credentials.");
 function unwrap<T>(result: { data: T; error: null } | { data: null; error: { message?: string } }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message || "User request failed.");
   if (result.data == null) throw new Error("The server returned an empty response.");
   return result.data as NonNullable<T>;
 }
 export const usersApi = {
+  async uploadInitialAvatar(userId: string, file: File) {
+    const id = Number(userId);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647 || String(id) !== userId) {
+      throw new Error("Invalid user ID.");
+    }
+    const body = new FormData();
+    body.append("avatar", file);
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    let response: Response;
+    try {
+      const endpoint = new URL(API_URL);
+      endpoint.pathname = `/api/account/settings/admin/users/${id}/initial-avatar`;
+      endpoint.search = "";
+      endpoint.hash = "";
+      response = await fetch(endpoint, {
+        method: "PATCH",
+        credentials: "include",
+        redirect: "error",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body,
+      });
+    } catch (cause) {
+      throw new Error("The account was created. Choose another avatar, retry, or continue without uploading.", { cause });
+    }
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null) as { message?: unknown } | null;
+      const message = typeof detail?.message === "string" ? detail.message : `Avatar upload returned HTTP ${response.status}.`;
+      throw new Error(`The account was created. ${message}`);
+    }
+  },
   roles: (signal?: AbortSignal) => displayRequest("admin-roles", z.array(roleSchema), signal),
   detail: (id: string, signal?: AbortSignal) => displayRequest(`${encodeURIComponent(id)}/admin-detail`, userDetailSchema, signal),
   async list(pageIndex: number, pageSize: number, search: string, filters: ColumnFiltersState = [], sorting: SortingState = [], signal?: AbortSignal) {
@@ -57,7 +91,7 @@ export const usersApi = {
     return displayRequest("query", z.object({ users: z.array(userSchema), total: z.number().int().nonnegative() }), signal, query);
   },
   async get(id: string) { return userSchema.parse(unwrap(await authClient.admin.getUser({ query: { id } }))); },
-  async save(mode: UserMode, input: z.infer<typeof userInputSchema>, record?: AdminUser) {
+  async save(mode: UserMode, input: AdminUserInput, record?: AdminUser, avatarUrl?: string) {
     if (mode === "delete") {
       if (!record) throw new Error("User not found.");
       unwrap(await authClient.admin.removeUser({ userId: record.id })); return record;
@@ -65,7 +99,12 @@ export const usersApi = {
     const fields = (mode === "create" ? createUserInputSchema : userInputSchema).parse(input);
     if (mode === "create") {
       const { username, ...identity } = fields;
-      const data = unwrap(await authClient.admin.createUser({ ...identity, data: { username: username.toLowerCase(), displayUsername: username } })); return userSchema.parse(data.user);
+      const image = avatarUrl ? avatarUrlSchema.parse(avatarUrl) : undefined;
+      const data = unwrap(await authClient.admin.createUser({
+        ...identity,
+        data: { username: username.toLowerCase(), displayUsername: username, ...(image ? { image } : {}) },
+      }));
+      return userSchema.parse(data.user);
     }
     if (!record) throw new Error("User not found.");
     const username = fields.username?.toLowerCase();

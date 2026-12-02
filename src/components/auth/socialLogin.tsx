@@ -1,4 +1,4 @@
-import { CircularProgress, Grid, Typography, styled, useThemeProps } from "@mui/material";
+import { CircularProgress, Grid, styled, useThemeProps } from "@mui/material";
 import {
   Apple,
   Discord,
@@ -232,20 +232,13 @@ const SocialLogin = (inProps: SocialLoginProps) => {
                 {loading === key ? (
                   <CircularProgress color="inherit" size="1rem" thickness={3} />
                 ) : (
-                  key === "telegram" && allowTelegramSignup ? "Sign up with Telegram" : entry.name
+                  entry.name
                 )}
               </SocialButton>
             )}
           </SocialLogin.children>
         );
       })}
-      {activeProviders.includes("telegram") && (
-        <Grid size={12}>
-          <Typography variant="caption" color="text.secondary">
-            Already have an account? Sign in with your existing method and complete any required officer ID verification. Then connect Telegram in Account settings.
-          </Typography>
-        </Grid>
-      )}
     </Root>
   );
 };

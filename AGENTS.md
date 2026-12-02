@@ -39,6 +39,11 @@ selection/mutation policy and forms feature-owned. Share the same validated
 form and mutation logic between dialogs and dedicated create/edit/delete
 routes. Never invent server capabilities or bulk mutations for parity.
 
+Dedicated create, edit, delete and archive pages use
+`<ResourcePage surface="form">` for the shared glass panel. Use the breadcrumb
+as the visible page title. Keep confirmation warnings inside the form and
+avoid duplicate page headings or nested form panels.
+
 Tables with card content default to cards below the `md` breakpoint and tables
 at `md` and above. Use `defaultDisplayMode="auto"` with `autoCardBreakpoint="md"`
 through ResourceDataTable; retain explicit user view preferences and manual toggles.

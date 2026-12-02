@@ -50,9 +50,10 @@ export function DataTableColumnGroup<TData extends RowData>(
       {() => {
         const columns = getDataTableVisibleColumnsInRenderOrder(table);
         const hasActions = columns.some(column => column.id === DATA_TABLE_ACTIONS_COLUMN_ID);
-        const fillColumn = fillContainer && hasActions
-          ? columns.findLast(column => !column.getIsPinned() && column.id !== DATA_TABLE_ACTIONS_COLUMN_ID && column.columnDef.enableResizing !== false)
-          : undefined;
+        const fillCandidates = fillContainer && hasActions
+          ? columns.filter(column => !column.getIsPinned() && column.id !== DATA_TABLE_ACTIONS_COLUMN_ID && column.columnDef.enableResizing !== false)
+          : [];
+        const fillColumn = fillCandidates.findLast(column => column.columnDef.meta?.growToFill) ?? fillCandidates.at(-1);
 
         return (
           <colgroup>

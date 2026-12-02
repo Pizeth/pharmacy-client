@@ -3,6 +3,7 @@ import { getRouteNavigationItem } from "@/configs/navConfig";
 export interface SiteBreadcrumb {
   readonly href: string;
   readonly label: string;
+  readonly formTitle?: true;
 }
 const labels: Record<string, string> = {
   users: "Users", roles: "Roles", admin: "Administration", dashboard: "Dashboard", "social-provider": "Social providers",
@@ -28,18 +29,22 @@ export function getSiteBreadcrumbs(pathname: string): readonly SiteBreadcrumb[] 
   const crumbs: SiteBreadcrumb[] = [{ href: "/", label: "Home" }];
   for (let index = 0; index < segments.length; index++) {
     const segment = segments[index];
+    const resource = segments[0] === "admin" && index === 2 ? recordResources[segments[1]] : undefined;
     let href = `/${segments.slice(0, index + 1).join("/")}`;
     if ((segment === "edit" || segment === "delete") && segments[index + 1]) {
       href = `/${segments.slice(0, index + 2).join("/")}`;
       const recordId = segments[++index];
-      const resource = segments[0] === "admin" ? recordResources[segments[1]] : undefined;
-      crumbs.push({ href, label: resource ? `${segment === "delete" && segments[1] === "documents" ? "Archive" : labelFor(segment)} ${resource.singular}` : `${labelFor(segment)} #${labelFor(recordId)}` });
+      crumbs.push({ href, label: resource ? `${segment === "delete" && segments[1] === "documents" ? "Archive" : labelFor(segment)} ${resource.singular}` : `${labelFor(segment)} #${labelFor(recordId)}`, ...(resource ? { formTitle: true } as const : {}) });
+      continue;
+    }
+    if (segment === "create" && resource) {
+      crumbs.push({ href, label: `${segments[1] === "documents" ? "Register" : "Create"} ${resource.singular}`, formTitle: true });
       continue;
     }
     crumbs.push({
       href: href === "/admin" ? "/admin/dashboard" : href,
-      label: segments[0] === "admin" && recordResources[segments[1]] && index === 2 && segment !== "create"
-        ? recordResources[segments[1]].fallback
+      label: resource
+        ? resource.fallback
         : segment === "admin" ? labels.admin : getRouteNavigationItem(href)?.label ?? labelFor(segment),
     });
   }
