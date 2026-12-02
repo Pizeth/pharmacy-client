@@ -277,3 +277,7 @@ upload was verified separately against disposable R2.
   existing records and grants were preserved. This is disposable HTTP evidence
   for translations. Production automatic browser reconnect and permission-only
   revocation, and the Users-specific non-admin HTTP checks, remain open.
+- The signed-in ASUS dev client verified role assignment layout in both the
+  Users edit dialog and dedicated page. The field showed its empty assignment
+  label, the role form was visibly separated from identity actions, and the
+  dropdown stayed within the viewport at 390 CSS pixels. No account was edited.

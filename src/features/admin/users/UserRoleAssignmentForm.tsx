@@ -3,8 +3,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, MenuItem, TextField } from "@mui/material";
+import { styled } from "@mui/material/styles";
+import { FormActions } from "@/components/forms/FormActions";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
 import { Form } from "../social/styles";
+
+const RoleForm = styled(Form, { name: "RazethUserRoleAssignment", slot: "Root" })(({ theme }) => ({
+  minWidth: 0,
+  marginBlockStart: theme.spacing(2),
+  paddingBlockStart: theme.spacing(2),
+  borderBlockStart: `1px solid ${(theme.vars ?? theme).palette.divider}`,
+}));
 
 export function UserRoleAssignmentForm({ userId, identityPending, runSubmission }: {
   userId: string;
@@ -50,7 +59,7 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
   const roleId = draft ? draft.roleId : current.roleId;
   const options = (roles.data ?? []).filter(role => role.isEnabled && !role.isProtected);
   const canSubmit = draft && roleId !== current.roleId && roles.isSuccess && !pending && !assignment.isFetching;
-  return <Form aria-busy={pending} onSubmit={async event => {
+  return <RoleForm aria-label="Application role assignment" aria-busy={pending} onSubmit={async event => {
     event.preventDefault();
     if (!canSubmit) return;
     try {
@@ -59,7 +68,8 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
       // The mutation error is displayed below the role field.
     }
   }}>
-    <TextField select label="Application role" value={roleId ?? ""} disabled={!roles.isSuccess || pending}
+    <TextField select fullWidth label="Application role" value={roleId ?? ""} disabled={!roles.isSuccess || pending}
+      slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
       onChange={event => {
         save.reset();
         setDraft({ roleId: event.target.value ? Number(event.target.value) : null, version: current.version });
@@ -82,6 +92,8 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
         assignment.refetch().catch(() => undefined);
       }}>Reload role</Button>}
     {save.isSuccess && <Alert severity="success">Application role saved.</Alert>}
-    <Button type="submit" variant="contained" disabled={!canSubmit}>Save role</Button>
-  </Form>;
+    <FormActions>
+      <Button type="submit" variant="contained" disabled={!canSubmit}>Save role</Button>
+    </FormActions>
+  </RoleForm>;
 }
