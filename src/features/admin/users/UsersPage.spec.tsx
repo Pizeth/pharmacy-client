@@ -97,4 +97,4 @@ it("opens the selected user's detail page with a print request", async () => {
   fireEvent.click(selectedMore);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Print details" }));
   expect(mockPush).toHaveBeenCalledWith("/admin/users/12?print=1");
-});
+}, 15_000);

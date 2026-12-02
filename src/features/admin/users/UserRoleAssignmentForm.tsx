@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, MenuItem, TextField } from "@mui/material";
+import { Alert, Button, Divider, MenuItem, TextField } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
 
@@ -11,8 +11,6 @@ const RoleSection = styled("section", { name: "RazethUserRoleAssignment", slot: 
   gap: theme.spacing(2),
   minWidth: 0,
   marginBlockStart: theme.spacing(2),
-  paddingBlockStart: theme.spacing(2),
-  borderBlockStart: `1px solid ${(theme.vars ?? theme).palette.divider}`,
 }));
 
 export function useUserRoleAssignment(userId: string | undefined) {
@@ -65,6 +63,7 @@ export function UserRoleAssignmentForm({ editor, pending }: {
   const roleId = draft ? draft.roleId : current.roleId;
   const options = (roles.data ?? []).filter(role => role.isEnabled && !role.isProtected);
   return <RoleSection aria-label="Application role assignment" aria-busy={pending}>
+    <Divider />
     <TextField select fullWidth label="Application role" value={roleId ?? ""} disabled={!roles.isSuccess || pending}
       slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
       onChange={event => {
