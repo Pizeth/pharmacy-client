@@ -41,7 +41,9 @@ function UserIdentityFields({ creating, disabled }: { creating: boolean; disable
   </>;
 }
 
-export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }: { mode: UserMode; record?: AdminUser; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void }) {
+type UserFormProps = { mode: UserMode; record?: AdminUser; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void };
+
+function useUserFormSubmission({ mode, record, onSuccess, onPendingChange }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<AdminUser>();
   const identity = savedIdentity ?? record;
   const { form, invalidateEmail, invalidateUsername } = useUserIdentityForm(mode, identity);
@@ -70,6 +72,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   });
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
+  const canSaveChanges = (saveIdentity || role.changed) && (!role.changed || role.ready);
   const pending = identitySubmitting || (saveIdentity && isValidating);
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -90,7 +93,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
         onSuccess();
         return;
       }
-      if ((!saveIdentity && !role.changed) || (role.changed && !role.ready)) return;
+      if (!canSaveChanges) return;
       if (saveIdentity && mode !== "delete") {
         invalidateEmail(); invalidateUsername();
         if (!await form.trigger()) return;
@@ -127,7 +130,13 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
   const identityDisabled = saving || Boolean(created);
   const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
   const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
-  const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : invalidIdentity || (!saveIdentity && !role.changed) || (role.changed && !role.ready));
+  const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
+  return { form, role, submit, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error };
+}
+
+export function UserForm(props: UserFormProps) {
+  const { mode, record, onCancel, onSuccess } = props;
+  const { form, role, submit, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error } = useUserFormSubmission(props);
   const editor = <Form noValidate aria-busy={pending} onSubmit={submit}>
     {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
       <UserIdentityFields creating={mode === "create"} disabled={identityDisabled} />
@@ -145,7 +154,7 @@ export function UserForm({ mode, record, onCancel, onSuccess, onPendingChange }:
     </>}
     {saveInterrupted && <Alert severity="info">Your changes were not saved because a field changed during validation. Review the form and submit again.</Alert>}
     {submissionBlocked && <Alert severity="info">Another save is in progress. Try again when it finishes.</Alert>}
-    {mutation.error && <Alert severity="error">{mutation.error.message}</Alert>}
+    {error && <Alert severity="error">{error.message}</Alert>}
     {avatar.error && avatar.url === undefined && <Alert severity="error">{avatar.error}</Alert>}
     {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
