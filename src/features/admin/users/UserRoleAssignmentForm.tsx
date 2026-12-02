@@ -40,7 +40,7 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
   const pending = identityPending || save.isPending;
   if (assignment.error instanceof RoleRequestError && assignment.error.status === 403) return null;
   if (assignment.error) return <Alert severity="error" action={
-    <Button type="button" color="inherit" disabled={pending || assignment.isFetching} onClick={() => { void assignment.refetch(); }}>
+    <Button type="button" color="inherit" disabled={pending || assignment.isFetching} onClick={async () => { await assignment.refetch(); }}>
       Retry loading assignment
     </Button>
   }>Could not load the application role.</Alert>;
@@ -70,7 +70,7 @@ export function UserRoleAssignmentForm({ userId, identityPending, runSubmission 
       {options.map(role => <MenuItem key={role.id} value={role.id}>{role.name}</MenuItem>)}
     </TextField>
     {roles.error && <Alert severity="error" action={
-      <Button type="button" color="inherit" disabled={pending || roles.isFetching} onClick={() => { void roles.refetch(); }}>
+      <Button type="button" color="inherit" disabled={pending || roles.isFetching} onClick={async () => { await roles.refetch(); }}>
         Retry loading roles
       </Button>
     }>Could not load available roles.</Alert>}
