@@ -103,18 +103,23 @@ it("accepts an image URL in place of an uploaded avatar", async () => {
 });
 it("keeps the edit form open when the API rejects an update", async () => {
   jest.spyOn(usersApi, "save").mockRejectedValue(new Error("Email already exists")); const success = mount("edit");
-  const submit = await screen.findByRole("button", { name: "Save user" });
+  const submit = await screen.findByRole("button", { name: "Save changes" });
+  expect(submit).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane Doe" } });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   expect(await screen.findByText("Email already exists")).toBeInTheDocument(); expect(success).not.toHaveBeenCalled();
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
 });
-it("saves the application role with the version shown in the form", async () => {
+function mockEditableRole() {
   jest.spyOn(rolesApi, "userAssignment").mockResolvedValue({ roleId: null, version: 2, editable: true });
   jest.spyOn(rolesApi, "list").mockResolvedValue([{
     id: 5, name: "EDITOR", description: null, icon: null, color: null, isEnabled: true,
     objectVersionId: 1, createdAt: "", updatedAt: "", userCount: 0, isProtected: false, permissions: [],
   }]);
+}
+it("saves the application role with the version shown in the form", async () => {
+  mockEditableRole();
   const assign = jest.spyOn(rolesApi, "assignUserRole").mockResolvedValue({ roleId: 5, version: 3, editable: true });
   const saveUser = jest.spyOn(usersApi, "save");
   mount("edit");
@@ -122,14 +127,38 @@ it("saves the application role with the version shown in the form", async () => 
   await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
   fireEvent.mouseDown(role);
   fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save role" }));
-  const userForm = screen.getByRole<HTMLButtonElement>("button", { name: "Save user" }).form;
+  const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" });
+  const userForm = submit.form;
   if (!userForm) throw new Error("Save user must be associated with its form.");
+  fireEvent.click(submit);
   fireEvent.submit(userForm);
   expect(screen.getByText("Another save is in progress. Try again when it finishes.")).toBeInTheDocument();
-  expect(await screen.findByText("Application role saved.")).toBeInTheDocument();
+  await waitFor(() => { expect(assign).toHaveBeenCalledTimes(1); });
   expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
   expect(saveUser).not.toHaveBeenCalled();
+});
+it("retries only the role when identity was already saved", async () => {
+  mockEditableRole();
+  const saveUser = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Jane Doe" });
+  const assign = jest.spyOn(rolesApi, "assignUserRole")
+    .mockRejectedValueOnce(new Error("Role service unavailable"))
+    .mockResolvedValue({ roleId: 5, version: 3, editable: true });
+  const success = mount("edit");
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane Doe" } });
+  const role = await screen.findByRole("combobox", { name: "Application role" });
+  await waitFor(() => { expect(role).not.toHaveAttribute("aria-disabled", "true"); });
+  fireEvent.mouseDown(role);
+  fireEvent.click(await screen.findByRole("option", { name: "EDITOR" }));
+  const submit = screen.getByRole("button", { name: "Save changes" });
+  await waitFor(() => { expect(submit).toBeEnabled(); });
+  fireEvent.click(submit);
+  expect(await screen.findByText("User details were saved. The application role was not saved.")).toBeInTheDocument();
+  expect(success).not.toHaveBeenCalled();
+  await waitFor(() => { expect(submit).toBeEnabled(); });
+  fireEvent.click(submit);
+  await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
+  expect(saveUser).toHaveBeenCalledTimes(1);
+  expect(assign).toHaveBeenCalledTimes(2);
 });
 it("can retry both failed role queries without reopening the form", async () => {
   jest.spyOn(rolesApi, "userAssignment")
