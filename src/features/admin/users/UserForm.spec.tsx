@@ -137,6 +137,22 @@ it("saves the application role with the version shown in the form", async () => 
   expect(assign).toHaveBeenCalledWith(record.id, 5, 2);
   expect(saveUser).not.toHaveBeenCalled();
 });
+it("refreshes untouched identity fields while keeping unsaved edits", async () => {
+  mockEditableRole();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const onCancel = jest.fn();
+  const onSuccess = jest.fn();
+  const editor = (user: typeof record) => (
+    <QueryClientProvider client={client}>
+      <UserForm mode="edit" record={user} onCancel={onCancel} onSuccess={onSuccess} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(editor(record));
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane Doe" } });
+  rerender(editor({ ...record, email: "jane.updated@example.com" }));
+  await waitFor(() => expect(screen.getByLabelText(/^Email/)).toHaveValue("jane.updated@example.com"));
+  expect(screen.getByLabelText(/^Name/)).toHaveValue("Jane Doe");
+});
 it("retries only the role when identity was already saved", async () => {
   mockEditableRole();
   const invalidateQueries = jest.spyOn(QueryClient.prototype, "invalidateQueries");
@@ -155,7 +171,8 @@ it("retries only the role when identity was already saved", async () => {
   fireEvent.click(submit);
   expect(await screen.findByText("User details were saved. The application role was not saved.")).toBeInTheDocument();
   expect(success).not.toHaveBeenCalled();
-  expect(invalidateQueries).not.toHaveBeenCalled();
+  expect(invalidateQueries).toHaveBeenCalledTimes(1);
+  expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["admin-users", "list"] });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });

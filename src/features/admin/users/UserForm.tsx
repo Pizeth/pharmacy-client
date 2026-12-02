@@ -21,7 +21,8 @@ function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
     username: (value: string) => mode === "edit" && value.toLowerCase() === record?.username?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
   }), [mode, record?.email, record?.username, emailValidate, usernameValidate]);
   const form = useForm({
-    defaultValues: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
+    values: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
+    resetOptions: { keepDirtyValues: true },
     resolver: hybridResolver(mode === "create" ? createUserInputSchema : userInputSchema, asyncMap),
     mode: "onChange",
   });
@@ -117,6 +118,7 @@ function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingCha
         if (mode === "edit" && role.changed) {
           setSavedIdentity(saved);
           form.reset(values);
+          client.invalidateQueries({ queryKey: ["admin-users", "list"] }).catch(console.error);
         }
       }
       if (role.changed && role.draft && record) {
@@ -134,11 +136,7 @@ function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingCha
   const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
   const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
   const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
-  function cancel() {
-    onCancel();
-    if (savedIdentity) client.invalidateQueries({ queryKey: ["admin-users"] }).catch(() => undefined);
-  }
-  return { form, role, submit, cancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error };
+  return { form, role, submit, cancel: onCancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error };
 }
 
 export function UserForm(props: UserFormProps) {

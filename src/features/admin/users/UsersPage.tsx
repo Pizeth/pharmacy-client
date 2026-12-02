@@ -37,7 +37,7 @@ export function UsersPage() {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const roles = useQuery({ queryKey: ["admin-users", "roles"], queryFn: ({ signal }) => usersApi.roles(signal), enabled: access.allowed });
-  const users = useQuery({ queryKey: ["admin-users", pagination, search, columnFilters, sorting], queryFn: ({ signal }) => usersApi.list(pagination.pageIndex, pagination.pageSize, search, columnFilters, sorting, signal), enabled: access.allowed, placeholderData: keepPreviousData });
+  const users = useQuery({ queryKey: ["admin-users", "list", pagination, search, columnFilters, sorting], queryFn: ({ signal }) => usersApi.list(pagination.pageIndex, pagination.pageSize, search, columnFilters, sorting, signal), enabled: access.allowed, placeholderData: keepPreviousData });
   if (users.data && !users.isPlaceholderData && pagination.pageIndex > 0 && pagination.pageIndex * pagination.pageSize >= users.data.total) {
     const pageIndex = Math.max(0, Math.ceil(users.data.total / pagination.pageSize) - 1);
     setPagination(previous => ({ ...previous, pageIndex }));
