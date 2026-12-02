@@ -139,6 +139,7 @@ it("saves the application role with the version shown in the form", async () => 
 });
 it("retries only the role when identity was already saved", async () => {
   mockEditableRole();
+  const invalidateQueries = jest.spyOn(QueryClient.prototype, "invalidateQueries");
   const saveUser = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Jane Doe" });
   const assign = jest.spyOn(rolesApi, "assignUserRole")
     .mockRejectedValueOnce(new Error("Role service unavailable"))
@@ -154,6 +155,7 @@ it("retries only the role when identity was already saved", async () => {
   fireEvent.click(submit);
   expect(await screen.findByText("User details were saved. The application role was not saved.")).toBeInTheDocument();
   expect(success).not.toHaveBeenCalled();
+  expect(invalidateQueries).not.toHaveBeenCalled();
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });

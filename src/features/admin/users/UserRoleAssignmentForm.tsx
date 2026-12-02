@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Divider, MenuItem, TextField } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { rolesApi, RoleRequestError, type UserRoleAssignment } from "../roles/api";
@@ -19,8 +19,7 @@ export function useUserRoleAssignment(userId: string | undefined) {
   const [draft, setDraft] = useState<{ roleId: number | null; version: number | null } | null>(null);
   const assignment = useQuery({
     queryKey,
-    queryFn: ({ signal }) => rolesApi.userAssignment(userId ?? "", signal),
-    enabled: Boolean(userId),
+    queryFn: userId ? ({ signal }) => rolesApi.userAssignment(userId, signal) : skipToken,
     retry: false,
   });
   const roles = useQuery({
@@ -29,16 +28,13 @@ export function useUserRoleAssignment(userId: string | undefined) {
     enabled: assignment.data?.editable === true,
   });
   const save = useMutation({
-    mutationFn: (input: NonNullable<typeof draft>) =>
-      rolesApi.assignUserRole(userId ?? "", input.roleId, input.version),
+    mutationFn: (input: NonNullable<typeof draft> & { userId: string }) =>
+      rolesApi.assignUserRole(input.userId, input.roleId, input.version),
     onSuccess: async (result: UserRoleAssignment) => {
       await client.cancelQueries({ queryKey, exact: true });
       client.setQueryData(queryKey, result);
       setDraft(null);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ["admin-users"] }),
-        client.invalidateQueries({ queryKey: ["admin-roles"] }),
-      ]);
+      await client.invalidateQueries({ queryKey: ["admin-roles"] });
     },
   });
   const changed = draft !== null && draft.roleId !== assignment.data?.roleId;

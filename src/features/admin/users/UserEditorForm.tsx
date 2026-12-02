@@ -10,7 +10,7 @@ export function UserEditorForm(props: ComponentProps<typeof UserForm>) {
     queryFn: () => usersApi.get(props.record!.id), enabled: props.mode !== "create" && !!props.record,
     gcTime: 0, refetchOnWindowFocus: false, retry: false });
   if (props.mode !== "create" && fresh.isLoading) return <ResourceFormLoading message="Loading user…" />;
-  if (fresh.error) return <Alert severity="error" action={<Button onClick={() => fresh.refetch()}>Retry</Button>}>{fresh.error.message}</Alert>;
+  if (fresh.error && !fresh.data) return <Alert severity="error" action={<Button onClick={() => fresh.refetch()}>Retry</Button>}>{fresh.error.message}</Alert>;
   if (props.mode !== "create" && !fresh.data) return null;
   return <UserForm {...props} record={fresh.data} />;
 }
