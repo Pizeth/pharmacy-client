@@ -270,3 +270,10 @@ upload was verified separately against disposable R2.
   Northflank reported a successful build for API commit `a38e358`.
   Production `/login` and API `/health/ready` both returned HTTP 200.
   The API readiness response does not identify the serving commit.
+- The guarded loopback realtime harness passed on API `a38e358` with two
+  real disposable Better Auth cookie sessions. It verified mutation/refetch,
+  reconnect, rejected actors and origins, and stream shutdown after permission
+  or session revocation. Cleanup verified that owned fixtures were removed and
+  existing records and grants were preserved. This is disposable HTTP evidence
+  for translations. Production automatic browser reconnect and permission-only
+  revocation, and the Users-specific non-admin HTTP checks, remain open.
