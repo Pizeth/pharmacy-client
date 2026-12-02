@@ -13,7 +13,7 @@ export function UserEditorForm(props: ComponentProps<typeof UserForm>) {
   return <>
     {fresh.error && (
       <Alert severity={fresh.data ? "warning" : "error"} action={
-        <Button disabled={fresh.isFetching} onClick={() => { void fresh.refetch(); }}>Retry</Button>
+        <Button disabled={fresh.isFetching} onClick={() => { fresh.refetch(); }}>Retry</Button>
       }>
         {fresh.data ? `Could not refresh user details. ${fresh.error.message}` : fresh.error.message}
       </Alert>
