@@ -10,7 +10,6 @@ const RoleSection = styled("section", { name: "RazethUserRoleAssignment", slot: 
   display: "grid",
   gap: theme.spacing(2),
   minWidth: 0,
-  marginBlockStart: theme.spacing(2),
 }));
 
 export function useUserRoleAssignment(userId: string | undefined) {
