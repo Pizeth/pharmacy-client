@@ -45,8 +45,8 @@ function UserIdentityFields({ creating, disabled }: { creating: boolean; disable
 type UserFormProps = { mode: UserMode; record?: AdminUser; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void };
 
 function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingChange }: UserFormProps) {
-  const [savedIdentity, setSavedIdentity] = useState<AdminUser>();
-  const identity = savedIdentity ?? record;
+  const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
+  const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
   const { form, invalidateEmail, invalidateUsername } = useUserIdentityForm(mode, identity);
   const role = useUserRoleAssignment(mode === "edit" ? record?.id : undefined);
   const [saveInterrupted, setSaveInterrupted] = useState(false);
@@ -116,7 +116,7 @@ function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingCha
         const saved = await mutation.mutateAsync(values);
         invalidateEmail(); invalidateUsername();
         if (mode === "edit" && role.changed) {
-          setSavedIdentity(saved);
+          setSavedIdentity({ previous: record, saved });
           form.reset(values);
           client.invalidateQueries({ queryKey: ["admin-users", "list"] }).catch(console.error);
         }
