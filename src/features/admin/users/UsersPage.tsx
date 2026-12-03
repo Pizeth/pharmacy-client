@@ -37,7 +37,7 @@ export function UsersPage() {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const roles = useQuery({ queryKey: ["admin-users", "roles"], queryFn: ({ signal }) => usersApi.roles(signal), enabled: access.allowed });
-  const users = useQuery({ queryKey: ["admin-users", pagination, search, columnFilters, sorting], queryFn: ({ signal }) => usersApi.list(pagination.pageIndex, pagination.pageSize, search, columnFilters, sorting, signal), enabled: access.allowed, placeholderData: keepPreviousData });
+  const users = useQuery({ queryKey: ["admin-users", "list", pagination, search, columnFilters, sorting], queryFn: ({ signal }) => usersApi.list(pagination.pageIndex, pagination.pageSize, search, columnFilters, sorting, signal), enabled: access.allowed, placeholderData: keepPreviousData });
   if (users.data && !users.isPlaceholderData && pagination.pageIndex > 0 && pagination.pageIndex * pagination.pageSize >= users.data.total) {
     const pageIndex = Math.max(0, Math.ceil(users.data.total / pagination.pageSize) - 1);
     setPagination(previous => ({ ...previous, pageIndex }));
@@ -57,7 +57,7 @@ export function UsersPage() {
     createSelectionColumn<AdminUser>(),
     helper.accessor("name", { header: "Name", size: 240, minSize: 150, meta: { label: "Name", filterLabel: "Name", filterVariant: "text", growToFill: true }, cell: ({ row }) => <UserIdentity user={row.original} /> }),
     helper.accessor("email", { header: "Email", size: 280, minSize: 180, meta: { label: "Email", filterLabel: "Email", filterVariant: "text", growToFill: true } }),
-    helper.accessor("role", { header: "Role", size: 125, minSize: 90, maxSize: 170, cell: context => <RoleBadge role={findRole(roles.data, context.getValue(), context.row.original.roleId)} fallback={context.getValue()} />, meta: { label: "Role", filterLabel: "Role", filterOptionsLoading: roles.isLoading, filterOptionsError: roles.error?.message, align: "center", headerAlign: "center", filterVariant: "select", filterOptions: (roles.data ?? []).map(role => ({ value: String(role.id), label: role.name })) } }),
+    helper.accessor("role", { header: "Role", size: 170, minSize: 155, maxSize: 240, cell: context => <RoleBadge role={findRole(roles.data, context.getValue(), context.row.original.roleId)} fallback={context.getValue()} />, meta: { label: "Role", filterLabel: "Role", filterOptionsLoading: roles.isLoading, filterOptionsError: roles.error?.message, align: "center", headerAlign: "center", filterVariant: "select", filterOptions: (roles.data ?? []).map(role => ({ value: String(role.id), label: role.name })) } }),
     helper.accessor("banned", { header: "Status", size: 210, minSize: 206, maxSize: 250, cell: context => <UserAccountStatus user={context.row.original} />, meta: { label: "Status", filterLabel: "Status", align: "center", headerAlign: "center", filterVariant: "select", filterOptions: [{ value: "false", label: "Not banned" }, { value: "true", label: "Banned" }] } }),
     createActionsColumn<AdminUser>({ actions, maxInlineActions: 3 }),
   ]), [actions, roles.data, roles.isLoading, roles.error]);

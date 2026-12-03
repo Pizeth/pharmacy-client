@@ -19,8 +19,8 @@ export function providerColumns(actions: readonly DataTableRowAction<SocialProvi
       cell: ({ getValue }) => <ResourceStatusBadge active={getValue() === "Enabled"} activeLabel="Enabled" inactiveLabel="Disabled" />,
       meta: { label: "Status", align: "center", headerAlign: "center", filterVariant: "select", filterOptions: [{ value: "Enabled", label: "Enabled" }, { value: "Disabled", label: "Disabled" }] },
     }),
-    helper.accessor("websiteUrl", { header: "Website", size: 260, cell: ({ getValue }) => <ProviderWebsite url={getValue()} />, meta: { label: "Website", filterVariant: "text" } }),
-    helper.accessor("icon", { header: "Icon key", size: 150, cell: ({ getValue }) => getValue() || "—", meta: { label: "Icon key", filterVariant: "text" } }),
+    helper.accessor("websiteUrl", { header: "Website", size: 260, cell: ({ getValue }) => <ProviderWebsite url={getValue()} />, meta: { label: "Website", filterVariant: "text", growToFill: true } }),
+    helper.accessor("icon", { header: "Icon key", size: 130, cell: ({ getValue }) => getValue() || "—", meta: { label: "Icon key", filterVariant: "text" } }),
     createActionsColumn<SocialProvider>({ actions, maxInlineActions: 3 }),
   ]);
 }

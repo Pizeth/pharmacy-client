@@ -252,3 +252,32 @@ The Users list showed the new account and its exact HTTPS avatar URL. The
 owner approved deletion of that record, and the Users list showed no match
 after deletion. This hosted run covered the URL avatar mode. Direct file
 upload was verified separately against disposable R2.
+
+### December 2 verification after the dependency updates
+
+- Client `c7b11ce` passed 36 focused Users and shared RTL tests across five
+  suites. The 42 table geometry tests also passed, including the print-event
+  checks that mount loaded rows and restore windowing. These are automated
+  checks. Signed-in RTL and actual print preview are still open.
+- API `a38e358` passed 41 focused tests for auth configuration, the Users
+  query, role assignments, and account settings. Direct signed-in non-admin
+  HTTP checks against the deployed Nest integration remain open.
+- Infisical Development passed the disposable database identity guard. The
+  disposable auth secret and Sentinel API key were present, and the test
+  Sentinel identify URL was unset. No database connection or fixture write
+  was needed for this configuration check.
+- Vercel confirmed production commit `c7b11ce` on `hr.razeth.com`.
+  Northflank reported a successful build for API commit `a38e358`.
+  Production `/login` and API `/health/ready` both returned HTTP 200.
+  The API readiness response does not identify the serving commit.
+- The guarded loopback realtime harness passed on API `a38e358` with two
+  real disposable Better Auth cookie sessions. It verified mutation/refetch,
+  reconnect, rejected actors and origins, and stream shutdown after permission
+  or session revocation. Cleanup verified that owned fixtures were removed and
+  existing records and grants were preserved. This is disposable HTTP evidence
+  for translations. Production automatic browser reconnect and permission-only
+  revocation, and the Users-specific non-admin HTTP checks, remain open.
+- The signed-in ASUS dev client verified role assignment layout in both the
+  Users edit dialog and dedicated page. The field showed its empty assignment
+  label, the role form was visibly separated from identity actions, and the
+  dropdown stayed within the viewport at 390 CSS pixels. No account was edited.
