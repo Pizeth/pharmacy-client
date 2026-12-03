@@ -150,7 +150,9 @@ it("refreshes untouched identity fields while keeping unsaved edits", async () =
   const { rerender } = render(editor(record));
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Jane Doe" } });
   rerender(editor({ ...record, email: "jane.updated@example.com" }));
-  await waitFor(() => expect(screen.getByLabelText(/^Email/)).toHaveValue("jane.updated@example.com"));
+  await waitFor(() => {
+    expect(screen.getByLabelText(/^Email/)).toHaveValue("jane.updated@example.com");
+  });
   expect(screen.getByLabelText(/^Name/)).toHaveValue("Jane Doe");
 });
 it("retries only the role when identity was already saved", async () => {
