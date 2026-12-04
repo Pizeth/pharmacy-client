@@ -281,3 +281,25 @@ upload was verified separately against disposable R2.
   Users edit dialog and dedicated page. The field showed its empty assignment
   label, the role form was visibly separated from identity actions, and the
   dropdown stayed within the viewport at 390 CSS pixels. No account was edited.
+
+### December 3–4 print and authorization verification
+
+- Owner-provided Chrome previews from the ASUS dev client verified that Users
+  table printing includes all three loaded rows on one sheet and omits app
+  navigation, pagination, and utility columns. The first record-detail page
+  displayed A4 paper size and a readable email verification badge. The
+  remaining detail pages were outside the screenshot.
+- Client `1b8fc3a` (PR #81) passed 68 focused print, geometry, detail, and RTL
+  tests. Another 47 tests passed for headers, cells, filters, resizing, and row
+  pinning. Vercel confirmed that `hr.razeth.com` serves `1b8fc3a`. Native Safari
+  preview is deferred because a Safari test device is unavailable.
+- Production Users query and admin detail returned HTTP 401 without a session.
+  A separate loopback run on merged API `0c2db02` used the real Nest controller
+  and authorization guard with a disposable Better Auth session and service
+  stubs that fail if invoked. The non-admin received HTTP 403 for the role list,
+  admin detail, and create routes. The same run passed disposable realtime
+  reconnect and permission revocation and verified fixture cleanup.
+- Live acceptance still needs signed-in RTL, signed-in non-admin denials on the
+  deployed Users API, and automatic browser reconnect and permission-only
+  revocation on production realtime. The app currently exposes English and
+  Khmer, so signed-in RTL needs a separate local test configuration.
