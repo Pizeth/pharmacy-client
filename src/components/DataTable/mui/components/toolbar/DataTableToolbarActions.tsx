@@ -4,13 +4,14 @@ import { DATA_TABLE_COMPONENT_NAME, dataTableClasses } from "../../styles";
 
 // src/components/DataTable/mui/components/toolbar/DataTableToolbarActions.tsx
 
-import { IconButton, Stack, Tooltip, styled } from "@mui/material";
+import { GlobalStyles, IconButton, Stack, Tooltip, styled } from "@mui/material";
 import { PrintOutlined } from "@mui/icons-material";
 import type { Breakpoint } from "@mui/material/styles";
 import type { RowData } from "@tanstack/table-core";
 import { DataTableColumnManagerButton } from "../column-manager";
 import type { DataTableColumnManagerConfig } from "../column-manager";
 import type { MuiDataTableInstance } from "../../table";
+import { printDataTable, tablePrintStyles } from "./tablePrintStyles";
 import {
   DataTableCardSortButton,
   DataTableDensityButton,
@@ -66,6 +67,7 @@ export function DataTableToolbarActions<TData extends RowData>(
       alignItems="center"
       spacing={0.25}
     >
+      <GlobalStyles styles={tablePrintStyles} />
       {enableFilterToggle && (
         <DataTableFilterToggleButton<TData> table={table} />
       )}
@@ -90,7 +92,7 @@ export function DataTableToolbarActions<TData extends RowData>(
       )}
 
       <Tooltip title="Print table">
-        <IconButton size="small" aria-label="Print table" onClick={() => { window.print(); }}>
+        <IconButton size="small" aria-label="Print table" onClick={event => { printDataTable(event.currentTarget); }}>
           <PrintOutlined fontSize="small" />
         </IconButton>
       </Tooltip>
