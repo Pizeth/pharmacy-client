@@ -11,12 +11,11 @@ const utilityColumns = [
 
 export function printDataTable(button: HTMLElement) {
   const root = button.closest(`.${dataTableClasses.root}`);
-  if (!root) return;
-  root.setAttribute(attribute, "");
+  root?.setAttribute(attribute, "");
   try {
     window.print();
   } finally {
-    root.removeAttribute(attribute);
+    root?.removeAttribute(attribute);
   }
 }
 
