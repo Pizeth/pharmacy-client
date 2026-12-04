@@ -11,11 +11,17 @@ const utilityColumns = [
 
 export function printDataTable(button: HTMLElement) {
   const root = button.closest(`.${dataTableClasses.root}`);
+  const clearPrintScope = () => {
+    root?.removeAttribute(attribute);
+  };
   root?.setAttribute(attribute, "");
+  window.addEventListener("afterprint", clearPrintScope, { once: true });
   try {
     window.print();
-  } finally {
-    root?.removeAttribute(attribute);
+  } catch (error) {
+    window.removeEventListener("afterprint", clearPrintScope);
+    clearPrintScope();
+    throw error;
   }
 }
 
