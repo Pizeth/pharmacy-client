@@ -329,7 +329,7 @@ export const authProvider: AuthProvider = {
   onError: async (error) => {
     // Refine uses statusCode, not status
     const statusCode = error?.statusCode ?? error?.status;
-    if (statusCode === 401 || statusCode === 403) {
+    if (statusCode === 401) {
       return { logout: true, redirectTo: "/login" };
     }
     return { error };
