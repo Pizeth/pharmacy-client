@@ -22,7 +22,7 @@ it.each(["vertical", "horizontal"] as const)("shows only server-allowed admin li
   const originalFetch = globalThis.fetch;
   globalThis.fetch = jest.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ data: ["translations"] }),
+    json: jest.fn().mockResolvedValue({ data: ["translations"] }),
   });
   const client = new QueryClient();
   try {

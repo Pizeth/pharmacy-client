@@ -46,7 +46,7 @@ export function DrawerAppBar({
       <Main open={open} backgroundColor={backgroundColor} style={geometry}>{breadcrumbs}{children}<SiteFooter /></Main>
     </NextParticlesProvider>
   </Root>;
-  return matchesNavRoute(pathname ?? "/", "/admin")
+  return matchesNavRoute(pathname, "/admin")
     ? <AdminNavigationAccess>{shell}</AdminNavigationAccess>
     : shell;
 }

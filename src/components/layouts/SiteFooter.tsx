@@ -22,7 +22,7 @@ export function toFooterContact(contact?: { name: string; email?: string | null;
 export function SiteFooter() {
   const pathname = usePathname();
   const canShow = useCanShowNavigationLink();
-  const isAdmin = matchesNavRoute(pathname ?? "/", "/admin");
+  const isAdmin = matchesNavRoute(pathname, "/admin");
   const { data } = useQuery({
     queryKey: ["site-footer", "super-admin-contact"],
     enabled: isAdmin,
@@ -30,6 +30,6 @@ export function SiteFooter() {
     retry: false,
     queryFn: ({ signal }) => socialApi.contact(signal),
   });
-  const { site, links } = getSiteFooterConfig(pathname ?? "/", toFooterContact(data));
+  const { site, links } = getSiteFooterConfig(pathname, toFooterContact(data));
   return <HrdFooter site={site} links={links?.filter(link => canShow(link.href))} />;
 }
