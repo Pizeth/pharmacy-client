@@ -5,6 +5,9 @@ import { DrawerAppBar } from "./DrawerAppBar";
 
 jest.mock("@tsparticles/nextjs", () => ({ NextParticlesProvider: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock("next/navigation", () => ({ usePathname: () => "/admin/social-provider" }));
+jest.mock("@/features/admin/AdminNavigationAccess", () => ({
+  AdminNavigationAccess: ({ children }: { children: React.ReactNode }) => children,
+}));
 // Footer query behavior is covered separately; this fixture exercises shell coordination.
 jest.mock("@/components/layouts/SiteFooter", () => ({ SiteFooter: () => <footer>Site footer</footer> }));
 jest.mock("./Navigation/useHeaderScrollState", () => ({ useHeaderScrollState: () => ({ headerRef: { current: null }, scrolled: true, headerHeight: 156 }) }));
