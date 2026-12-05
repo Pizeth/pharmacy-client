@@ -17,6 +17,18 @@ beforeEach(() => {
 });
 afterEach(() => window.history.replaceState({}, "", "/"));
 
+it("keeps the session when a resource denies access", async () => {
+  const error = { statusCode: 403, message: "Forbidden" };
+  expect(await authProvider.onError(error)).toEqual({ error });
+});
+
+it("redirects to login when the API rejects authentication", async () => {
+  expect(await authProvider.onError({ statusCode: 401, message: "Unauthorized" })).toEqual({
+    logout: true,
+    redirectTo: "/login",
+  });
+});
+
 it("returns to the original route after logout and a subsequent login", async () => {
   window.history.replaceState({}, "", "/admin/i18n?category=auth&page=2#translations");
   sessionStorage.setItem(TOKEN_KEY, "test-token");
