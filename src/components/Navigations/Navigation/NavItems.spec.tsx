@@ -2,8 +2,13 @@ import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import { NavItems } from "./NavItems";
+import { AdminNavigationAccess } from "@/features/admin/AdminNavigationAccess";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 jest.mock("next/navigation", () => ({ usePathname: jest.fn() }));
+jest.mock("@/lib/auth-client", () => ({
+  authClient: { useSession: () => ({ data: { user: { id: "1" }, session: { id: "session-1" } } }) },
+}));
 const pathname = jest.mocked(usePathname);
 const theme = createTheme({ cssVariables: true });
 Object.assign(theme, {
@@ -11,6 +16,28 @@ Object.assign(theme, {
 });
 
 beforeEach(() => pathname.mockReturnValue("/hrd"));
+
+it.each(["vertical", "horizontal"] as const)("shows only server-allowed admin links in the %s menu", async (variant) => {
+  pathname.mockReturnValue("/admin/i18n");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: ["translations"] }),
+  });
+  const client = new QueryClient();
+  try {
+    render(<QueryClientProvider client={client}><ThemeProvider theme={theme}>
+      <AdminNavigationAccess><NavItems variant={variant} /></AdminNavigationAccess>
+    </ThemeProvider></QueryClientProvider>);
+    expect(screen.queryByRole("link", { name: "Translations" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Translations" })).toHaveAttribute("href", "/admin/i18n");
+    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Roles" })).not.toBeInTheDocument();
+  } finally {
+    globalThis.fetch = originalFetch;
+    client.clear();
+  }
+});
 
 it.each(["vertical"] as const)(
   "renders the HRD menu and keyboard dropdown in the %s layout", async (variant) => {

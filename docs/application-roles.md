@@ -31,6 +31,14 @@ as not evaluated; existing assignments may be retained or removed, while new
 unsupported assignments are rejected. Permission definitions themselves are not
 created or deleted by this UI.
 
+The authenticated `GET /api/v1/authorization/admin-navigation` endpoint returns
+destination keys for the current session. Desktop and mobile menus, admin footer
+links and dashboard shortcuts use that response and hide protected destinations
+while it is unavailable. The API checks each resource operation independently,
+including requests made by opening a URL directly. The endpoint uses existing
+account flags, application grants and Better Auth permissions. Deploy the API
+endpoint before the client that consumes it. This change requires no migration.
+
 ## Mutation guarantees
 
 Role names normalize to uppercase letters, numbers and underscores. Colors are

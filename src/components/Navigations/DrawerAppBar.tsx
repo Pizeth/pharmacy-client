@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { usePathname } from "next/navigation";
+import { matchesNavRoute } from "@/configs/navConfig";
+import { AdminNavigationAccess } from "@/features/admin/AdminNavigationAccess";
 import { useMediaQuery } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { NextParticlesProvider } from "@tsparticles/nextjs";
@@ -21,6 +24,7 @@ export function DrawerAppBar({
   backgroundColor,
   breadcrumbs = <SiteBreadcrumbs />,
 }: DrawerAppBarProps) {
+  const pathname = usePathname();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
   const {
@@ -35,12 +39,15 @@ export function DrawerAppBar({
   const geometry: NavigationGeometry | undefined = headerHeight > 0 ? {
     "--Navigation-expanded-height": `${headerHeight}px`
   } : undefined;
-  return <Root>
+  const shell = <Root>
     <NextParticlesProvider init={initParticles}>
       <NavigationHeader headerRef={headerRef} compactDesktop={compactDesktop} mobile={mobile} scrolled={scrolled} open={open} disabledMenu={disabledMenu} onToggle={toggleDrawer} />
       <NavigationDrawer open={open} geometry={geometry} compactDesktop={compactDesktop} mobileScrolled={mobile && scrolled} disabledMenu={disabledMenu} onToggle={toggleDrawer} onNavigate={closeDrawer} />
       <Main open={open} backgroundColor={backgroundColor} style={geometry}>{breadcrumbs}{children}<SiteFooter /></Main>
     </NextParticlesProvider>
   </Root>;
+  return matchesNavRoute(pathname ?? "/", "/admin")
+    ? <AdminNavigationAccess>{shell}</AdminNavigationAccess>
+    : shell;
 }
 export default DrawerAppBar;
