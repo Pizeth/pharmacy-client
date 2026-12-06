@@ -299,11 +299,15 @@ upload was verified separately against disposable R2.
   stubs that fail if invoked. The non-admin received HTTP 403 for the role list,
   admin detail, and create routes. The same run passed disposable realtime
   reconnect and permission revocation and verified fixture cleanup.
-- Live acceptance still needs signed-in RTL, signed-in non-admin denials on the
-  deployed Users API, and automatic browser reconnect on production realtime.
+- Live acceptance still needs signed-in RTL and signed-in non-admin denials on
+  the deployed Users API.
   The app currently exposes English and Khmer, so signed-in RTL needs a
   separate local test configuration.
 - On December 6, production permission-only revocation returned HTTP 403 for a
   new TranslationKey stream and closed an already-open stream within 14.833
   seconds. Cleanup restored the grant and verified the observer was disabled
   and banned with zero sessions. See the [production realtime evidence](datatable-production-realtime-2-0-6.md#december-6-production-permission-only-revocation).
+- The signed-in production Translations tab reopened its SSE stream after
+  Chrome's network connection was restored without a reload. The Network log
+  showed HTTP 200, `text/event-stream`, and a follow-up table query. See the
+  [browser reconnect evidence](datatable-production-realtime-2-0-6.md#december-6-production-browser-reconnect).

@@ -458,6 +458,14 @@ request to return HTTP 403 and the stream already open to close within 14.833
 seconds. The observer session stayed in place during the grant-only check.
 
 Cleanup restored the grant, disabled and banned the observer, and verified
-zero remaining sessions. Automatic browser reconnect after an interrupted
-production stream is still open. The disposable browser harness separately
-verified automatic catch-up and subsequent event delivery.
+zero remaining sessions.
+
+### December 6 production browser reconnect
+
+The owner used Chrome DevTools to switch the signed-in production Translations
+tab offline and then back to No throttling without reloading. The preserved
+Network log showed failed stream requests, followed by a fresh
+`GET /api/v1/live/translations` with HTTP 200 and `text/event-stream`. A table
+query followed the successful stream request. This verified automatic
+production reconnect and a follow-up table request. No translation records
+were edited during the browser check.
