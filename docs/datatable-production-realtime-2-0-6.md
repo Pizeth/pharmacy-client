@@ -447,3 +447,17 @@ A fresh request using the revoked session returned HTTP 401.
 The probe explicitly reopened the connection. Automatic browser catch-up
 was verified in the disposable environment described above. The production
 observer was disabled and verified to have zero sessions after the run.
+
+### December 6 production permission-only revocation
+
+The dedicated observer loaded Translations on `hr.razeth.com`. A probe using
+the same signed-in observer session opened the production TranslationKey SSE
+endpoint with HTTP 200 and received a heartbeat 15.157 seconds after headers.
+Removing only the observer role's `TranslationKey:read` grant caused a new
+request to return HTTP 403 and the stream already open to close within 14.833
+seconds. The observer session stayed in place during the grant-only check.
+
+Cleanup restored the grant, disabled and banned the observer, and verified
+zero remaining sessions. Automatic browser reconnect after an interrupted
+production stream is still open. The disposable browser harness separately
+verified automatic catch-up and subsequent event delivery.
