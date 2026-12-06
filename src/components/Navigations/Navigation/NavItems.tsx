@@ -9,6 +9,7 @@ import { Collapse, MenuItem, List, ListItem, ListItemButton, ListItemIcon, Typog
 import { getDynamicNavItems, getActiveNavIndex, matchesNavRoute } from "@/configs/navConfig";
 import { Root, NavList, NavPill, NavHoverBorder, NavItem, NavLink, NavIcon, NavText, NavGroupButton, DrawerRoot, DrawerList, DrawerItem, DrawerGroupButton, DrawerChildLink, DrawerChildIcon, GroupArrow, DesktopMenu } from "./NavItems.styles";
 import { useGlidingPill } from "./useGlidingPill";
+import { useCanShowNavigationLink } from "@/features/admin/navigationAccess";
 interface NavItemsProps {
   variant?: "vertical" | "horizontal";
   items?: NavItemType[];
@@ -40,7 +41,8 @@ export const NavItems = ({
     hover?: boolean;
   } | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
-  const navItems = items ?? getDynamicNavItems(pathname);
+  const canShow = useCanShowNavigationLink();
+  const navItems = (items ?? getDynamicNavItems(pathname)).filter(item => canShow(item.href));
   const activeIndex = getActiveNavIndex(pathname, navItems);
   const menuOpen = menu !== null && menu.pathname === pathname && navItems.includes(menu.item);
   const [hovered, setHovered] = useState<{ pathname: string; index: number } | null>(null);

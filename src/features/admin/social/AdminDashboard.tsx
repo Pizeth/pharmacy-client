@@ -12,11 +12,13 @@ import { Controller, FormProvider, useForm, type UseFormReturn } from "react-hoo
 import { BaseInput, SelectField, TextField } from "@/components/inputs";
 import { PersonOutline as UserRound, AlternateEmail as AtSign, PublicOutlined as Globe, ShareOutlined as Share2 } from "@mui/icons-material";
 import { DashboardAnalytics } from "../DashboardAnalytics";
+import { useCanShowNavigationLink } from "../navigationAccess";
 import * as S from "./styles";
 
 const empty: ProfileInput = { providerId: 0, handle: "", url: null };
 export function AdminDashboard() {
   const access = useAdminAccess();
+  const canShow = useCanShowNavigationLink();
   const providers = useAdminProviders(access.allowed);
   return <ResourcePage showHeader={false} title="Administration dashboard" subtitle="Manage application resources and administrator social profiles." maxWidth="xl"><S.Root data-page-content>
     {access.isLoading ? <LinearProgress /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : <>
@@ -26,7 +28,7 @@ export function AdminDashboard() {
         ["Social providers", "/admin/social-provider", providers.data ? `${providers.data.filter(p => p.isEnabled).length} enabled / ${providers.data.length} total` : "Manage available platforms"],
         ["Translations", "/admin/i18n", "Manage keys, locales and translations"],
         ["Documents", "/admin/documents", "Open document administration"],
-      ].map(([title, href, detail]) => <S.Panel key={href}><Typography variant="h6">{title}</Typography><Typography>{detail}</Typography><Button component={NextLink} href={href}>Open {title}</Button></S.Panel>)}</S.Overview>
+      ].filter(([, href]) => canShow(href)).map(([title, href, detail]) => <S.Panel key={href}><Typography variant="h6">{title}</Typography><Typography>{detail}</Typography><Button component={NextLink} href={href}>Open {title}</Button></S.Panel>)}</S.Overview>
       <AdminSocialProfiles adminId={access.data?.id} providers={providers} />
     </>}
   </S.Root></ResourcePage>;
