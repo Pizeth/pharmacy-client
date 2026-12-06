@@ -62,20 +62,22 @@ it("submits a create draft once and preserves it after a server-side conflict", 
   await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: record.username } }); });
   await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); });
   await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
-  const form = screen.getByRole("button", { name: "Create user" }).closest("form")!;
+  const submit = screen.getByRole("button", { name: "Create user" });
+  await waitFor(() => { expect(submit).toBeEnabled(); });
+  const form = submit.closest("form");
+  if (!form) throw new Error("Create user button must belong to a form");
   fireEvent.submit(form);
   fireEvent.submit(form);
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
   await act(async () => { rejectCreate(new Error("Email already exists")); });
   expect(await screen.findByText("Email already exists")).toBeInTheDocument();
   expect(screen.getByLabelText(/^Name/)).toHaveValue(record.name);
   expect(success).not.toHaveBeenCalled();
 
   await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "another@example.com" } }); });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
+  await waitFor(() => { expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled(); });
   fireEvent.click(screen.getByRole("button", { name: "Create user" }));
-  await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+  await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
   expect(save).toHaveBeenCalledTimes(2);
 });
 it("retries the optional avatar without creating a second account", async () => {
