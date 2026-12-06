@@ -58,10 +58,10 @@ it("submits a create draft once and preserves it after a server-side conflict", 
     .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectCreate = reject; }))
     .mockResolvedValueOnce(record);
   const success = mount("create");
-  await act(async () => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: record.name } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: record.username } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: record.name } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: record.username } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); return Promise.resolve(); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   const submit = screen.getByRole("button", { name: "Create user" });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   const form = submit.closest("form");
@@ -69,12 +69,12 @@ it("submits a create draft once and preserves it after a server-side conflict", 
   fireEvent.submit(form);
   fireEvent.submit(form);
   await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
-  await act(async () => { rejectCreate(new Error("Email already exists")); });
+  await act(() => { rejectCreate(new Error("Email already exists")); return Promise.resolve(); });
   expect(await screen.findByText("Email already exists")).toBeInTheDocument();
   expect(screen.getByLabelText(/^Name/)).toHaveValue(record.name);
   expect(success).not.toHaveBeenCalled();
 
-  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "another@example.com" } }); });
+  await act(() => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "another@example.com" } }); return Promise.resolve(); });
   await waitFor(() => { expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled(); });
   fireEvent.click(screen.getByRole("button", { name: "Create user" }));
   await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
