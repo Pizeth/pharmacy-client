@@ -52,6 +52,32 @@ it("blocks a username or email that signup reports as already registered", async
   await waitFor(() => { expect(screen.getByText("Email already exists")).toBeInTheDocument(); });
   expect(save).not.toHaveBeenCalled();
 });
+it("submits a create draft once and preserves it after a server-side conflict", async () => {
+  let rejectCreate!: (error: Error) => void;
+  const save = jest.spyOn(usersApi, "save")
+    .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectCreate = reject; }))
+    .mockResolvedValueOnce(record);
+  const success = mount("create");
+  await act(async () => { fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: record.name } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: record.username } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: record.email } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
+  const form = screen.getByRole("button", { name: "Create user" }).closest("form")!;
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await act(async () => { rejectCreate(new Error("Email already exists")); });
+  expect(await screen.findByText("Email already exists")).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Name/)).toHaveValue(record.name);
+  expect(success).not.toHaveBeenCalled();
+
+  await act(async () => { fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "another@example.com" } }); });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+  await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+  expect(save).toHaveBeenCalledTimes(2);
+});
 it("retries the optional avatar without creating a second account", async () => {
   const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
   const upload = jest.spyOn(usersApi, "uploadInitialAvatar")
