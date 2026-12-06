@@ -299,9 +299,11 @@ upload was verified separately against disposable R2.
   stubs that fail if invoked. The non-admin received HTTP 403 for the role list,
   admin detail, and create routes. The same run passed disposable realtime
   reconnect and permission revocation and verified fixture cleanup.
-- Live acceptance still needs signed-in RTL.
-  The app currently exposes English and Khmer, so signed-in RTL needs a
-  separate local test configuration.
+- On December 6, the signed-in loopback TranslationKey harness loaded a
+  disposable row using an RTL theme. The browser verified that table columns
+  ran from right to left, the row could be selected and expanded, and the card
+  view preserved the selection. The harness verified fixture cleanup. The RTL
+  configuration was confined to the temporary harness bundle.
 - On December 6, production permission-only revocation returned HTTP 403 for a
   new TranslationKey stream and closed an already-open stream within 14.833
   seconds. Cleanup restored the grant and verified the observer was disabled
