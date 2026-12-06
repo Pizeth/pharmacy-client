@@ -299,8 +299,7 @@ upload was verified separately against disposable R2.
   stubs that fail if invoked. The non-admin received HTTP 403 for the role list,
   admin detail, and create routes. The same run passed disposable realtime
   reconnect and permission revocation and verified fixture cleanup.
-- Live acceptance still needs signed-in RTL and signed-in non-admin denials on
-  the deployed Users API.
+- Live acceptance still needs signed-in RTL.
   The app currently exposes English and Khmer, so signed-in RTL needs a
   separate local test configuration.
 - On December 6, production permission-only revocation returned HTTP 403 for a
@@ -311,3 +310,7 @@ upload was verified separately against disposable R2.
   Chrome's network connection was restored without a reload. The Network log
   showed HTTP 200, `text/event-stream`, and a follow-up table query. See the
   [browser reconnect evidence](datatable-production-realtime-2-0-6.md#december-6-production-browser-reconnect).
+- On December 6, the signed-in non-admin observer received HTTP 403 from the
+  deployed Users query, admin roles, and admin detail endpoints. The navigation
+  endpoint returned HTTP 200 for the same session before and after the denials.
+  Cleanup verified the observer was disabled and banned with zero sessions.
