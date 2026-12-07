@@ -93,8 +93,8 @@
 //         /> */}
 //         {/* <PasswordInput></PasswordInput> */}
 //         <PasswordFields
-//           password="password"
-//           rePassword="rePassword"
+// [Archived hard-coded password example removed.]
+// [Archived hard-coded password example removed.]
 //           className="icon-input"
 //           iconStart={<Password />}
 //         />
