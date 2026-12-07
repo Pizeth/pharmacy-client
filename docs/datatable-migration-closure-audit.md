@@ -363,3 +363,8 @@ parameters fall back to the Users list. The destination applies the existing
 session, profile, and authorization checks. React Admin package retirement
 is tracked separately because shared theme and authentication code still
 uses those dependencies.
+
+The retired validator and its legacy callers are preserved as commented
+TypeScript under `archive/legacy-react-admin/validation`, with their original
+paths recorded. Modern Users, registration, and officer-ID verification use
+the existing React Hook Form validation hooks and services.
