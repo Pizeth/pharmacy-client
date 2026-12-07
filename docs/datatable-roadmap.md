@@ -1,5 +1,20 @@
 # TanStack v9 + MUI DataTable roadmap
 
+## December 6 acceptance update
+
+**2.0.6 is accepted for the current single-instance TranslationKey deployment.**
+Production browser reconnect resumed the SSE stream and refetched the table
+without a reload. Permission-only revocation closed an active stream and denied
+a new request. Multi-replica delivery is a gate before scaling. Five-minute
+production stream rollover has yet to be observed explicitly.
+See [production realtime evidence](datatable-production-realtime-2-0-6.md#december-6-production-permission-only-revocation).
+
+**2.4.3 is the current closeout.** See the
+[Admin Users acceptance record](datatable-migration-closure-audit.md#phase-243-admin-users-closeout)
+for the evidence and remaining browser checks. Legacy Admin retirement,
+React Admin dependency removal, and the public API audit follow as separate
+changes. Document Tracking remains deferred pending workflow confirmation.
+
 ## November 22 acceptance and release decision
 
 **Windowing is accepted for the existing TranslationKey pilot.** The signed-in application route passed the 25-to-26-row threshold, 200-row sticky-selection geometry, keyboard selection and table/card state continuity. Keep wider rollout opt-in.

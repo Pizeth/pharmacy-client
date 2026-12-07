@@ -316,3 +316,39 @@ upload was verified separately against disposable R2.
   deployed Users query, admin roles, and admin detail endpoints. The navigation
   endpoint returned HTTP 200 for the same session before and after the denials.
   Cleanup verified the observer was disabled and banned with zero sessions.
+
+## Phase 2.4.3 Admin Users closeout
+
+The modern Users resource uses the shared table, feature-owned forms, and
+existing identity and application authorization services. Signed-in testing
+covered list, detail, identity edit, delete, audited role assignment and
+avatar persistence across the disposable and approved hosted runs above.
+The production non-admin probe distinguished authorization denial from an
+expired session. The disposable observer also opened Roles directly, saw the
+access denial, and continued to Translations in the same browser session.
+Production super-admin navigation exposed Users, Roles, and Translations at
+1280 px and in the 390 px drawer. On December 7, the signed-in disposable
+observer opened Translations and confirmed that the 390 px drawer included
+Translations while hiding Users and Roles. Cleanup removed the disposable
+observer, credential, sessions, profile, and role.
+
+The Create User regression covers repeated submission while the first request
+is pending, a server-side duplicate error, draft preservation, and a corrected
+retry. Existing coverage also checks duplicate username and email validation,
+avatar upload retry without creating a second user, and confirmation before
+deletion.
+
+Carry forward only the active identity capabilities documented in the Users
+and Better Auth review. Linked providers and recorded sign-in method replace
+the editable legacy method field. MFA enrollment remains owned by Better Auth,
+and the legacy attempt counter is retired. Actor identity remains server-owned.
+Administrator avatar handling covers initial assignment.
+
+The signed-in RTL browser run exercised TranslationKey on the shared stack.
+The application offers English and Khmer, so Users has no active RTL locale.
+Native Safari printing and disposable Sentinel Create User remain deferred.
+Hosted Sentinel Create User with an HTTPS avatar and disposable R2 upload
+already passed independently.
+
+Before retiring the legacy Admin route, finish the signed-in navigation
+comparison at desktop and mobile widths and record the parity decision.
