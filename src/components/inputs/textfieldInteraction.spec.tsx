@@ -1,9 +1,52 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { AccountBox, KeyOutlined } from "@mui/icons-material";
 import { TextField } from "./textfield";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { UserRound } from "lucide-react";
+import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
+import type { ValidationState } from "@/interfaces/auth.interface";
+
+const mockValidate = jest.fn<void, [string, (result: ValidationState) => void]>();
+
+jest.mock("@/services/validation.service", () => ({
+  createAsyncValidator: () => ({ validate: mockValidate, cancel: jest.fn() }),
+}));
+
+function AvailabilityFixture() {
+  const { validate, successFeedback } = useAsyncFieldRule("username", 0);
+  const form = useForm({ defaultValues: { username: "" }, mode: "onChange" });
+  return <FormProvider {...form}>
+    <TextField name="username" label="Username" rules={{ validate }} successFeedback={successFeedback} />
+  </FormProvider>;
+}
+
+it("keeps late validation feedback out of a newly mounted form", async () => {
+  mockValidate.mockReset();
+  const { rerender } = render(<AvailabilityFixture key="dialog" />);
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "taken" } });
+  await waitFor(() => { expect(mockValidate).toHaveBeenCalledTimes(1); });
+  const oldResult = mockValidate.mock.calls[0][1];
+
+  rerender(<AvailabilityFixture key="dedicated" />);
+  await act(() => {
+    oldResult({ status: "error", message: "Username is already taken" });
+    return Promise.resolve();
+  });
+  const username = screen.getByLabelText("Username");
+  expect(username).toHaveValue("");
+  expect(screen.queryByText("Username is already taken")).not.toBeInTheDocument();
+
+  fireEvent.change(username, { target: { value: "available" } });
+  await waitFor(() => { expect(mockValidate).toHaveBeenCalledTimes(2); });
+  await act(() => {
+    mockValidate.mock.calls[1][1]({ status: "success", message: "Username is available" });
+    return Promise.resolve();
+  });
+  expect(await screen.findByText("Username is available")).toBeInTheDocument();
+  fireEvent.change(username, { target: { value: "" } });
+  expect(screen.queryByText("Username is available")).not.toBeInTheDocument();
+});
 // import ControlledInput from "./controlledInput";
 // import userEvent from "@testing-library/user-event";
 

@@ -1,4 +1,5 @@
 "use client";
+import type { FieldSuccessFeedback } from "@/interfaces/component-props.interface";
 import { FormActions } from "@/components/forms/FormActions";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,8 +15,8 @@ import { UserRoleAssignmentForm, useUserRoleAssignment } from "./UserRoleAssignm
 import { UserAvatarFields, type UserAvatarDraft } from "./UserAvatarFields";
 
 function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
-  const { validate: emailValidate, invalidate: invalidateEmail } = useAsyncFieldRule("email");
-  const { validate: usernameValidate, invalidate: invalidateUsername } = useAsyncFieldRule("username");
+  const { validate: emailValidate, invalidate: invalidateEmail, successFeedback: emailFeedback } = useAsyncFieldRule("email");
+  const { validate: usernameValidate, invalidate: invalidateUsername, successFeedback: usernameFeedback } = useAsyncFieldRule("username");
   const asyncMap = useMemo(() => mode === "delete" ? {} : ({
     email: (value: string) => mode === "edit" && value.toLowerCase() === record?.email.toLowerCase() ? Promise.resolve(true) : emailValidate(value),
     username: (value: string) => mode === "edit" && value.toLowerCase() === record?.username?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
@@ -26,7 +27,7 @@ function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
     resolver: hybridResolver(mode === "create" ? createUserInputSchema : userInputSchema, asyncMap),
     mode: "onChange",
   });
-  return { form, invalidateEmail, invalidateUsername };
+  return { form, invalidateEmail, invalidateUsername, emailFeedback, usernameFeedback };
 }
 
 function submitLabel(mode: UserMode) {
@@ -34,11 +35,11 @@ function submitLabel(mode: UserMode) {
   return mode === "edit" ? "Save changes" : "Delete user";
 }
 
-function UserIdentityFields({ creating, disabled }: { creating: boolean; disabled: boolean }) {
+function UserIdentityFields({ creating, disabled, emailFeedback, usernameFeedback }: { creating: boolean; disabled: boolean; emailFeedback?: FieldSuccessFeedback; usernameFeedback?: FieldSuccessFeedback }) {
   return <>
     <TextField name="name" label="Name" required fullWidth iconStart={<UserRound fontSize="small" />} disabled={disabled} />
-    <TextField name="username" label="Username" required={creating} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={disabled} />
-    <TextField name="email" label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={disabled} />
+    <TextField name="username" successFeedback={usernameFeedback} label="Username" required={creating} fullWidth autoComplete="off" iconStart={<AccountCircleOutlined fontSize="small" />} disabled={disabled} />
+    <TextField name="email" successFeedback={emailFeedback} label="Email" type="email" required fullWidth iconStart={<Mail fontSize="small" />} disabled={disabled} />
   </>;
 }
 
@@ -47,7 +48,7 @@ type UserFormProps = { mode: UserMode; record?: AdminUser; onCancel: () => void;
 function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingChange }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
-  const { form, invalidateEmail, invalidateUsername } = useUserIdentityForm(mode, identity);
+  const { form, invalidateEmail, invalidateUsername, emailFeedback, usernameFeedback } = useUserIdentityForm(mode, identity);
   const role = useUserRoleAssignment(mode === "edit" ? record?.id : undefined);
   const [saveInterrupted, setSaveInterrupted] = useState(false);
   const [identitySubmitting, setIdentitySubmitting] = useState(false);
@@ -136,15 +137,15 @@ function useUserFormSubmission({ mode, record, onCancel, onSuccess, onPendingCha
   const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
   const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
   const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
-  return { form, role, submit, cancel: onCancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error };
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error };
 }
 
 export function UserForm(props: UserFormProps) {
   const { mode, record, onSuccess } = props;
-  const { form, role, submit, cancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error } = useUserFormSubmission(props);
+  const { form, emailFeedback, usernameFeedback, role, submit, cancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, saveInterrupted, submissionBlocked, savedIdentity, error } = useUserFormSubmission(props);
   const editor = <Form noValidate aria-busy={pending} onSubmit={submit}>
     {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
-      <UserIdentityFields creating={mode === "create"} disabled={identityDisabled} />
+      <UserIdentityFields emailFeedback={emailFeedback} usernameFeedback={usernameFeedback} creating={mode === "create"} disabled={identityDisabled} />
       {mode === "create" && !created && <PasswordField
         name="password"
         label="Temporary password"

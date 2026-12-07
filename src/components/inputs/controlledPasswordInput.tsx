@@ -50,8 +50,9 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
   // const score = scores[name] ?? 0;
   // If field is empty, show 0 — no atom write needed
   const score = field.value ? (scores[name] ?? 0) : 0;
-  const message = messages[name] ?? "";
-  const isPasswordValidating = loadings[name] ?? false;
+  const showStrengthFeedback = Boolean(strengthMeter && field.value);
+  const message = showStrengthFeedback ? messages[name] ?? "" : "";
+  const isPasswordValidating = showStrengthFeedback && Boolean(loadings[name]);
 
   // Clean up when field unmounts
   // useEffect(() => () => clearScore(name), [name, clearScore]);

@@ -69,11 +69,7 @@ export const useFieldValidation = (source: string, debounceDelay = 500) => {
  *   <TextField name="username" rules={{ validate: asyncRule }} />
  */
 export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
-  const { setMessage, setLoading } = useGlobalStore(source);
-  // const [status, setStatus] = useState<FieldStatus>("idle");
-  // const setLoading = useSetAtom(setValidationLoadingAtom);
-  // const setMessage = useSetAtom(setValidationMessageAtom); // 👈 add this
-
+  const [successFeedback, setSuccessFeedback] = useState<{ value: string; message: string }>();
   const validator = useMemo(
     () => createAsyncValidator(source, debounceDelay),
     [source, debounceDelay],
@@ -81,131 +77,35 @@ export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
 
   useEffect(() => () => validator.cancel(), [validator]);
 
-  // const validate = useCallback(
-  //   (value: string): Promise<string | boolean> => {
-  //     if (isEmpty(value?.trim() ?? "")) {
-  //       setStatus("idle");
-  //       validator.cancel();
-  //       return Promise.resolve(`${StringUtils.capitalize(source)} is required`);
-  //     }
-
-  //     setStatus("typing");
-  //     // Wrap the callback-based validator in a Promise.
-  //     // We only resolve once we receive a terminal (non-loading) status so
-  //     // RHF's isValidating flag stays true for the full async duration.
-  //     return new Promise<string | boolean>((resolve) => {
-  //       // validator.validate(value, (result) => {
-  //       //   if (result.status !== "loading") {
-  //       //     resolve(
-  //       //       result.status === "success"
-  //       //         ? true
-  //       //         : result.message || "Validation failed",
-  //       //     );
-  //       //   }
-  //       // });
-
-  //       validator.validate(value, (result) => {
-  //         // "loading" → still in-flight, do not resolve yet
-  //         // "cancelled" → superseded by a newer keystroke, resolve clean so
-  //         //               RHF's isValidating clears; the next call will validate
-  //         if (result.status === "loading") {
-  //           setStatus("validating");
-  //           return;
-  //         }
-
-  //         if (result.status === "cancelled") {
-  //           resolve(true);
-  //           return;
-  //         }
-
-  //         if (result.status === "success") {
-  //           setStatus("valid");
-  //           resolve(true);
-  //         } else {
-  //           setStatus("error");
-  //           resolve(result.message);
-  //         }
-
-  //         // resolve(
-  //         //   result.status === "success"
-  //         //     ? true
-  //         //     : result.message || "Validation failed",
-  //         // );
-  //       });
-  //     });
-  //   },
-  //   [validator, source],
-  // );
-
-  // return { validate, status };
-
   const validate = useRefinement<string>(
-    (value) =>
+    (value, { signal }) =>
       new Promise((resolve) => {
         validator.validate(value, (result: ValidationState) => {
-          // "loading" → still in-flight, do not resolve yet
-          // "cancelled" → superseded by a newer keystroke, resolve clean so
-          //               RHF's isValidating clears; the next call will validate
-          if (result.status === "loading") return; // API in-flight, wait
-          // setLoading({ source, loading: false }); // ← terminal: clear loading
-          queueMicrotask(() => setLoading(false)); // ← terminal: clear loading
-
-          if (result.status === "cancelled") {
+          if (result.status === "loading") return;
+          if (signal.aborted || result.status === "cancelled") {
             resolve(true);
             return;
           }
 
-          // 👇 Always store the message — success or failure — for display
-          // setMessage({ source, message: result.message ?? "" });
-          queueMicrotask(() => setMessage(result.message ?? ""));
-
-          // ✅ Return the message string so hybridResolver can surface it
-          resolve(
-            result.status === "success" ? true : result.message || "Invalid",
-          );
-          // resolve(result.status === "success");
-          // if (result.status === "success") {
-          //   setStatus("valid");
-          //   resolve(true);
-          // } else {
-          //   setStatus("error");
-          //   // throw new DOMException(result.message || "Invalid", "AbortError");
-          //   resolve(result.message || false);
-          //   // resolve(result.message || "Invalid");
-          // }
-          // resolve(
-          //   result.status === "success" ? true : (result.message ?? false),
-          // );
-
-          // if (result.status === "loading") return; // still validating
-          // if (result.status === "cancelled") {
-          //   resolve(true);
-          //   return;
-          // }
-          // resolve(
-          //   result.status === "success" ? true : result.message || "Invalid",
-          // );
+          queueMicrotask(() => {
+            if (signal.aborted) return;
+            setSuccessFeedback(result.status === "success"
+              ? { value, message: result.message }
+              : undefined);
+          });
+          resolve(result.status === "success" ? true : result.message || "Invalid");
         });
       }),
-    {
-      debounce: debounceDelay,
-      cacheKey: (value) => `${source}:${value}`,
-      onStart: () => setLoading(true), // ← immediate
-    },
+    { debounce: debounceDelay, cacheKey: (value) => `${source}:${value}` },
   );
-  // ✅ FIX: memoize zodRefine so it has a stable reference across renders
-  // const zodRefine = useMemo(() => asZodRefine(validate), [validate]);
-  // return { validate, status };
+
   const invalidate = useCallback(() => {
     validate.invalidate();
     validator.invalidate?.();
+    setSuccessFeedback(undefined);
   }, [validate, validator]);
-  return {
-    validate, // for manual use
-    // zodRefine, // ← Best for Zod
-    invalidate,
-  };
-  // return validate;
+
+  return { validate, invalidate, successFeedback };
 };
 
 /**
