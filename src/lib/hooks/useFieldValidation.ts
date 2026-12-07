@@ -70,6 +70,8 @@ export const useFieldValidation = (source: string, debounceDelay = 500) => {
  */
 export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
   const [successFeedback, setSuccessFeedback] = useState<{ value: string; message: string } | null>(null);
+  const successMessages = useRef(new Map<string, string>());
+  const latestCheck = useRef(0);
   const validator = useMemo(
     () => createAsyncValidator(source, debounceDelay),
     [source, debounceDelay],
@@ -77,33 +79,53 @@ export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
 
   useEffect(() => () => validator.cancel(), [validator]);
 
-  const validate = useRefinement<string>(
+  const refine = useRefinement<string>(
     (value, { signal }) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
+        const abort = () => { reject(new DOMException("Aborted", "AbortError")); };
+        if (signal.aborted) {
+          abort();
+          return;
+        }
+        signal.addEventListener("abort", abort, { once: true });
         validator.validate(value, (result: ValidationState) => {
           if (result.status === "loading") return;
+          signal.removeEventListener("abort", abort);
           if (signal.aborted || result.status === "cancelled") {
-            resolve(true);
+            abort();
             return;
           }
-
-          queueMicrotask(() => {
-            if (signal.aborted) return;
-            setSuccessFeedback(result.status === "success"
-              ? { value, message: result.message }
-              : null);
-          });
+          if (result.status === "success") {
+            successMessages.current.set(value, result.message);
+          }
           resolve(result.status === "success" ? true : result.message || "Invalid");
         });
       }),
     { debounce: debounceDelay, cacheKey: (value) => `${source}:${value}` },
   );
 
+  const validate = useCallback(async (value: string) => {
+    const check = ++latestCheck.current;
+    try {
+      const result = await refine(value);
+      const message = successMessages.current.get(value);
+      if (check === latestCheck.current) {
+        setSuccessFeedback(result === true && message ? { value, message } : null);
+      }
+      return result;
+    } catch (failure) {
+      if (failure instanceof Error && failure.name === "AbortError") return true;
+      throw failure;
+    }
+  }, [refine]);
+
   const invalidate = useCallback(() => {
-    validate.invalidate();
+    latestCheck.current++;
+    refine.invalidate();
     validator.invalidate?.();
+    successMessages.current.clear();
     setSuccessFeedback(null);
-  }, [validate, validator]);
+  }, [refine, validator]);
 
   return { validate, invalidate, successFeedback: successFeedback ?? undefined };
 };

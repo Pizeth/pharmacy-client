@@ -42,7 +42,10 @@ const Root = styled(Box, {
     boxShadow: `0 0 20px 10px ${theme.alpha((theme.vars ?? theme).palette.primary.main, 0.3)}`,
   },
   'button:is(:hover, :focus-visible) &[data-hover-icon="true"], &[data-hover-icon="true"]:is(:hover, :focus-within)': {
-    "& img, & .MuiAvatar-root": { opacity: 0, transition: "none" },
+    "& :is(img, .MuiAvatar-root):not([data-avatar-hover-glyph] *)": {
+      opacity: 0,
+      transition: "none",
+    },
     "& [data-avatar-hover-glyph]": { opacity: 1 },
   },
 }));

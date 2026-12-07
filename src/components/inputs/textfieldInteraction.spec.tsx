@@ -44,6 +44,16 @@ it("keeps late validation feedback out of a newly mounted form", async () => {
     return Promise.resolve();
   });
   expect(await screen.findByText("Username is available")).toBeInTheDocument();
+  fireEvent.change(username, { target: { value: "another" } });
+  await waitFor(() => { expect(mockValidate).toHaveBeenCalledTimes(3); });
+  await act(() => {
+    mockValidate.mock.calls[2][1]({ status: "success", message: "Another username is available" });
+    return Promise.resolve();
+  });
+  expect(await screen.findByText("Another username is available")).toBeInTheDocument();
+  fireEvent.change(username, { target: { value: "available" } });
+  expect(await screen.findByText("Username is available")).toBeInTheDocument();
+  expect(mockValidate).toHaveBeenCalledTimes(3);
   fireEvent.change(username, { target: { value: "" } });
   expect(screen.queryByText("Username is available")).not.toBeInTheDocument();
 });
