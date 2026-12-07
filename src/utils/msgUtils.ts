@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ValidationErrorMessage } from "react-admin";
-import { AsyncValidationErrorMessage, MessageFunc } from "@/types/Types";
+import type {
+  AsyncValidationErrorMessage,
+  MessageFunc,
+  ValidationErrorMessage,
+} from "@/types/Types";
 
 export class MsgUtils {
   // static setMsg(

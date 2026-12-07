@@ -1092,16 +1092,6 @@ const defaultThemeInvariants: ThemeOptions = {
         fullWidth: true,
       },
     },
-    RaSimpleFormIterator: {
-      defaultProps: {
-        fullWidth: true,
-      },
-    },
-    RaTranslatableInputs: {
-      defaultProps: {
-        fullWidth: true,
-      },
-    },
   },
 };
 
