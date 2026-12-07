@@ -12,6 +12,13 @@ import { InputHelperText } from "./helpers/inputHelperText";
 import { useFormContext } from "react-hook-form";
 // import { FieldValues, UseFormClearErrors } from "react-hook-form";
 
+function useStrengthFeedback(name: string, enabled: boolean) {
+  const { score, message, loading } = useGlobalStore(name);
+  return enabled
+    ? { score: score ?? 0, message: message ?? "", isPasswordValidating: loading }
+    : { score: 0, message: "", isPasswordValidating: false };
+}
+
 const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
   const {
     field,
@@ -34,11 +41,10 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { score: strengthScore, message: strengthMessage, loading } = useGlobalStore(name);
-  const showStrengthFeedback = Boolean(strengthMeter && field.value);
-  const score = showStrengthFeedback ? strengthScore ?? 0 : 0;
-  const message = showStrengthFeedback ? strengthMessage ?? "" : "";
-  const isPasswordValidating = showStrengthFeedback && loading;
+  const { score, message, isPasswordValidating } = useStrengthFeedback(
+    name,
+    Boolean(strengthMeter && field.value),
+  );
 
   // Clean up when field unmounts
   // useEffect(() => () => clearScore(name), [name, clearScore]);

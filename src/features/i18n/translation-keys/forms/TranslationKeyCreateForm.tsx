@@ -58,7 +58,7 @@ export function TranslationKeyCreateForm(props: TranslationKeyCreateFormProps) {
 
   const form = useForm<TranslationKeyFormValues>({
     defaultValues: EMPTY_TRANSLATION_KEY_FORM_VALUES,
-    mode: "onSubmit",
+    mode: "onChange",
   });
 
   const { handleSubmit, clearErrors, setError } = form;

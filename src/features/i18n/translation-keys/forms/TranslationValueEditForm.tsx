@@ -24,10 +24,13 @@ import type {
 import {
   TranslationKeyFormShell,
 } from "./TranslationKeyFormShell";
+import { translationFieldRule } from "./translationFieldRule";
 
 export interface TranslationValueEditFormValues {
   readonly value: string;
 }
+
+const valueRules = translationFieldRule(updateTranslationInputSchema.shape.value);
 
 export interface TranslationValueEditFormProps {
   readonly record: TranslationKey;
@@ -59,7 +62,7 @@ export function TranslationValueEditForm(
 
   const form = useForm<TranslationValueEditFormValues>({
     defaultValues,
-    mode: "onSubmit",
+    mode: "onChange",
   });
 
   const {
@@ -167,6 +170,7 @@ export function TranslationValueEditForm(
         <TextField
           name="value"
           label="Translation value"
+          rules={valueRules}
           required
           multiline
           minRows={4}

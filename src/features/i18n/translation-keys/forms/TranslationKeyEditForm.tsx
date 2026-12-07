@@ -44,7 +44,7 @@ export function TranslationKeyEditForm(props: TranslationKeyEditFormProps) {
 
   const form = useForm<TranslationKeyFormValues>({
     defaultValues,
-    mode: "onSubmit",
+    mode: "onChange",
   });
 
   const {

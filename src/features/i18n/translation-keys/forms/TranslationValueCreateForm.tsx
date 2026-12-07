@@ -9,6 +9,7 @@ import { createTranslation, TranslationKeyApiError } from "../api";
 import { createTranslationInputSchema } from "../schemas";
 import type { TranslationKey, TranslationValue } from "../schemas";
 import { TRANSLATION_KEY_LOCALE_OPTIONS } from "../locales";
+import { translationFieldRule } from "./translationFieldRule";
 import { TranslationKeyFormShell } from "./TranslationKeyFormShell";
 
 export interface TranslationValueCreateFormValues {
@@ -20,6 +21,8 @@ const EMPTY_TRANSLATION_VALUE_FORM_VALUES: TranslationValueCreateFormValues = {
   locale: "",
   value: "",
 };
+
+const valueRules = translationFieldRule(createTranslationInputSchema.shape.value);
 
 export interface TranslationValueCreateFormProps {
   readonly record: TranslationKey;
@@ -71,7 +74,7 @@ export function TranslationValueCreateForm(
 
   const form = useForm<TranslationValueCreateFormValues>({
     defaultValues: EMPTY_TRANSLATION_VALUE_FORM_VALUES,
-    mode: "onSubmit",
+    mode: "onChange",
   });
 
   const { handleSubmit, clearErrors, setError } = form;
@@ -221,6 +224,7 @@ export function TranslationValueCreateForm(
         <TextField
           name="value"
           label="Translation value"
+          rules={valueRules}
           required
           multiline
           minRows={4}

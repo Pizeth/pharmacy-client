@@ -296,6 +296,8 @@ import {
   KeyOutlined,
 } from "@mui/icons-material";
 import { SelectField, TextField } from "@/components/inputs";
+import { createTranslationKeyInputSchema } from "../schemas";
+import { translationFieldRule } from "./translationFieldRule";
 
 /**
  * ------------------------------------------------------------------
@@ -352,6 +354,9 @@ export interface TranslationKeyFormFieldsProps {
   readonly autoFocusKey?: boolean;
 }
 
+const keyRules = translationFieldRule(createTranslationKeyInputSchema.shape.key);
+const descriptionRules = translationFieldRule(createTranslationKeyInputSchema.shape.description);
+
 /**
  * Shared metadata fields used by create and edit.
  *
@@ -392,6 +397,7 @@ export function TranslationKeyFormFields(props: TranslationKeyFormFieldsProps) {
         <TextField
           name="key"
           label="Key"
+          rules={keyRules}
           autoFocus={autoFocusKey}
           required
           fullWidth
@@ -427,6 +433,7 @@ export function TranslationKeyFormFields(props: TranslationKeyFormFieldsProps) {
         <TextField
           name="description"
           label="Description"
+          rules={descriptionRules}
           multiline
           minRows={3}
           fullWidth
