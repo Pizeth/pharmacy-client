@@ -56,7 +56,7 @@ beforeEach(() => {
   jest.resetAllMocks();
 });
 
-it("starts from the current value and keeps Save disabled until dirty", () => {
+it("keeps Save disabled until the draft is both changed and valid", () => {
   render(
     <TranslationValueEditForm
       record={record}
@@ -77,6 +77,13 @@ it("starts from the current value and keeps Save disabled until dirty", () => {
       name: "Save translation",
     }),
   ).toBeDisabled();
+
+  const value = screen.getByRole("textbox", { name: /Translation value/i });
+  const save = screen.getByRole("button", { name: "Save translation" });
+  fireEvent.change(value, { target: { value: "   " } });
+  expect(save).toBeDisabled();
+  fireEvent.change(value, { target: { value: "Email address" } });
+  expect(save).toBeEnabled();
 });
 
 it("updates the current locale through the nested PATCH endpoint contract", async () => {

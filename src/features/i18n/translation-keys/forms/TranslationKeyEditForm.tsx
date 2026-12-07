@@ -5,13 +5,13 @@ import { Alert, Button } from "@mui/material";
 import { FormProvider, useForm } from "react-hook-form";
 import { TranslationKeyApiError, updateTranslationKey } from "../api";
 import {
-  createTranslationKeyInputSchema,
   updateTranslationKeyInputSchema,
 } from "../schemas";
 import type { TranslationKey, UpdateTranslationKeyInput } from "../schemas";
 import { useTranslationKeyFilterOptions } from "../table/useTranslationKeyFilterOptions";
 import { TranslationKeyFormFields } from "./TranslationKeyFormFields";
 import type { TranslationKeyFormValues } from "./TranslationKeyFormFields";
+import { parseTranslationKeyDraft } from "./parseTranslationKeyDraft";
 import { TranslationKeyFormShell } from "./TranslationKeyFormShell";
 
 export interface TranslationKeyEditFormProps {
@@ -66,6 +66,10 @@ export function TranslationKeyEditForm(props: TranslationKeyEditFormProps) {
     Boolean(options.error) ||
     options.categoryOptions.length === 0;
 
+  const draft = form.watch();
+  const validDraft = parseTranslationKeyDraft(draft).success &&
+    options.categoryOptions.some((option) => String(option.value) === draft.categoryId);
+
   const submit = handleSubmit(async (values) => {
     if (inFlight.current || categoryUnavailable) {
       return;
@@ -87,11 +91,7 @@ export function TranslationKeyEditForm(props: TranslationKeyEditFormProps) {
      * Only after obtaining one valid normalized object do we derive
      * a partial PATCH.
      */
-    const normalized = createTranslationKeyInputSchema.safeParse({
-      key: values.key,
-      description: values.description.trim() || null,
-      categoryId: Number(values.categoryId),
-    });
+    const normalized = parseTranslationKeyDraft(values);
 
     if (!normalized.success) {
       for (const issue of normalized.error.issues) {
@@ -233,7 +233,7 @@ export function TranslationKeyEditForm(props: TranslationKeyEditFormProps) {
     <FormProvider {...form}>
       <TranslationKeyFormShell
         pending={pending}
-        submitDisabled={categoryUnavailable || !isDirty}
+        submitDisabled={categoryUnavailable || !isDirty || !validDraft}
         cancelLabel={cancelLabel}
         submitLabel="Save changes"
         pendingLabel="Saving..."

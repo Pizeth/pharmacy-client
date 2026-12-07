@@ -194,11 +194,11 @@ it("shows a friendly required locale error without sending a mutation", async ()
     },
   );
 
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: "Add translation",
-    }),
-  );
+  const submit = screen.getByRole("button", { name: "Add translation" });
+  expect(submit).toBeDisabled();
+  const form = submit.closest("form");
+  if (!form) throw new Error("Expected a translation form");
+  fireEvent.submit(form);
 
   expect(await screen.findByText("Choose a locale.")).toBeInTheDocument();
 

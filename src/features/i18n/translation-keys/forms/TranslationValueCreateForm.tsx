@@ -90,6 +90,10 @@ export function TranslationValueCreateForm(
 
   const noAvailableLocales = availableLocaleOptions.length === 0;
 
+  const draft = form.watch();
+  const validDraft = createTranslationInputSchema.safeParse(draft).success &&
+    availableLocaleOptions.some((option) => option.value === draft.locale);
+
   const submit = handleSubmit(async (values) => {
     if (inFlight.current || noAvailableLocales) {
       return;
@@ -188,7 +192,7 @@ export function TranslationValueCreateForm(
     <FormProvider {...form}>
       <TranslationKeyFormShell
         pending={pending}
-        submitDisabled={noAvailableLocales}
+        submitDisabled={noAvailableLocales || !validDraft}
         cancelLabel={cancelLabel}
         submitLabel="Add translation"
         pendingLabel="Adding..."

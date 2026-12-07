@@ -74,6 +74,8 @@ export function TranslationValueEditForm(
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
 
+  const validDraft = updateTranslationInputSchema.safeParse(form.watch()).success;
+
   const submit = handleSubmit(async (values) => {
     if (inFlight.current) return;
 
@@ -149,7 +151,7 @@ export function TranslationValueEditForm(
     <FormProvider {...form}>
       <TranslationKeyFormShell
         pending={pending}
-        submitDisabled={!isDirty}
+        submitDisabled={!isDirty || !validDraft}
         cancelLabel={cancelLabel}
         submitLabel="Save translation"
         pendingLabel="Saving..."

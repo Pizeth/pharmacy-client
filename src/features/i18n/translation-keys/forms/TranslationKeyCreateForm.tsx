@@ -5,7 +5,6 @@ import { Alert, Button, Stack } from "@mui/material";
 import { CloseRounded, SaveRounded } from "@mui/icons-material";
 import { FormProvider, useForm } from "react-hook-form";
 import { createTranslationKey } from "../api";
-import { createTranslationKeyInputSchema } from "../schemas";
 import type { TranslationKey } from "../schemas";
 import { useTranslationKeyFilterOptions } from "../table/useTranslationKeyFilterOptions";
 import {
@@ -14,6 +13,7 @@ import {
 } from "./TranslationKeyFormFields";
 
 import type { TranslationKeyFormValues } from "./TranslationKeyFormFields";
+import { parseTranslationKeyDraft } from "./parseTranslationKeyDraft";
 import { TranslationKeyFormShell } from "./TranslationKeyFormShell";
 
 export interface TranslationKeyCreateFormProps {
@@ -81,6 +81,10 @@ export function TranslationKeyCreateForm(props: TranslationKeyCreateFormProps) {
     Boolean(options.error) ||
     options.categoryOptions.length === 0;
 
+  const draft = form.watch();
+  const validDraft = parseTranslationKeyDraft(draft).success &&
+    options.categoryOptions.some((option) => String(option.value) === draft.categoryId);
+
   const submit = handleSubmit(async (values) => {
     if (inFlight.current || categoryUnavailable) {
       return;
@@ -94,11 +98,7 @@ export function TranslationKeyCreateForm(props: TranslationKeyCreateFormProps) {
      *
      * Do not teach individual fields about HTTP DTO normalization.
      */
-    const parsed = createTranslationKeyInputSchema.safeParse({
-      key: values.key,
-      description: values.description.trim() || null,
-      categoryId: Number(values.categoryId),
-    });
+    const parsed = parseTranslationKeyDraft(values);
 
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -176,7 +176,7 @@ export function TranslationKeyCreateForm(props: TranslationKeyCreateFormProps) {
       > */}
       <TranslationKeyFormShell
         pending={pending}
-        submitDisabled={categoryUnavailable}
+        submitDisabled={categoryUnavailable || !validDraft}
         cancelLabel={cancelLabel}
         submitLabel="Create key"
         pendingLabel="Creating..."
@@ -241,7 +241,7 @@ export function TranslationKeyCreateForm(props: TranslationKeyCreateFormProps) {
             startIcon={<SaveRounded />}
             loading={pending}
             loadingPosition="start"
-            disabled={pending || categoryUnavailable}
+            disabled={pending || categoryUnavailable || !validDraft}
           >
             {pending ? "Creating..." : "Create key"}
           </Button>
