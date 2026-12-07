@@ -326,6 +326,11 @@ avatar persistence across the disposable and approved hosted runs above.
 The production non-admin probe distinguished authorization denial from an
 expired session. The disposable observer also opened Roles directly, saw the
 access denial, and continued to Translations in the same browser session.
+Production super-admin navigation exposed Users, Roles, and Translations at
+1280 px and in the 390 px drawer. On December 7, the signed-in disposable
+observer opened Translations and confirmed that the 390 px drawer included
+Translations while hiding Users and Roles. Cleanup removed the disposable
+observer, credential, sessions, profile, and role.
 
 The Create User regression covers repeated submission while the first request
 is pending, a server-side duplicate error, draft preservation, and a corrected
