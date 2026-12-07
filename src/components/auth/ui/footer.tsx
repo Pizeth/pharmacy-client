@@ -8,7 +8,6 @@ import {
   useThemeProps,
 } from "@mui/material";
 import { FooterProps } from "@/interfaces/auth.interface";
-import { useTranslate } from "ra-core";
 import { useCallback } from "react";
 
 const Footer = (inProps: FooterProps) => {
