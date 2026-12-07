@@ -1,18 +1,12 @@
 "use client";
-import Admin from "@/components/Admin/Admin";
+
+import { useEffect } from "react";
+import { legacyAdminDestination } from "./legacyAdminDestination";
 
 export default function Page() {
-  return <Admin />;
+  useEffect(() => {
+    window.location.replace(legacyAdminDestination(window.location.hash));
+  }, []);
+
+  return <a href="/admin/users">Continue to Users</a>;
 }
-
-// "use client";
-
-// import dynamic from "next/dynamic";
-
-// const Admin = dynamic(() => import("./AdminApp"), {
-//   ssr: false, // Required to avoid react-router related errors
-// });
-
-// export default function Page() {
-//   return <Admin />;
-// }
