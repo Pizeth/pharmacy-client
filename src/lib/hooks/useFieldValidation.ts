@@ -69,7 +69,7 @@ export const useFieldValidation = (source: string, debounceDelay = 500) => {
  *   <TextField name="username" rules={{ validate: asyncRule }} />
  */
 export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
-  const [successFeedback, setSuccessFeedback] = useState<{ value: string; message: string }>();
+  const [successFeedback, setSuccessFeedback] = useState<{ value: string; message: string } | null>(null);
   const validator = useMemo(
     () => createAsyncValidator(source, debounceDelay),
     [source, debounceDelay],
@@ -91,7 +91,7 @@ export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
             if (signal.aborted) return;
             setSuccessFeedback(result.status === "success"
               ? { value, message: result.message }
-              : undefined);
+              : null);
           });
           resolve(result.status === "success" ? true : result.message || "Invalid");
         });
@@ -102,10 +102,10 @@ export const useAsyncFieldRule = (source: string, debounceDelay = 500) => {
   const invalidate = useCallback(() => {
     validate.invalidate();
     validator.invalidate?.();
-    setSuccessFeedback(undefined);
+    setSuccessFeedback(null);
   }, [validate, validator]);
 
-  return { validate, invalidate, successFeedback };
+  return { validate, invalidate, successFeedback: successFeedback ?? undefined };
 };
 
 /**

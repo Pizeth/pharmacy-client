@@ -52,7 +52,7 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
   const score = field.value ? (scores[name] ?? 0) : 0;
   const showStrengthFeedback = Boolean(strengthMeter && field.value);
   const message = showStrengthFeedback ? messages[name] ?? "" : "";
-  const isPasswordValidating = showStrengthFeedback && Boolean(loadings[name]);
+  const isPasswordValidating = showStrengthFeedback && loadings[name] === true;
 
   // Clean up when field unmounts
   // useEffect(() => () => clearScore(name), [name, clearScore]);

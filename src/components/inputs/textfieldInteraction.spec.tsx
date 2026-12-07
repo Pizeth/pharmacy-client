@@ -7,7 +7,7 @@ import { UserRound } from "lucide-react";
 import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
 import type { ValidationState } from "@/interfaces/auth.interface";
 
-const mockValidate = jest.fn<void, [string, (result: ValidationState) => void]>();
+const mockValidate = jest.fn<undefined, [string, (result: ValidationState) => void]>();
 
 jest.mock("@/services/validation.service", () => ({
   createAsyncValidator: () => ({ validate: mockValidate, cancel: jest.fn() }),
