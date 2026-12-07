@@ -24,10 +24,13 @@ import type {
 import {
   TranslationKeyFormShell,
 } from "./TranslationKeyFormShell";
+import { translationFieldRule } from "./translationFieldRule";
 
 export interface TranslationValueEditFormValues {
   readonly value: string;
 }
+
+const valueRules = translationFieldRule(updateTranslationInputSchema.shape.value);
 
 export interface TranslationValueEditFormProps {
   readonly record: TranslationKey;
@@ -59,7 +62,7 @@ export function TranslationValueEditForm(
 
   const form = useForm<TranslationValueEditFormValues>({
     defaultValues,
-    mode: "onSubmit",
+    mode: "onChange",
   });
 
   const {
@@ -73,6 +76,8 @@ export function TranslationValueEditForm(
   const [requestError, setRequestError] = useState<string>();
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+
+  const validDraft = updateTranslationInputSchema.safeParse(form.watch()).success;
 
   const submit = handleSubmit(async (values) => {
     if (inFlight.current) return;
@@ -149,7 +154,7 @@ export function TranslationValueEditForm(
     <FormProvider {...form}>
       <TranslationKeyFormShell
         pending={pending}
-        submitDisabled={!isDirty}
+        submitDisabled={!isDirty || !validDraft}
         cancelLabel={cancelLabel}
         submitLabel="Save translation"
         pendingLabel="Saving..."
@@ -165,6 +170,7 @@ export function TranslationValueEditForm(
         <TextField
           name="value"
           label="Translation value"
+          rules={valueRules}
           required
           multiline
           minRows={4}

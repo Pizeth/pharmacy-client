@@ -1,5 +1,6 @@
 // src/app/(protected)/verify-id/page.tsx — simplified sketch
 "use client";
+import type { FieldSuccessFeedback } from "@/interfaces/component-props.interface";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -93,10 +94,10 @@ const ButtonContainer = styled(Box, {
   flexDirection: "column", // Stack the input, error, and button h
 });
 
-function OfficerIdInput() {
+function OfficerIdInput({ successFeedback }: { successFeedback?: FieldSuccessFeedback }) {
   return (
     <TextField
-      name="officialId"
+      name="officialId" successFeedback={successFeedback}
       label="អត្តលេខមន្រ្តីរាជការ"
       required
       iconStart={<AccountBoxIcon />}
@@ -186,7 +187,7 @@ export default function VerifyIdPage() {
   // const [error, setError] = useState<string | null>(null);
   // const [loading, setLoading] = useState(false);
 
-  const { validate: officialIdValidate } = useAsyncFieldRule("officialId");
+  const { validate: officialIdValidate, successFeedback: officialIdFeedback } = useAsyncFieldRule("officialId");
 
   const asyncMap = useMemo(
     () => ({ officialId: officialIdValidate }) as AsyncMap,
@@ -313,7 +314,7 @@ export default function VerifyIdPage() {
           form.setError("officialId", { type: "server", message: "Verification failed." });
         });
       }}>
-        <OfficerIdInput />
+        <OfficerIdInput successFeedback={officialIdFeedback} />
         {submitControl}
       </FormContainer>
     </FormProvider>

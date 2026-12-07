@@ -47,11 +47,11 @@ it("validates locally and does not submit blank input", async () => {
     <TranslationKeyCreateForm onCreated={jest.fn()} onCancel={jest.fn()} />,
   );
 
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: "Create key",
-    }),
-  );
+  const submit = screen.getByRole("button", { name: "Create key" });
+  expect(submit).toBeDisabled();
+  const form = submit.closest("form");
+  if (!form) throw new Error("Expected a translation form");
+  fireEvent.submit(form);
 
   expect(create).not.toHaveBeenCalled();
 

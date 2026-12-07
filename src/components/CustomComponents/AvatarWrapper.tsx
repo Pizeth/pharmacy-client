@@ -78,14 +78,8 @@ const IconWrapper = styled(Box, {
   textTransform: "uppercase",
   letterSpacing: "0.05rem",
   textDecoration: "none",
-  // transition: " 0.5s",
-  transition: "all 0.5s ease-in-out",
   opacity: 0,
   zIndex: 5,
-  "&:hover": {
-    opacity: 1,
-  },
-  "*:focus-visible &": { opacity: 1 },
   "& > .MuiSvgIcon-root": { fontSize: "2rem" },
   // The Pulse Ripple Effect
   // "&::after": {
@@ -109,7 +103,7 @@ const AvatarWrapper = ({
   return (
     <Root>
       {children}
-      {icon != null && <IconWrapper>{icon}</IconWrapper>}
+      {icon != null && <IconWrapper data-avatar-hover-glyph aria-hidden="true">{icon}</IconWrapper>}
     </Root>
   );
 };

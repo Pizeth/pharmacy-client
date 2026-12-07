@@ -350,5 +350,16 @@ Native Safari printing and disposable Sentinel Create User remain deferred.
 Hosted Sentinel Create User with an HTTPS avatar and disposable R2 upload
 already passed independently.
 
-Before retiring the legacy Admin route, finish the signed-in navigation
-comparison at desktop and mobile widths and record the parity decision.
+## Phase 2.4.4 Legacy Admin route
+
+The current Users routes cover the legacy list, create, edit, and detail
+workflows using Better Auth and application authorization. The observed
+legacy sign-in redirect and missing legacy write contracts make the modern
+routes the supported destinations for those workflows.
+
+`/admin-old` redirects to Users. Recognized legacy create, edit, and detail
+bookmarks retain their destination. Unknown fragments and legacy list
+parameters fall back to the Users list. The destination applies the existing
+session, profile, and authorization checks. React Admin package retirement
+is tracked separately because shared theme and authentication code still
+uses those dependencies.

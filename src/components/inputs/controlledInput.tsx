@@ -182,13 +182,7 @@
 
 import { useEffect, useRef } from "react";
 // import { useFormContext } from "react-hook-form";
-import { useAtomValue, useSetAtom } from "jotai";
 import type { ControlledInputProps } from "@/interfaces/component-props.interface";
-import {
-  setValidationLoadingAtom,
-  validationLoadingAtom,
-  validationMessagesAtom,
-} from "@/Stores/validationStore";
 
 // import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
 import BaseInput from "./baseInput";
@@ -214,6 +208,7 @@ const ControlledInput = (props: ControlledInputProps) => {
     name,
     label,
     helperText,
+    successFeedback,
     // asyncValidate = false,
     // asyncValidationSource,
     // asyncDebounceMs = 500,
@@ -224,9 +219,6 @@ const ControlledInput = (props: ControlledInputProps) => {
 
   // const validationKey = asyncValidationSource ?? name;
 
-  const loadings = useAtomValue(validationLoadingAtom);
-  const messages = useAtomValue(validationMessagesAtom);
-  const setLoading = useSetAtom(setValidationLoadingAtom);
 
   // const isFieldValidating = loadings[validationKey] ?? false;
 
@@ -356,8 +348,9 @@ const ControlledInput = (props: ControlledInputProps) => {
     : fieldState.error?.message;
 
   const successMessage =
-    !fieldState.invalid && !fieldState.isValidating
-      ? messages[name]
+    !fieldState.invalid && !fieldState.isValidating &&
+    successFeedback?.value === field.value
+      ? successFeedback?.message
       : undefined;
 
   const validationState = fieldState.isValidating

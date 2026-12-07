@@ -19,7 +19,7 @@ const AuthForm = (inProps: AuthFormProps) => {
   // Consume legacy public options without leaking them onto the form element.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { mode = "signin", redirectTo: _redirectTo, className, sx, forgotPassword = "Forgot your password?", forgotPasswordUrl = "/forgot-password", termsUrl: _termsUrl = "/terms", privacyUrl: _privacyUrl = "/privacy", children, ...rest } = props;
-  const { form, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire } = useAuthForm(mode, forgotPasswordUrl);
+  const { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire } = useAuthForm(mode, forgotPasswordUrl);
   const challenge = <Turnstile key={`${mode}-${captchaAttempt}`} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setCaptchaToken} onExpire={handleCaptchaExpire} onError={handleCaptchaExpire} />;
   return (<FormProvider {...form}>
     <Root key={mode} onSubmit={handleSubmit(onSubmit)} className={className} sx={sx} {...rest}>
@@ -30,7 +30,7 @@ const AuthForm = (inProps: AuthFormProps) => {
             <AuthForm.password>
               <PasswordField name="password" label="Password" iconStart={<Password />} required />
             </AuthForm.password>
-          </>) : (<RegisterFields />)}
+          </>) : (<RegisterFields emailFeedback={emailFeedback} usernameFeedback={usernameFeedback} />)}
           {isLogin && (<AuthForm.footer>
             <Typography variant="body2" component="span" color="textSecondary">
               <FormControlLabel control={<Checkbox defaultChecked size="small" />} label={"Remember Me"} />

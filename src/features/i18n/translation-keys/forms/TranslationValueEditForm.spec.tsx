@@ -56,7 +56,7 @@ beforeEach(() => {
   jest.resetAllMocks();
 });
 
-it("starts from the current value and keeps Save disabled until dirty", () => {
+it("explains an invalid edit and keeps Save disabled until corrected", async () => {
   render(
     <TranslationValueEditForm
       record={record}
@@ -77,6 +77,17 @@ it("starts from the current value and keeps Save disabled until dirty", () => {
       name: "Save translation",
     }),
   ).toBeDisabled();
+
+  const value = screen.getByRole("textbox", { name: /Translation value/i });
+  const save = screen.getByRole("button", { name: "Save translation" });
+  fireEvent.change(value, { target: { value: "   " } });
+  expect(save).toBeDisabled();
+  expect(await screen.findByText("Translation value must not contain only whitespace.")).toBeInTheDocument();
+  fireEvent.change(value, { target: { value: "Email address" } });
+  expect(save).toBeEnabled();
+  await waitFor(() => {
+    expect(screen.queryByText("Translation value must not contain only whitespace.")).not.toBeInTheDocument();
+  });
 });
 
 it("updates the current locale through the nested PATCH endpoint contract", async () => {

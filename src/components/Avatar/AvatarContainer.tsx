@@ -41,9 +41,13 @@ const Root = styled(Box, {
   '&[data-soft-glow="true"]': {
     boxShadow: `0 0 20px 10px ${theme.alpha((theme.vars ?? theme).palette.primary.main, 0.3)}`,
   },
-  '&[data-hover-icon="true"]:hover img, &[data-hover-icon="true"]:focus-within img': { opacity: 0 },
-  '&[data-hover-icon="true"]:hover .MuiAvatar-root, &[data-hover-icon="true"]:focus-within .MuiAvatar-root': { opacity: 0 },
-  'button:focus-visible &[data-hover-icon="true"] img, button:focus-visible &[data-hover-icon="true"] .MuiAvatar-root': { opacity: 0 },
+  'button:is(:hover, :focus-visible) &[data-hover-icon="true"], &[data-hover-icon="true"]:is(:hover, :focus-within)': {
+    "& :is(img, .MuiAvatar-root):not([data-avatar-hover-glyph] *)": {
+      opacity: 0,
+      transition: "none",
+    },
+    "& [data-avatar-hover-glyph]": { opacity: 1 },
+  },
 }));
 
 const Chip = styled(MuiChip, {

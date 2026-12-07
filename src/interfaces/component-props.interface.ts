@@ -365,6 +365,8 @@ export interface ParticleProps extends IParticlesProps {
 
 export type InputValidationState = "idle" | "validating" | "success" | "error";
 
+export type FieldSuccessFeedback = { value: string; message: string };
+
 export interface IconInputProps<
   TFieldValues extends FieldValues = FieldValues,
 > extends Omit<BaseInputProps<TFieldValues>, "field" | "fieldState"> {
@@ -373,6 +375,7 @@ export interface IconInputProps<
   defaultValue?: unknown;
   behavior?: FieldBehavior;
   required?: boolean;
+  successFeedback?: FieldSuccessFeedback;
 }
 
 export interface BaseInputProps<
@@ -423,6 +426,7 @@ export interface ControlledInputProps extends Omit<
   field: ControllerRenderProps<FieldValues, string>;
   fieldState: ControllerFieldState;
   name: string;
+  successFeedback?: FieldSuccessFeedback;
   // asyncValidate?: boolean;
   // asyncValidationSource?: string;
   // asyncDebounceMs?: number;

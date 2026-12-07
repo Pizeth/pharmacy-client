@@ -35,8 +35,8 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   const handleCaptchaExpire = useCallback(() => {
     setCaptchaToken(null);
   }, [setCaptchaToken]);
-  const { validate: emailValidate } = useAsyncFieldRule("email");
-  const { validate: usernameValidate } = useAsyncFieldRule("username");
+  const { validate: emailValidate, successFeedback: emailFeedback } = useAsyncFieldRule("email");
+  const { validate: usernameValidate, successFeedback: usernameFeedback } = useAsyncFieldRule("username");
   const { validate: strengthRule } = usePasswordValidation("password");
   const asyncMap = useMemo(() => isLogin
     ? ({} as AsyncMap)
@@ -102,5 +102,5 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   }, [forgotPasswordUrl]);
   const isSubmitting = isPending || isRegisterPending;
   const isReady = hasCaptchaToken && form.formState.isValid && !form.formState.isValidating && !isSubmitting;
-  return { form, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire };
+  return { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire };
 }

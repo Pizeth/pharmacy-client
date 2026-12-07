@@ -51,7 +51,7 @@ export function NavigationHeader({
       </S.AppBarContainer>
       {!disabledMenu && <S.DesktopToolbar disableGutters variant="dense">
         <S.CompactLogoButton color="inherit" aria-label="open drawer" aria-expanded={open} onClick={onToggle}>
-          <AvatarContainer neumorphic={false} softGlow><MiniImg alt="អគ្គលេខាធិការដ្ឋាន" /></AvatarContainer>
+          <DrawerToggle><MiniImg alt="អគ្គលេខាធិការដ្ឋាន" /></DrawerToggle>
         </S.CompactLogoButton>
         <NavItems />
         <S.DesktopUtilities>
