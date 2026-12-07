@@ -7,14 +7,7 @@ import Box from "@mui/material/Box";
 import { useCallback, useEffect, useRef } from "react";
 import BaseInput from "./baseInput";
 import PasswordStrengthMeter from "../CustomComponents/PasswordStrengthMeter";
-import { useAtomValue, useSetAtom } from "jotai";
-import {
-  clearValidationScoreAtom,
-  validationScoreAtom,
-  validationMessagesAtom,
-  validationLoadingAtom,
-  setValidationLoadingAtom,
-} from "@/Stores/validationStore";
+import { useGlobalStore } from "@/lib/hooks/useGlobalStore";
 import { InputHelperText } from "./helpers/inputHelperText";
 import { useFormContext } from "react-hook-form";
 // import { FieldValues, UseFormClearErrors } from "react-hook-form";
@@ -41,18 +34,11 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const scores = useAtomValue(validationScoreAtom);
-  const messages = useAtomValue(validationMessagesAtom);
-  const loadings = useAtomValue(validationLoadingAtom);
-  const setLoading = useSetAtom(setValidationLoadingAtom);
-
-  // const clearScore = useSetAtom(clearValidationScoreAtom);
-  // const score = scores[name] ?? 0;
-  // If field is empty, show 0 — no atom write needed
-  const score = field.value ? (scores[name] ?? 0) : 0;
+  const { score: strengthScore, message: strengthMessage, loading } = useGlobalStore(name);
   const showStrengthFeedback = Boolean(strengthMeter && field.value);
-  const message = showStrengthFeedback ? messages[name] ?? "" : "";
-  const isPasswordValidating = showStrengthFeedback && loadings[name] === true;
+  const score = showStrengthFeedback ? strengthScore ?? 0 : 0;
+  const message = showStrengthFeedback ? strengthMessage ?? "" : "";
+  const isPasswordValidating = showStrengthFeedback && loading;
 
   // Clean up when field unmounts
   // useEffect(() => () => clearScore(name), [name, clearScore]);
