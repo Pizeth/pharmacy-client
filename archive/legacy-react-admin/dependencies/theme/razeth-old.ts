@@ -2088,7 +2088,7 @@
 //         // bar: ({ theme, ownerState }) => {
 //         //   // Resolve the passwordStrength array properly
 //         //   const strengthColors =
-//         //     typeof theme.palette.passwordStrength === "function"
+//         //     "function" === typeof theme.palette.passwordStrength
 //         //       ? theme.palette.passwordStrength(theme)
 //         //       : theme.palette.passwordStrength || [];
 
