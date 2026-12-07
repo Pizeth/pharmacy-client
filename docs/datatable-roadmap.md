@@ -9,11 +9,12 @@ a new request. Multi-replica delivery is a gate before scaling. Five-minute
 production stream rollover has yet to be observed explicitly.
 See [production realtime evidence](datatable-production-realtime-2-0-6.md#december-6-production-permission-only-revocation).
 
-**2.4.3 is the current closeout.** See the
-[Admin Users acceptance record](datatable-migration-closure-audit.md#phase-243-admin-users-closeout)
-for the evidence and remaining browser checks. Legacy Admin retirement,
-React Admin dependency removal, and the public API audit follow as separate
-changes. Document Tracking remains deferred pending workflow confirmation.
+**2.4.3 through 2.4.5 are complete.** The Admin Users closeout, legacy Admin
+redirect, and React Admin dependency retirement are recorded in the
+[migration audit](datatable-migration-closure-audit.md#phase-243-admin-users-closeout).
+The [2.4.6 audit](datatable-migration-closure-audit.md#phase-246-public-api-and-dependency-boundaries)
+records the supported entry points and remaining coupling. Document Tracking
+remains deferred pending workflow confirmation.
 
 ## November 22 acceptance and release decision
 

@@ -360,11 +360,44 @@ routes the supported destinations for those workflows.
 `/admin-old` redirects to Users. Recognized legacy create, edit, and detail
 bookmarks retain their destination. Unknown fragments and legacy list
 parameters fall back to the Users list. The destination applies the existing
-session, profile, and authorization checks. React Admin package retirement
-is tracked separately because shared theme and authentication code still
-uses those dependencies.
+session, profile, and authorization checks.
 
 The retired validator and its legacy callers are preserved as commented
 TypeScript under `archive/legacy-react-admin/validation`, with their original
 paths recorded. Modern Users, registration, and officer-ID verification use
 the existing React Hook Form validation hooks and services.
+
+## Phase 2.4.5 React Admin dependency retirement
+
+Client PR #89 removed the remaining active imports, theme overrides, and
+dependencies. Retired source remains available as commented TypeScript under
+`archive/legacy-react-admin`. At client commit `7ffa1f7`, the installed package
+tree contains neither React Admin nor Material React Table.
+
+## Phase 2.4.6 Public API and dependency boundaries
+
+The audit used client commit `7ffa1f7`. The application entry point is
+`ResourceDataTable`. Feature modules own column definitions, queries, forms,
+permission checks, and mutations. Table and card presentations consume the
+same controller. MUI owns the renderer and its theme slots.
+
+Core builds table options and manages features, registries, commands, and events
+without importing React, MUI, Refine, or application features. The React layer
+owns TanStack React binding and runtime hooks. The MUI renderer has no Refine
+imports. TranslationKey composes the Refine request and live adapters from its
+feature controller.
+
+The adapter boundary is one-way but still coupled to the MUI directory layout.
+Standard API and Refine import the shared server query and result contracts
+from `mui`, and the Refine live and Next URL adapters also import shared
+normalization or state helpers there. Those paths are used by active callers.
+The root barrel exposes all four layers, while feature, theme, and development
+code also use narrower entry points. Treat both forms as compatibility
+surfaces until their consumers are migrated.
+
+Preserve the current exports and utilities for this closeout. A future
+renderer-independent consumer would justify moving one shared contract at a
+time with compatibility re-exports. PR #31 is an architectural reference.
+Native Safari print preview, disposable hosted Sentinel acceptance, explicit
+production stream rollover, and multi-replica realtime remain outside the
+verified migration scope. Multi-replica realtime remains a gate before scaling.
