@@ -3,79 +3,11 @@ import {
   Fade,
   Link,
   styled,
-  Theme,
   Typography,
   useThemeProps,
 } from "@mui/material";
 import { FooterProps } from "@/interfaces/auth.interface";
-import { useTranslate } from "ra-core";
 import { useCallback } from "react";
-
-const Footer = (inProps: FooterProps) => {
-  const props = useThemeProps({ props: inProps, name: PREFIX });
-  const {
-    description,
-    termsOfService,
-    termsOfServiceUrl = "#",
-    privacyPolicy,
-    privacyPolicyUrl = "#",
-    ampersand,
-    copyright,
-    className,
-    sx,
-    ...rest
-  } = props;
-
-  const handleTerms = useCallback(() => {
-    // Navigate to terms of service page
-    window.location.href = termsOfServiceUrl;
-  }, [termsOfServiceUrl]);
-
-  const handlePrivacy = useCallback(() => {
-    // Navigate to privacy policy page
-    window.location.href = privacyPolicyUrl;
-  }, [privacyPolicyUrl]);
-
-  // const translate = useTranslate();
-  // return (
-  //   <Root className={className} sx={sx} {...rest}>
-  //     <Typography variant="body2" component="div">
-  //       {description || "By clicking continue, you agree to our"}
-  //       <Link component="button" type="button" onClick={handleTerms}>
-  //         {termsOfService || "Terms of Service"}
-  //       </Link>
-  //       {ampersand || "and"}
-  //       <Link component="button" type="button" onClick={handlePrivacy}>
-  //         {privacyPolicy || "Privacy Policy"}
-  //       </Link>
-  //     </Typography>
-  //     <Typography variant="body2" component="span">
-  //       {copyright || "Copyright © 2025 Razeth Inc. All rights reserved."}
-  //     </Typography>
-  //   </Root>
-  // );
-  return (
-    <Fade in={true} timeout={1000}>
-      <Root className={className} sx={sx} {...rest}>
-        <FooterContainer endStop={"."}>
-          <Typography variant="body2">
-            {description || "By clicking continue, you agree to our"}
-          </Typography>
-          <Link component="button" type="button" onClick={handleTerms}>
-            {termsOfService || "Terms of Service"}
-          </Link>
-          <Typography variant="body2">{ampersand || "and"}</Typography>
-          <Link component="button" type="button" onClick={handlePrivacy}>
-            {privacyPolicy || "Privacy Policy"}
-          </Link>
-        </FooterContainer>
-        <Typography variant="body2" component="div" sx={{ marginTop: 0.5 }}>
-          {copyright || "Copyright © 2025 Razeth Inc. All rights reserved."}
-        </Typography>
-      </Root>
-    </Fade>
-  );
-};
 
 const PREFIX = "RazethFooter";
 
@@ -90,7 +22,7 @@ const Root = styled(Box, {
   position: "relative",
   paddingLeft: theme.spacing(2), // Prevents text touching edge on small viewports
   paddingRight: theme.spacing(2), // Prevents text touching edge on small viewports
-  ["& .MuiTypography-root"]: {
+  "& .MuiTypography-root": {
     marginTop: theme.spacing(0.5),
     fontSize: "0.75rem",
     // lineHeight: 1.5, // Improves spacing when lines wrap
@@ -174,6 +106,54 @@ const FooterContainer = styled(Box, {
   },
 }));
 
+const Footer = (inProps: FooterProps) => {
+  const props = useThemeProps({ props: inProps, name: PREFIX });
+  const {
+    description,
+    termsOfService,
+    termsOfServiceUrl = "#",
+    privacyPolicy,
+    privacyPolicyUrl = "#",
+    ampersand,
+    copyright,
+    className,
+    sx,
+    ...rest
+  } = props;
+
+  const handleTerms = useCallback(() => {
+    // Navigate to terms of service page
+    window.location.href = termsOfServiceUrl;
+  }, [termsOfServiceUrl]);
+
+  const handlePrivacy = useCallback(() => {
+    // Navigate to privacy policy page
+    window.location.href = privacyPolicyUrl;
+  }, [privacyPolicyUrl]);
+
+  return (
+    <Fade in timeout={1000}>
+      <Root className={className} sx={sx} {...rest}>
+        <FooterContainer endStop={"."}>
+          <Typography variant="body2">
+            {description || "By clicking continue, you agree to our"}
+          </Typography>
+          <Link component="button" type="button" onClick={handleTerms}>
+            {termsOfService || "Terms of Service"}
+          </Link>
+          <Typography variant="body2">{ampersand || "and"}</Typography>
+          <Link component="button" type="button" onClick={handlePrivacy}>
+            {privacyPolicy || "Privacy Policy"}
+          </Link>
+        </FooterContainer>
+        <Typography variant="body2" component="div" sx={{ marginTop: 0.5 }}>
+          {copyright || "Copyright © 2025 Razeth Inc. All rights reserved."}
+        </Typography>
+      </Root>
+    </Fade>
+  );
+};
+
 export default Footer;
 
 // export const FooterStyles = (theme: Theme) => ({
@@ -182,7 +162,7 @@ export default Footer;
 //     textAlign: "center",
 //     color: theme.palette.text.secondary,
 //     fontSize: "0.75rem",
-//     ["& .MuiTypography-root"]: {
+//     "& .MuiTypography-root": {
 //       marginTop: theme.spacing(1),
 //       fontSize: "0.75rem",
 //     },

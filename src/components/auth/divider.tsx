@@ -7,7 +7,6 @@ import {
   Typography,
   useThemeProps,
 } from "@mui/material";
-import { useTranslate } from "ra-core";
 
 export const RazethDivider = (inProps: DividerProps) => {
   const props = useThemeProps({ props: inProps, name: PREFIX });

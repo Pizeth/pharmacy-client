@@ -1,13 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // types.ts
 import { ChangeEvent, ReactNode } from "react";
-import {
-  LinearProgressProps,
-  // PasswordInputProps,
-  Translate,
-  ValidationErrorMessage,
-} from "react-admin";
-import { PasswordInputProps } from "./input";
+import type { LinearProgressProps } from "@mui/material";
 
 // export const DEFAULT_DEBOUNCE = import.meta.env.VITE_DELAY_CALL || 2500; // Time in milliseconds
 export const DEFAULT_DEBOUNCE = Number(process.env.DELAY_CALL) || 2500; // Time in milliseconds
@@ -28,6 +22,11 @@ interface ImportMetaEnv {
 export interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+export type ValidationErrorMessage = string | {
+  message: string;
+  args?: object;
+};
 
 export type FieldError = {
   invalid: boolean;
@@ -50,32 +49,6 @@ interface MessageFuncParams {
   value: any;
   values: any;
 }
-
-export interface GetEndAdornmentParams {
-  props: IconTextInputProps;
-  classess: {
-    clearIcon: string;
-    visibleClearIcon: string;
-    clearButton: string;
-    selectAdornment: string;
-    inputAdornedEnd: string;
-  };
-  endAdornment?: React.ReactNode;
-  translate: typeof Translate;
-  handleClickClearButton: (e: React.MouseEvent<HTMLButtonElement>) => void;
-  handleMouseDownClearButton: (e: React.MouseEvent<HTMLButtonElement>) => void;
-}
-
-export type UseFieldOptions = {
-  // resource?: string;
-  source?: string;
-  message?: string;
-  debounce?: number;
-  translate?: typeof Translate;
-  // timeOut?: MutableRefObject<NodeJS.Timeout | undefined>;
-  // abortController?: MutableRefObject<AbortController | null>;
-  options?: { endpoint?: string; successMessage?: string };
-};
 
 // New type that includes isRequired
 export type AsyncValidationErrorMessage = ValidationErrorMessage & {
@@ -104,21 +77,6 @@ export type PasswordFieldProps = {
 //   status: "success" | "error" | "pending";
 //   message?: string;
 // };
-export interface IconTextInputProps extends PasswordInputProps {
-  iconStart?: ReactNode;
-  iconEnd?: ReactNode;
-  isValidating?: boolean;
-  isSuccess?: boolean;
-  isFocused?: boolean;
-  isPassword?: boolean;
-  helper?: boolean;
-  isVisible?: boolean;
-  togglePassword?: (event: TogglePasswordEvent) => void;
-  toggleTouchStartPassword?: [];
-  toggleMouseDownPassword?: [];
-  strengthMeter?: boolean;
-  passwordValue?: string; // Props for RepasswordInput to receive the password field value
-}
 
 // export interface InputHelperTextProps {
 //   helperText?: React.ReactNode;

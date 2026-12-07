@@ -1,7 +1,6 @@
 import { Box, Link, styled, Typography, useThemeProps } from "@mui/material";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { AuthNavigationProps } from "@/interfaces/auth.interface";
-import { useTranslate } from "ra-core";
 import { Login } from "@mui/icons-material";
 
 const AuthNavigationLink = (inProps: AuthNavigationProps) => {
