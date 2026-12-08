@@ -469,3 +469,13 @@ Network log showed failed stream requests, followed by a fresh
 query followed the successful stream request. This verified automatic
 production reconnect and a follow-up table request. No translation records
 were edited during the browser check.
+
+### December 8 production five-minute stream rollover
+
+The owner's Chrome DevTools capture of signed-in production Translations used
+Keep log and No throttling. With the Network list filtered to
+`/api/v1/live/translations`, the first HTTP 200 request lasted five minutes
+as displayed by DevTools. The browser opened a replacement request that also
+returned HTTP 200 and lasted 2.8 minutes. This verifies one five-minute rollover
+on the current production deployment. The filtered trace excludes the table
+query, so query timing for this rollover was not independently verified.
