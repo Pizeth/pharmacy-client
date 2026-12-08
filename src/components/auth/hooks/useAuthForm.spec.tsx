@@ -60,6 +60,34 @@ it("refreshes a stale CAPTCHA instead of submitting it", () => {
   }
 });
 
+it("keeps a newer attempt locked when an earlier settlement fires again", () => {
+  const { result } = renderHook(() => useAuthForm("signin", "/forgot-password"));
+  const values = result.current.form.getValues();
+  act(() => {
+    result.current.setCaptchaToken("first-token");
+    result.current.onSubmit(values);
+    mockLogin.mock.calls[0][1].onSettled();
+    result.current.setCaptchaToken("second-token");
+    result.current.onSubmit(values);
+    mockLogin.mock.calls[0][1].onSettled();
+  });
+  expect(result.current.isCaptchaSubmitting()).toBe(true);
+  expect(result.current.captchaAttempt).toBe(1);
+});
+
+it("releases the CAPTCHA reservation if mutation invocation throws", () => {
+  const failure = new Error("Mutation unavailable");
+  mockLogin.mockImplementationOnce(() => { throw failure; });
+  const { result } = renderHook(() => useAuthForm("signin", "/forgot-password"));
+  act(() => {
+    result.current.setCaptchaToken("first-token");
+    result.current.onSubmit(result.current.form.getValues());
+  });
+  expect(result.current.isCaptchaSubmitting()).toBe(false);
+  expect(result.current.captchaAttempt).toBe(1);
+  expect(mockFailure).toHaveBeenCalledTimes(1);
+});
+
 it("preserves email activation and mutation failure feedback", () => {
   const {result} = renderHook(() => useAuthForm("signin","/forgot-password"));
   act(() => result.current.setCaptchaToken("test-token"));

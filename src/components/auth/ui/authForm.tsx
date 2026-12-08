@@ -19,8 +19,8 @@ const AuthForm = (inProps: AuthFormProps) => {
   // Consume legacy public options without leaking them onto the form element.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { mode = "signin", redirectTo: _redirectTo, className, sx, forgotPassword = "Forgot your password?", forgotPasswordUrl = "/forgot-password", termsUrl: _termsUrl = "/terms", privacyUrl: _privacyUrl = "/privacy", children, ...rest } = props;
-  const { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire } = useAuthForm(mode, forgotPasswordUrl);
-  const challenge = <Turnstile key={mode} resetVersion={captchaAttempt} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setCaptchaToken} onExpire={handleCaptchaExpire} onError={handleCaptchaExpire} />;
+  const { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting } = useAuthForm(mode, forgotPasswordUrl);
+  const challenge = <Turnstile key={mode} resetVersion={captchaAttempt} isSubmitting={isCaptchaSubmitting} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setCaptchaToken} onExpire={handleCaptchaExpire} onError={handleCaptchaExpire} />;
   return (<FormProvider {...form}>
     <Root key={mode} onSubmit={handleSubmit(onSubmit)} className={className} sx={sx} {...rest}>
       <CardContent>
@@ -40,6 +40,11 @@ const AuthForm = (inProps: AuthFormProps) => {
             </Link>
           </AuthForm.footer>)}
           {challenge}
+          {form.formState.errors.root?.message ? (
+            <Typography role="alert" color="error" variant="body2">
+              {form.formState.errors.root.message}
+            </Typography>
+          ) : null}
           <ValidatedButton loading={isSubmitting} authType={isLogin ? "signin" : "signup"} disabled={!isReady} />
         </AuthForm.content>)}
       </CardContent>

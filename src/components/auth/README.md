@@ -15,3 +15,9 @@ The Next.js `/login` route renders `Auth` through Refine's `AuthPage`.
 
 Keep application theme files. Moving historical components is not permission to remove theme registrations.
 Preserve auth-provider contracts, redirect validation, One Tap guards, CAPTCHA and async registration validation when changing presentation.
+
+## Human verification
+
+The auth form owns the available CAPTCHA token and reserves it for one
+authentication mutation at a time. See the [Turnstile lifecycle](../securities/turnstile/README.md)
+for the widget refresh, theme, and recovery behavior.
