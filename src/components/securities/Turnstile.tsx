@@ -1,43 +1,35 @@
-// src/components/turnstile/Turnstile.tsx
 "use client";
 
-import { TurnstileProps } from "@/interfaces/cloudflare.interface";
-import { Status } from "@/types/auth";
+import type { TurnstileProps } from "@/interfaces/cloudflare.interface";
 import Box from "@mui/material/Box";
 import { styled, useColorScheme } from "@mui/material/styles";
-import Typography from "@mui/material/Typography";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 declare global {
   interface Window {
     turnstile?: {
-      render: (container: string | HTMLElement, options: object) => string;
+      render: (container: HTMLElement, options: object) => string;
       reset: (widgetId: string) => void;
       remove: (widgetId: string) => void;
     };
-    onTurnstileLoad?: () => void;
   }
 }
 
 const PREFIX = "RazethTurnstile";
+const API_READY_CHECK_MS = 50;
+const API_READY_TIMEOUT_MS = 5000;
+type WidgetTheme = "dark" | "light" | "auto";
+type WidgetStatus = "loading" | "idle" | "interactive" | "success" | "error";
 
-const TurnstileWrapper = styled(Box, {
+const Root = styled(Box, {
   name: PREFIX,
   slot: "Root",
   shouldForwardProp: (prop) => prop !== "status",
   overridesResolver: (_props, styles) => styles.root,
-})<{ status: Status }>(({ theme, status }) => ({
-  display: "flex",
-  margin: theme.spacing(1, 0),
-  // padding: theme.spacing(1, 0),
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
+})<{ status: WidgetStatus }>(({ theme, status }) => ({
   width: "100%",
-  height: "auto",
-  // FIX: Force line-height to 0 so the container strictly collapses to the iframe
-  lineHeight: 0,
-  fontSize: 0,
+  margin: theme.spacing(1, 0),
   borderRadius: "15px",
   border: `0.5px solid ${theme.vars.palette.divider}`,
   borderColor:
@@ -48,223 +40,193 @@ const TurnstileWrapper = styled(Box, {
         : theme.vars.palette.divider,
   background: theme.vars.palette.background.paper,
   overflow: "hidden",
-  position: "relative",
-  // Match the neumorphic shadow your other inputs use
   boxShadow: theme.vars.palette.customShadows?.neumorphic,
   transition: theme.transitions.create(["border-color", "box-shadow"], {
     duration: theme.transitions.duration.short,
   }),
+}));
 
-  // 1️⃣ Target the container div containing the iframe to match the sizing scale
-  "& > div": {
-    width: "100%",
-    borderRadius: "15px",
-    // padding: theme.spacing(1),
-    clipPath: `inset(1.5px round 15px)`,
-    overflow: "hidden",
-    // transform: "scale(1.01)", // Scale up slightly to force clipped edges into layout bounds
-  },
+const Viewport = styled("div", {
+  name: PREFIX,
+  slot: "Viewport",
+  shouldForwardProp: (prop) => prop !== "widgetTheme",
+})<{ widgetTheme: WidgetTheme }>(({ widgetTheme }) => ({
+  width: "100%",
+  clipPath: widgetTheme === "dark" ? "inset(1px round 2px)" : undefined,
+}));
 
-  // 2️⃣ Apply the clip-path directly onto the injected iframe
+const Mount = styled("div", { name: PREFIX, slot: "Mount" })({
+  width: "100%",
+  lineHeight: 0,
   "& iframe": {
     display: "block",
     margin: "0 auto",
-    padding: 0,
-    borderRadius: "15px",
     border: 0,
-    verticalAlign: "bottom",
-    transform: "translateY(-1px)",
-
-    // 👇 The Fix: Trim Cloudflare's default 1px border.
-    // Uses the component's theme border radius to align edges cleanly.
-    // clipPath: `inset(5px round ${theme.shape.borderRadius}px)`,
   },
-
-  // // Iframe injected by Turnstile
-  // "& iframe": {
-  //   display: "block",
-  //   margin: "0 auto",
-  //   borderRadius: theme.shape.borderRadius,
-  //   border: "none",
-  //   verticalAlign: "bottom", // FIX: Removes default inline baseline spacing
-  // },
-}));
-
-const StatusText = styled(Typography)(({ theme }) => ({
-  fontSize: "0.75rem",
-  color: theme.vars.palette.text.secondary,
-  letterSpacing: "0.05em",
-  textTransform: "uppercase",
-}));
+});
 
 export const Turnstile = ({
   siteKey,
+  resetVersion = 0,
   onSuccess,
   onExpire,
   onError,
 }: TurnstileProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const widgetIdRef = useRef<string | null>(null);
-  const [status, setStatus] = useState<Status>("loading");
+  const refreshRef = useRef<(() => void) | null>(null);
+  const resetVersionRef = useRef(resetVersion);
+  const [ready, setReady] = useState(false);
+  const [waitingForApi, setWaitingForApi] = useState(false);
+  const [status, setStatus] = useState<WidgetStatus>("loading");
+  const [generation, setGeneration] = useState(0);
+  const { mode, systemMode } = useColorScheme();
+  const preferred = mode === "system" ? systemMode : mode;
+  const desiredTheme = preferred === "dark" || preferred === "light" ? preferred : "auto";
+  const [widgetTheme, setWidgetTheme] = useState<WidgetTheme | null>(null);
 
-  // 👇 Read MUI color scheme — works with both light and dark
-  const { mode } = useColorScheme();
-  // Map Material-UI mode values to Cloudflare theme specs ("light", "dark", or "auto")
-  const resolvedTheme = mode === "dark" || mode === "light" ? mode : "auto";
-
-  const renderWidget = useCallback(() => {
-    if (!window.turnstile || !containerRef.current) return;
-
-    // Remove existing widget before re-rendering
-    if (widgetIdRef.current) {
-      try {
-        window.turnstile.remove(widgetIdRef.current);
-      } catch (e) {
-        console.error("Failed to remove old Turnstile widget", e);
-      }
-      widgetIdRef.current = null;
-    }
-
-    widgetIdRef.current = window.turnstile.render(containerRef.current, {
-      sitekey: siteKey,
-      action: "auth_form",
-      "refresh-expired": "auto",
-      "refresh-timeout": "auto",
-      retry: "auto",
-      theme: resolvedTheme, // 👈 Dynamically forces dark styling to remove bright borders
-      size: "flexible",
-      callback: (token: string) => {
-        setStatus("success");
-        onSuccess?.(token);
-      },
-      "expired-callback": () => {
-        setStatus("idle");
-        onExpire?.();
-      },
-      "error-callback": () => {
-        setStatus("error");
-        onError?.();
-      },
-      "before-interactive-callback": () => setStatus("idle"),
-      "after-interactive-callback": () => setStatus("success"),
-    });
-
-    setStatus("idle");
-  }, [siteKey, resolvedTheme, onSuccess, onExpire, onError]);
+  const invalidate = useEffectEvent(() => onExpire?.());
+  const fail = useEffectEvent(() => onError?.());
+  const accept = useEffectEvent((token: string) => onSuccess(token));
+  const readTheme = useEffectEvent(() => desiredTheme);
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const hasSiteKey = siteKey.trim().length > 0;
+    if (!waitingForApi) return undefined;
+    const deadline = performance.now() + API_READY_TIMEOUT_MS;
+    const timer = window.setInterval(() => {
+      if (typeof window.turnstile?.render === "function") {
+        window.clearInterval(timer);
+        setWidgetTheme(readTheme());
+        setReady(true);
+        setWaitingForApi(false);
+      } else if (performance.now() >= deadline) {
+        window.clearInterval(timer);
+        setWaitingForApi(false);
+        setStatus("error");
+        fail();
+      }
+    }, API_READY_CHECK_MS);
+    return () => { window.clearInterval(timer); };
+  }, [waitingForApi]);
 
-    if (hasSiteKey && window.turnstile) {
-      // Script already loaded — render immediately
-      renderWidget();
-    } else if (hasSiteKey) {
-      // 👇 Poll until turnstile is available (handles lazyOnload timing)
-      interval = setInterval(() => {
-        if (window.turnstile) {
-          clearInterval(interval);
-          renderWidget();
-        }
-      }, 100);
+  useEffect(() => {
+    const api = window.turnstile;
+    const container = containerRef.current;
+    if (!ready || !api || !container || !siteKey.trim()) return undefined;
 
+    let active = true;
+    let widgetId: string | undefined;
+    let lastToken: string | undefined;
+    const theme = widgetTheme ?? readTheme();
+    const refresh = () => {
+      if (!active || widgetId === undefined) return;
+      setStatus("idle");
+      const nextTheme = readTheme();
+      if (nextTheme !== theme) {
+        active = false;
+        setWidgetTheme(nextTheme);
+        setGeneration((value) => value + 1);
+        return;
+      }
+      try {
+        lastToken = undefined;
+        api.reset(widgetId);
+      } catch {
+        active = false;
+        setGeneration((value) => value + 1);
+      }
+    };
+    refreshRef.current = refresh;
+    setStatus("idle");
+    try {
+      widgetId = api.render(container, {
+        sitekey: siteKey,
+        action: "auth_form",
+        "refresh-expired": "never",
+        "refresh-timeout": "auto",
+        retry: "auto",
+        theme,
+        size: "flexible",
+        "response-field": false,
+        callback: (token: string) => {
+          if (!active || !token || lastToken === token) return;
+          lastToken = token;
+          setStatus("success");
+          accept(token);
+        },
+        "expired-callback": () => {
+          if (!active) return;
+          invalidate();
+          refresh();
+        },
+        "error-callback": () => {
+          if (!active) return;
+          setStatus("error");
+          fail();
+        },
+        "before-interactive-callback": () => {
+          if (active) setStatus("interactive");
+        },
+        "after-interactive-callback": () => {
+          if (active) setStatus((current) => current === "interactive" ? "idle" : current);
+        },
+      });
+    } catch {
+      queueMicrotask(() => {
+        if (!active) return;
+        setStatus("error");
+        fail();
+      });
     }
 
     return () => {
-      clearInterval(interval);
-      onExpire?.();
-      if (widgetIdRef.current && window.turnstile) {
+      active = false;
+      refreshRef.current = null;
+      invalidate();
+      if (widgetId !== undefined) {
         try {
-          window.turnstile.remove(widgetIdRef.current);
-        } catch {}
-        widgetIdRef.current = null;
+          api.remove(widgetId);
+        } catch {
+          container.replaceChildren();
+        }
       }
     };
-  }, [renderWidget, onExpire, siteKey]);
+  }, [ready, siteKey, widgetTheme, generation]);
 
-  // useEffect(() => {
-  //   if (!containerRef.current) return;
+  useEffect(() => {
+    if (resetVersionRef.current === resetVersion) return;
+    resetVersionRef.current = resetVersion;
+    refreshRef.current?.();
+  }, [resetVersion]);
 
-  //   const renderWidget = () => {
-  //     if (!window.turnstile || !containerRef.current) return;
+  useEffect(() => {
+    if (status === "idle" && widgetTheme && widgetTheme !== desiredTheme) {
+      refreshRef.current?.();
+    }
+  }, [status, widgetTheme, desiredTheme]);
 
-  //     // Clean up existing widget if any
-  //     if (widgetIdRef.current) {
-  //       window.turnstile.remove(widgetIdRef.current);
-  //     }
-
-  //     widgetIdRef.current = window.turnstile.render(containerRef.current, {
-  //       sitekey: siteKey,
-  //       theme: "dark",
-  //       size: "flexible", // 👈 stretches to fill container width
-  //       callback: (token: string) => {
-  //         setStatus("success");
-  //         onSuccess?.(token);
-  //       },
-  //       "expired-callback": () => {
-  //         setStatus("idle");
-  //         onExpire?.();
-  //       },
-  //       "error-callback": () => {
-  //         setStatus("error");
-  //         onError?.();
-  //       },
-  //       "before-interactive-callback": () => setStatus("idle"),
-  //       "after-interactive-callback": () => setStatus("success"),
-  //       // "expired-callback": onExpire,
-  //       // "error-callback": onError,
-  //     });
-  //     setStatus("idle");
-  //   };
-
-  //   // If turnstile already loaded
-  //   if (window.turnstile) {
-  //     renderWidget();
-  //   } else {
-  //     // Wait for script to load
-  //     const script = document.querySelector(
-  //       'script[src*="turnstile"]',
-  //     ) as HTMLScriptElement;
-  //     if (script) {
-  //       script.addEventListener("load", renderWidget);
-  //       return () => script.removeEventListener("load", renderWidget);
-  //     }
-  //   }
-
-  //   return () => {
-  //     if (widgetIdRef.current && window.turnstile) {
-  //       window.turnstile.remove(widgetIdRef.current);
-  //     }
-  //   };
-  // }, [siteKey, onSuccess, onExpire, onError]);
-
-  // return <div ref={containerRef} />;
   return (
-    <TurnstileWrapper
-      // sx={{
-      //   borderColor:
-      //     status === "error"
-      //       ? "error.main"
-      //       : status === "success"
-      //         ? "success.main"
-      //         : "divider",
-      // }}
-      status={status}
-    >
-      {/* Actual Turnstile iframe mounts here */}
-      <Box ref={containerRef} width="100%" />
-
-      {/* Subtle status label under the widget */}
-      {/* {status === "error" && (
-        <StatusText color="error.main" pb={0.5}>
-          Verification failed — please retry
-        </StatusText>
+    <Root status={status} data-status={status}>
+      {siteKey.trim() && (
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          strategy="afterInteractive"
+          onReady={() => {
+            if (typeof window.turnstile?.render !== "function") {
+              setWaitingForApi(true);
+              return;
+            }
+            setWidgetTheme(desiredTheme);
+            setReady(true);
+          }}
+          onError={() => {
+            setStatus("error");
+            onError?.();
+          }}
+        />
       )}
-      {status === "success" && (
-        <StatusText color="success.main" pb={0.5}>
-          ✓ Verified
-        </StatusText>
-      )} */}
-    </TurnstileWrapper>
+      <Viewport widgetTheme={widgetTheme ?? desiredTheme}>
+        <Mount ref={containerRef} />
+      </Viewport>
+    </Root>
   );
 };

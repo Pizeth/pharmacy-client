@@ -398,9 +398,11 @@ surfaces until their consumers are migrated.
 Preserve the current exports and utilities for this closeout. A future
 renderer-independent consumer would justify moving one shared contract at a
 time with compatibility re-exports. PR #31 is an architectural reference.
-Native Safari print preview, disposable hosted Sentinel acceptance, explicit
-production stream rollover, and multi-replica realtime remain outside the
-verified migration scope. Multi-replica realtime remains a gate before scaling.
+Native Safari print preview, disposable hosted Sentinel acceptance, and
+multi-replica realtime remain outside the verified migration scope.
+Multi-replica realtime remains a gate before scaling. The
+[December 8 production trace](datatable-production-realtime-2-0-6.md#december-8-production-five-minute-stream-rollover)
+verified a five-minute stream rollover.
 
 ## Phase 2.4.7 Migration certification
 

@@ -11,8 +11,9 @@ for verification and deferred checks.
 **2.0.6 is accepted for the current single-instance TranslationKey deployment.**
 Production browser reconnect resumed the SSE stream and refetched the table
 without a reload. Permission-only revocation closed an active stream and denied
-a new request. Multi-replica delivery is a gate before scaling. Five-minute
-production stream rollover has yet to be observed explicitly.
+a new request. Multi-replica delivery is a gate before scaling.
+The [December 8 trace](datatable-production-realtime-2-0-6.md#december-8-production-five-minute-stream-rollover)
+verified a five-minute production stream rollover.
 See [production realtime evidence](datatable-production-realtime-2-0-6.md#december-6-production-permission-only-revocation).
 
 **2.4.3 through 2.4.5 are complete.** The Admin Users closeout, legacy Admin
