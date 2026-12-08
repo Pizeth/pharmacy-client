@@ -175,6 +175,12 @@ export const Turnstile = ({
     refreshRef.current?.();
   }, [resetVersion]);
 
+  useEffect(() => {
+    if (status === "idle" && widgetTheme && widgetTheme !== desiredTheme) {
+      refreshRef.current?.();
+    }
+  }, [status, widgetTheme, desiredTheme]);
+
   return (
     <Root status={status} data-status={status}>
       {siteKey.trim() && (

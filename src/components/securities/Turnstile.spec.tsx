@@ -39,33 +39,43 @@ it("verifies only on a token, preserves the widget on theme change, and ignores 
     </ThemeProvider>
   );
   const { rerender, container } = render(widget(0));
-  const options = api.render.mock.calls[0][1] as {
+  mockMode = "dark";
+  rerender(widget(0));
+  expect(api.render).toHaveBeenCalledTimes(2);
+  expect(api.render.mock.calls[1][1]).toMatchObject({ theme: "dark" });
+  expect(api.reset).not.toHaveBeenCalled();
+  expire.mockClear();
+
+  const options = api.render.mock.calls[1][1] as {
     callback: (token: string) => void;
     "before-interactive-callback": () => void;
     "after-interactive-callback": () => void;
   };
 
-  act(() => {
-    options["before-interactive-callback"]();
-    options["after-interactive-callback"]();
-  });
+  act(() => options["before-interactive-callback"]());
+  mockMode = "light";
+  rerender(widget(0));
+  expect(api.render).toHaveBeenCalledTimes(2);
+  mockMode = "dark";
+  rerender(widget(0));
+  act(() => options["after-interactive-callback"]());
   expect(container.firstElementChild).toHaveAttribute("data-status", "idle");
   expect(accept).not.toHaveBeenCalled();
   act(() => options.callback("first-token"));
   expect(container.firstElementChild).toHaveAttribute("data-status", "success");
 
-  mockMode = "dark";
+  mockMode = "light";
   rerender(widget(0));
-  expect(api.render).toHaveBeenCalledTimes(1);
+  expect(api.render).toHaveBeenCalledTimes(2);
   expect(expire).not.toHaveBeenCalled();
 
   rerender(widget(1));
   expect(api.remove).toHaveBeenCalledWith("widget");
-  expect(api.render.mock.calls[1][1]).toMatchObject({ theme: "dark", action: "auth_form" });
+  expect(api.render.mock.calls[2][1]).toMatchObject({ theme: "light", action: "auth_form" });
   act(() => options.callback("stale-token"));
   expect(accept).toHaveBeenCalledTimes(1);
 
   rerender(widget(2));
   expect(api.reset).toHaveBeenCalledWith("widget");
-  expect(api.render).toHaveBeenCalledTimes(2);
+  expect(api.render).toHaveBeenCalledTimes(3);
 });
