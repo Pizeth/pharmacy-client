@@ -401,3 +401,20 @@ time with compatibility re-exports. PR #31 is an architectural reference.
 Native Safari print preview, disposable hosted Sentinel acceptance, explicit
 production stream rollover, and multi-replica realtime remain outside the
 verified migration scope. Multi-replica realtime remains a gate before scaling.
+
+## Phase 2.4.7 Migration certification
+
+December 8, 2026. The client migration is complete within the accepted scope.
+
+| Gate | Evidence |
+| --- | --- |
+| TranslationKey and Users | The signed-in, authorization, and CRUD evidence above covers both resources. The repository suite passed all 1,242 tests after React Admin removal. |
+| Standard API and Refine | TranslationKey uses Refine to execute the Standard API wire contract. The existing adapter proof exercises interchangeable loaders through the same renderer. |
+| Shared table and card behavior | The same controller owns filters, selection, and row identity across both presentations. The signed-in RTL run above verified selection continuity. |
+| Presentation ownership | The shared renderer uses MUI theme slots. Resource-specific configuration stays with its feature. |
+| Legacy retirement | FTS bookmarks redirect to the protected dashboard, supported Admin bookmarks redirect to Users, and MRT and React Admin are absent from the installed client dependency tree. |
+| Release verification | The audit PR passed GitHub CI and its Vercel preview build. The local Webpack production build completed TypeScript and generated all 41 static pages. The default local Windows Turbopack build reproduced a worker startup error. |
+
+The deferred acceptance checks above retain their scope. Wider windowing
+rollout and row-local subscriptions remain deferred. Document Tracking stays
+outside this migration pending confirmation of its registration workflow.

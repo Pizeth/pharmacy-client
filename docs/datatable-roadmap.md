@@ -1,5 +1,11 @@
 # TanStack v9 + MUI DataTable roadmap
 
+## December 8 migration closeout
+
+The DataTable migration is complete within the accepted scope. See the
+[2.4.7 certification](datatable-migration-closure-audit.md#phase-247-migration-certification)
+for verification and deferred checks.
+
 ## December 6 acceptance update
 
 **2.0.6 is accepted for the current single-instance TranslationKey deployment.**
