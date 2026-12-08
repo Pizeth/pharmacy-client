@@ -9,7 +9,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 declare global {
   interface Window {
     turnstile?: {
-      ready: (callback: () => void) => void;
       render: (container: HTMLElement, options: object) => string;
       reset: (widgetId: string) => void;
       remove: (widgetId: string) => void;
@@ -91,7 +90,7 @@ export const Turnstile = ({
   useEffect(() => {
     const api = window.turnstile;
     const container = containerRef.current;
-    if (!ready || !api || !container || !siteKey.trim()) return;
+    if (!ready || !api || !container || !siteKey.trim()) return undefined;
 
     let active = true;
     let widgetId: string | undefined;
@@ -182,10 +181,10 @@ export const Turnstile = ({
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
-          onReady={() => window.turnstile?.ready(() => {
+          onReady={() => {
             setWidgetTheme(desiredTheme);
             setReady(true);
-          })}
+          }}
           onError={() => {
             setStatus("error");
             onError?.();

@@ -11,7 +11,7 @@ jest.mock("@mui/material/styles", () => ({
 
 jest.mock("next/script", () => ({
   __esModule: true,
-  default: ({ onReady }: { onReady: () => void }) => {
+  default: function MockScript({ onReady }: { onReady: () => void }) {
     useEffect(onReady, []);
     return null;
   },
@@ -26,7 +26,6 @@ afterEach(() => {
 
 it("verifies only on a token, preserves the widget on theme change, and ignores removed callbacks", () => {
   const api = {
-    ready: (callback: () => void) => callback(),
     render: jest.fn((_element: HTMLElement, _options: object) => "widget"),
     reset: jest.fn(),
     remove: jest.fn(),
