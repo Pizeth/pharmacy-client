@@ -476,6 +476,11 @@ The owner's Chrome DevTools capture of signed-in production Translations used
 Keep log and No throttling. With the Network list filtered to
 `/api/v1/live/translations`, the first HTTP 200 request lasted five minutes
 as displayed by DevTools. The browser opened a replacement request that also
-returned HTTP 200 and lasted 2.8 minutes. This verifies one five-minute rollover
-on the current production deployment. The filtered trace excludes the table
-query, so query timing for this rollover was not independently verified.
+returned HTTP 200 and lasted 2.8 minutes.
+
+A follow-up capture filtered to both the stream and table query showed another
+five-minute HTTP 200 stream and an HTTP 200 replacement lasting 1.6 minutes.
+The waterfall places the `POST /api/v1/i18n/keys/query` alongside the opening
+of the replacement stream, after its request began. The query's preflight
+returned HTTP 204 and the actual request returned HTTP 200 in 1.21 seconds.
+This verifies a successful table refetch at rollover in production.
