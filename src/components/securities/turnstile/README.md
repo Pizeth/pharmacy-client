@@ -19,6 +19,8 @@ Each refresh creates a widget with fresh callbacks, because the documented
 Cloudflare reset API provides no challenge-cycle identifier. Removed callbacks
 cannot remove or repopulate a newer token. The viewport reserves the flexible
 widget's height and trims the border only for a widget rendered in dark mode.
+After a widget error, the retry button creates a fresh challenge and callbacks
+from the failed widget are ignored.
 
 The auth provider forwards `x-captcha-response` with action `auth_form`.
 The companion API source registers Sentinel before the Better Auth CAPTCHA

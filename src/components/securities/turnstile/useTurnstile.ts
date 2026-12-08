@@ -73,6 +73,7 @@ export const useTurnstile = ({
     const challenge = createChallenge();
     let widgetId: string | undefined;
     const theme = widgetTheme ?? readTheme();
+    const canReceiveCallbacks = () => challenge.active && challenge.phase !== "error";
     const updatePhase = (next: WidgetStatus) => {
       challenge.transition(next);
       setStatus(next);
@@ -95,34 +96,35 @@ export const useTurnstile = ({
         action: "auth_form",
         "refresh-expired": "never",
         "refresh-timeout": "auto",
-        retry: "auto",
+        retry: "never",
         theme,
         size: "flexible",
         "response-field": false,
         callback: (token: string) => {
-          if (!challenge.active || !token || challenge.phase === "success" || challenge.phase === "expired" || submissionActive()) return;
+          if (!canReceiveCallbacks() || !token || challenge.phase === "success" || challenge.phase === "expired" || submissionActive()) return;
           setError(null);
           updatePhase("success");
           accept(token);
         },
         "expired-callback": () => {
-          if (!challenge.active) return;
+          if (!canReceiveCallbacks()) return;
           updatePhase("expired");
           invalidate();
           refresh();
         },
         "error-callback": () => {
-          if (!challenge.active) return;
+          if (!canReceiveCallbacks()) return true;
           challenge.transition("error");
           fail("widget");
+          return true;
         },
         "unsupported-callback": () => {
-          if (!challenge.active) return;
+          if (!canReceiveCallbacks()) return;
           challenge.transition("error");
           fail("unsupported");
         },
         "before-interactive-callback": () => {
-          if (challenge.active && challenge.phase !== "success" && challenge.phase !== "expired" && !submissionActive()) updatePhase("interactive");
+          if (canReceiveCallbacks() && challenge.phase !== "success" && challenge.phase !== "expired" && !submissionActive()) updatePhase("interactive");
         },
         "after-interactive-callback": () => {
           if (challenge.active && challenge.phase === "interactive") updatePhase("idle");
@@ -157,7 +159,7 @@ export const useTurnstile = ({
 
   useEffect(() => {
     if (status !== "idle" || !widgetTheme || widgetTheme === desiredTheme) return undefined;
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = reducedMotion ? 0 : fadeDuration;
     const start = window.setTimeout(() => { setFading(duration > 0); }, 0);
     const finish = window.setTimeout(() => {

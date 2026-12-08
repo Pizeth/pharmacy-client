@@ -9,13 +9,15 @@ import { Feedback, Mount, Root, Viewport } from "./turnstile/styles";
 import { useTurnstile } from "./turnstile/useTurnstile";
 import type { TurnstileError } from "./turnstile/types";
 
-const errorMessage: Record<TurnstileError, string> = {
-  configuration: "Human verification is unavailable. Contact support.",
-  script: "Human verification could not load.",
-  initialization: "Human verification took too long to start.",
-  unsupported: "This browser does not support human verification.",
-  widget: "Human verification encountered an error.",
-};
+function errorMessage(error: TurnstileError): string {
+  switch (error) {
+    case "configuration": return "Human verification is unavailable. Contact support.";
+    case "script": return "Human verification could not load.";
+    case "initialization": return "Human verification took too long to start.";
+    case "unsupported": return "This browser does not support human verification.";
+    case "widget": return "Human verification encountered an error.";
+  }
+}
 
 /** Displays the Cloudflare widget. The caller owns the available submission token. */
 export const Turnstile = (inProps: TurnstileProps) => {
@@ -40,7 +42,7 @@ export const Turnstile = (inProps: TurnstileProps) => {
       </Viewport>
       {error ? (
         <Feedback role="status">
-          <span>{errorMessage[error]}</span>
+          <span>{errorMessage(error)}</span>
           {error !== "configuration" && error !== "unsupported" ? (
             <Button type="button" size="small" onClick={retry}>
               {error === "script" ? "Reload page" : "Retry verification"}

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { StrictMode, useEffect } from "react";
+import { StrictMode, useEffect, useEffectEvent } from "react";
 import { Turnstile } from "./Turnstile";
 import type { TurnstileRenderOptions } from "./turnstile/types";
 
@@ -13,12 +13,24 @@ jest.mock("@mui/material/styles", () => ({
 jest.mock("next/script", () => ({
   __esModule: true,
   default: function MockScript({ onReady }: { onReady: () => void }) {
-    useEffect(onReady, []);
+    const notifyReady = useEffectEvent(onReady);
+    useEffect(() => { notifyReady(); }, []);
     return null;
   },
 }));
 
 const theme = createTheme({ cssVariables: true });
+
+beforeAll(() => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (media: string) => ({ media, matches: false }),
+  });
+});
+
+afterAll(() => {
+  Reflect.deleteProperty(window, "matchMedia");
+});
 
 afterEach(() => {
   delete window.turnstile;
@@ -57,6 +69,33 @@ it("recovers from a script initialization timeout when the API is available on r
   fireEvent.click(screen.getByRole("button", { name: "Retry verification" }));
   expect(renderWidget).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("ignores callbacks from a failed widget and accepts verification after retry", () => {
+  const api = {
+    render: jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget"),
+    remove: jest.fn(),
+  };
+  window.turnstile = api;
+  const onSuccess = jest.fn();
+  render(<ThemeProvider theme={theme}><Turnstile siteKey="test-site-key" onSuccess={onSuccess} /></ThemeProvider>);
+
+  const failed = api.render.mock.calls[0][1];
+  act(() => {
+    failed["error-callback"]();
+    failed["before-interactive-callback"]();
+    failed.callback("stale-token");
+    failed["expired-callback"]();
+  });
+  expect(onSuccess).not.toHaveBeenCalled();
+  expect(api.render).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toHaveTextContent("encountered an error");
+
+  fireEvent.click(screen.getByRole("button", { name: "Retry verification" }));
+  expect(api.remove).toHaveBeenCalledTimes(1);
+  expect(api.render).toHaveBeenCalledTimes(2);
+  act(() => { api.render.mock.calls[1][1].callback("fresh-token"); });
+  expect(onSuccess).toHaveBeenCalledWith("fresh-token");
 });
 
 it("defers expiry during submission and refreshes with the latest theme on settlement", () => {

@@ -7,13 +7,13 @@ export interface TurnstileRenderOptions {
   action: "auth_form";
   "refresh-expired": "never";
   "refresh-timeout": "auto";
-  retry: "auto";
+  retry: "never";
   theme: WidgetTheme;
   size: "flexible";
   "response-field": false;
   callback: (token: string) => void;
   "expired-callback": () => void;
-  "error-callback": () => void;
+  "error-callback": () => boolean;
   "unsupported-callback": () => void;
   "before-interactive-callback": () => void;
   "after-interactive-callback": () => void;

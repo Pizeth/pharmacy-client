@@ -76,7 +76,7 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
       setCaptchaAttempt((attempt) => attempt + 1);
       return;
     }
-    const submission = Symbol();
+    const submission = Symbol("Turnstile submission");
     submissionRef.current = submission;
     setCaptchaSubmitting(true);
     setCaptchaToken(null);
@@ -98,7 +98,6 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
               if(error?.name === "EMAIL_NOT_VERIFIED") {
                 const identifier = (values as LoginValues).identifier;
                 router.replace(`/activate?email=${encodeURIComponent(identifier)}`);
-                return;
               }
             }
           },
