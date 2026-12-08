@@ -17,6 +17,8 @@ declare global {
 }
 
 const PREFIX = "RazethTurnstile";
+const API_READY_CHECK_MS = 50;
+const API_READY_TIMEOUT_MS = 5000;
 type WidgetTheme = "dark" | "light" | "auto";
 type WidgetStatus = "loading" | "idle" | "interactive" | "success" | "error";
 
@@ -75,6 +77,7 @@ export const Turnstile = ({
   const resetVersionRef = useRef(resetVersion);
   const lastTokenRef = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [waitingForApi, setWaitingForApi] = useState(false);
   const [status, setStatus] = useState<WidgetStatus>("loading");
   const [generation, setGeneration] = useState(0);
   const { mode, systemMode } = useColorScheme();
@@ -86,6 +89,25 @@ export const Turnstile = ({
   const fail = useEffectEvent(() => onError?.());
   const accept = useEffectEvent((token: string) => onSuccess(token));
   const readTheme = useEffectEvent(() => desiredTheme);
+
+  useEffect(() => {
+    if (!waitingForApi) return undefined;
+    const deadline = performance.now() + API_READY_TIMEOUT_MS;
+    const timer = window.setInterval(() => {
+      if (typeof window.turnstile?.render === "function") {
+        window.clearInterval(timer);
+        setWidgetTheme(readTheme());
+        setReady(true);
+        setWaitingForApi(false);
+      } else if (performance.now() >= deadline) {
+        window.clearInterval(timer);
+        setWaitingForApi(false);
+        setStatus("error");
+        fail();
+      }
+    }, API_READY_CHECK_MS);
+    return () => { window.clearInterval(timer); };
+  }, [waitingForApi]);
 
   useEffect(() => {
     const api = window.turnstile;
@@ -188,6 +210,10 @@ export const Turnstile = ({
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
           onReady={() => {
+            if (typeof window.turnstile?.render !== "function") {
+              setWaitingForApi(true);
+              return;
+            }
             setWidgetTheme(desiredTheme);
             setReady(true);
           }}

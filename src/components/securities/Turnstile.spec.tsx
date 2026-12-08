@@ -22,6 +22,20 @@ const theme = createTheme({ cssVariables: true });
 afterEach(() => {
   delete window.turnstile;
   mockMode = "light";
+  jest.useRealTimers();
+});
+
+it("renders when the widget API becomes available after the script load event", () => {
+  jest.useFakeTimers();
+  render(
+    <ThemeProvider theme={theme}>
+      <Turnstile siteKey="test-site-key" onSuccess={jest.fn()} />
+    </ThemeProvider>,
+  );
+  const renderWidget = jest.fn(() => "widget");
+  window.turnstile = { render: renderWidget, reset: jest.fn(), remove: jest.fn() };
+  act(() => { jest.advanceTimersByTime(50); });
+  expect(renderWidget).toHaveBeenCalledTimes(1);
 });
 
 it("verifies only on a token, preserves the widget on theme change, and ignores removed callbacks", () => {
