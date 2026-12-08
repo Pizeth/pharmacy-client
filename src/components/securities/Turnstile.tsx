@@ -75,7 +75,6 @@ export const Turnstile = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const refreshRef = useRef<(() => void) | null>(null);
   const resetVersionRef = useRef(resetVersion);
-  const lastTokenRef = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [waitingForApi, setWaitingForApi] = useState(false);
   const [status, setStatus] = useState<WidgetStatus>("loading");
@@ -116,6 +115,7 @@ export const Turnstile = ({
 
     let active = true;
     let widgetId: string | undefined;
+    let lastToken: string | undefined;
     const theme = widgetTheme ?? readTheme();
     const refresh = () => {
       if (!active || widgetId === undefined) return;
@@ -128,6 +128,7 @@ export const Turnstile = ({
         return;
       }
       try {
+        lastToken = undefined;
         api.reset(widgetId);
       } catch {
         active = false;
@@ -147,8 +148,8 @@ export const Turnstile = ({
         size: "flexible",
         "response-field": false,
         callback: (token: string) => {
-          if (!active || !token || lastTokenRef.current === token) return;
-          lastTokenRef.current = token;
+          if (!active || !token || lastToken === token) return;
+          lastToken = token;
           setStatus("success");
           accept(token);
         },

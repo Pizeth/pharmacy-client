@@ -89,7 +89,19 @@ it("verifies only on a token, preserves the widget on theme change, and ignores 
   act(() => { options.callback("stale-token"); });
   expect(accept).toHaveBeenCalledTimes(1);
 
+  const replacement = api.render.mock.calls[2][1] as Pick<typeof options, "callback">;
+  act(() => {
+    replacement.callback("first-token");
+    replacement.callback("first-token");
+  });
+  expect(accept).toHaveBeenCalledTimes(2);
+
   rerender(widget(2));
   expect(api.reset).toHaveBeenCalledWith("widget");
   expect(api.render).toHaveBeenCalledTimes(3);
+  act(() => {
+    replacement.callback("first-token");
+    replacement.callback("first-token");
+  });
+  expect(accept).toHaveBeenCalledTimes(3);
 });
