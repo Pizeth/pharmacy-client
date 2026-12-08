@@ -21,17 +21,22 @@ const getDefaults = (mode: "signin" | "signup"): LoginValues | RegisterValues =>
     password: "",
     confirmPassword: "",
   };
+
+const CAPTCHA_TTL_MS = 5 * 60 * 1000;
+
 export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   const isLogin = mode === "signin";
   const resetAllValidations = useSetAtom(resetAllValidationsAtom);
   const router = useRouter();
-  const captchaTokenRef = useRef<string | null>(null);
+  const captchaTokenRef = useRef<{ token: string; receivedAt: number; mode: AuthAction } | null>(null);
+  const submittingCaptchaRef = useRef(false);
   const [hasCaptchaToken, setHasCaptchaToken] = useState(false);
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const setCaptchaToken = useCallback((token: string | null) => {
-    captchaTokenRef.current = token;
+    if (token && submittingCaptchaRef.current) return;
+    captchaTokenRef.current = token ? { token, receivedAt: Date.now(), mode } : null;
     setHasCaptchaToken(Boolean(token));
-  }, []);
+  }, [mode]);
   const handleCaptchaExpire = useCallback(() => {
     setCaptchaToken(null);
   }, [setCaptchaToken]);
@@ -62,10 +67,18 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   }>();
   const { handleSubmit } = form;
   const onSubmit = (values: LoginValues | RegisterValues) => {
-    const captchaToken = captchaTokenRef.current;
-    if (!captchaToken || isPending || isRegisterPending) return;
+    const captcha = captchaTokenRef.current;
+    if (!captcha || captcha.mode !== mode || submittingCaptchaRef.current || isPending || isRegisterPending) return;
+    if (Date.now() - captcha.receivedAt >= CAPTCHA_TTL_MS) {
+      setCaptchaToken(null);
+      setCaptchaAttempt((attempt) => attempt + 1);
+      return;
+    }
+    submittingCaptchaRef.current = true;
     setCaptchaToken(null);
+    const captchaToken = captcha.token;
     const onSettled = () => {
+      submittingCaptchaRef.current = false;
       setCaptchaAttempt((attempt) => attempt + 1);
     };
     if(isLogin) {

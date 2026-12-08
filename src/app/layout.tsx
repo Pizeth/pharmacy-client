@@ -7,7 +7,6 @@ import { darkTheme } from "@/theme/razeth";
 import ThemeProviderWrapper from "@/components/effect/themes/theme-wrapper";
 import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import RefineContext from "./refineContext";
-import Script from "next/script";
 import { Suspense } from "react";
 import { RouteContentLoading } from "@/components/layouts/RouteContentLoading";
 import { LoginFeedback } from "@/components/auth/LoginFeedback";
@@ -157,10 +156,6 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} ${mef1.variable} ${mef2.variable} ${interKhmerLooped.variable} ${interKhmerLoopless.variable} ${googleSans.variable}  ${siemreap.variable} ${moul.variable} ${kantumruy.variable} ${montserrat.variable} ${tactieng.variable} antialiased`}
       >
-        <Script
-          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-          strategy="afterInteractive" // 👈 loads right after hydration, not lazily
-        />
         {/* <AppRouterCacheProvider>{children}+ </AppRouterCacheProvider> */}
         {/* <InitColorSchemeScript attribute="class" /> ← before everything */}
         <ThemeProviderWrapper theme={darkTheme}>
