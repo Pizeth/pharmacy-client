@@ -15,7 +15,7 @@ function errorMessage(error: TurnstileError): string {
     case "script": return "Human verification could not load.";
     case "initialization": return "Human verification took too long to start.";
     case "unsupported": return "This browser does not support human verification.";
-    case "widget": return "Human verification encountered an error.";
+    default: return "Human verification encountered an error.";
   }
 }
 
