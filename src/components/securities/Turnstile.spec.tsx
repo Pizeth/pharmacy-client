@@ -52,16 +52,16 @@ it("verifies only on a token, preserves the widget on theme change, and ignores 
     "after-interactive-callback": () => void;
   };
 
-  act(() => options["before-interactive-callback"]());
+  act(() => { options["before-interactive-callback"](); });
   mockMode = "light";
   rerender(widget(0));
   expect(api.render).toHaveBeenCalledTimes(2);
   mockMode = "dark";
   rerender(widget(0));
-  act(() => options["after-interactive-callback"]());
+  act(() => { options["after-interactive-callback"](); });
   expect(container.firstElementChild).toHaveAttribute("data-status", "idle");
   expect(accept).not.toHaveBeenCalled();
-  act(() => options.callback("first-token"));
+  act(() => { options.callback("first-token"); });
   expect(container.firstElementChild).toHaveAttribute("data-status", "success");
 
   mockMode = "light";
@@ -72,7 +72,7 @@ it("verifies only on a token, preserves the widget on theme change, and ignores 
   rerender(widget(1));
   expect(api.remove).toHaveBeenCalledWith("widget");
   expect(api.render.mock.calls[2][1]).toMatchObject({ theme: "light", action: "auth_form" });
-  act(() => options.callback("stale-token"));
+  act(() => { options.callback("stale-token"); });
   expect(accept).toHaveBeenCalledTimes(1);
 
   rerender(widget(2));

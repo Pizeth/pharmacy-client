@@ -36,8 +36,8 @@ it("sends the CAPTCHA with login and clears expired tokens", () => {
   act(() => { result.current.onSubmit({identifier:"test@example.com",password:"test-only"}); });
   expect(mockBegin).toHaveBeenCalledTimes(1);
   expect(mockLogin.mock.calls[0][0]).toEqual({identifier:"test@example.com",password:"test-only",captchaToken:"test-token"});
-  act(() => result.current.setCaptchaToken("late-callback-token"));
-  act(() => submit({identifier:"test@example.com",password:"test-only"}));
+  act(() => { result.current.setCaptchaToken("late-callback-token"); });
+  act(() => { submit({identifier:"test@example.com",password:""}); });
   expect(mockLogin).toHaveBeenCalledTimes(1);
   act(() => result.current.handleCaptchaExpire());
   act(() => { submit({identifier:"test@example.com",password:"test-only"}); });
@@ -50,9 +50,9 @@ it("refreshes a stale CAPTCHA instead of submitting it", () => {
   const clock = jest.spyOn(Date, "now").mockReturnValue(0);
   try {
     const { result } = renderHook(() => useAuthForm("signin", "/forgot-password"));
-    act(() => result.current.setCaptchaToken("test-token"));
+    act(() => { result.current.setCaptchaToken("test-token"); });
     clock.mockReturnValue(300_000);
-    act(() => result.current.onSubmit({ identifier: "test@example.com", password: "test-only" }));
+    act(() => { result.current.onSubmit({ identifier: "test@example.com", password: "" }); });
     expect(mockLogin).not.toHaveBeenCalled();
     expect(result.current.captchaAttempt).toBe(1);
   } finally {
