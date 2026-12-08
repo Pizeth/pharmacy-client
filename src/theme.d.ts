@@ -111,6 +111,7 @@ declare module "@mui/material/styles" {
     RazethDataTable: DataTableSlotKey;
     RazethSiteBreadcrumbs: import("@/components/layouts/SiteBreadcrumbs").SiteBreadcrumbSlot;
     RazethTableCreateButton: "root";
+    RazethTurnstile: "root" | "viewport" | "mount" | "feedback";
     RazethFormActions: "root";
     RazethResourceBadge: "root";
     RazethResourceRecord: import("@/components/Tables/resourceRecordStyles").ResourceRecordSlot;

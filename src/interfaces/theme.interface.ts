@@ -27,6 +27,7 @@ import type { DataTableComponentsPropsList } from "@/components/DataTable/mui/th
 import type { FormDialogProps } from "@/components/forms/FormDialog";
 import type { ResourcePageProps } from "@/components/layouts/ResourcePage";
 import type { ResourceActionButtonProps } from "@/components/buttons/ResourceActionButton";
+import type { TurnstileProps } from "./cloudflare.interface";
 
 // This interface maps each component's name to its specific props interface.
 // To add a new component, you only need to add a new line here.
@@ -53,6 +54,7 @@ import type { ResourceActionButtonProps } from "@/components/buttons/ResourceAct
  */
 export interface RazethComponentsPropsList extends DataTableComponentsPropsList {
   RazethAuthForm: Partial<AuthFormProps>;
+  RazethTurnstile: Partial<TurnstileProps>;
   RazethLogin: Partial<LoginProps>;
   RazethSideImage: Partial<SideImageProps>;
   RazethAvatar: Partial<AvatarProps>;
