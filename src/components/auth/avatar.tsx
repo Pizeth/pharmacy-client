@@ -7,6 +7,8 @@ import { buildResponsiveShadow } from "@/utils/themeUtils";
 import AvatarContainer from "@/components/Avatar/AvatarContainer";
 import MCS from "../icons/socials/mcs";
 
+const AvatarHeading = styled(Typography, { name: "AvatarHeading", slot: "Root" })({ fontWeight: "bold" });
+
 const AvatarHeader = (inProps: AvatarProps) => {
   const props = useThemeProps({
     props: inProps,
@@ -45,16 +47,15 @@ const AvatarHeader = (inProps: AvatarProps) => {
       >
         Login to your MCS account
       </Typography> */}
-      <Typography
+      <AvatarHeading
         align="center"
         variant="h6"
-        fontWeight="bold"
         gutterBottom
         color="textPrimary"
       >
         {/* {translate("razeth.title.welcome") || title} */}
         {title || "Welcome"}
-      </Typography>
+      </AvatarHeading>
     </Root>
   );
 };

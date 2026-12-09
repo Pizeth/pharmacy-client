@@ -9,18 +9,21 @@ function Fixture() {
 }
 it("renders day-month-year and retains an accessible calendar picker", () => {
   render(<Fixture />);
-  expect(screen.getByLabelText("Received at")).toHaveValue("27-10-2026 14:35");
+  const field = screen.getByRole("group", { name: "Received at" });
+  expect(field).toHaveTextContent(/27-10-2026\s+14:35/);
   fireEvent.click(screen.getByRole("button", { name: /Choose date/ }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
-it("converts typed day-month-year input back into the ISO form value", () => {
+it("updates the local ISO form value when a date section is edited", () => {
   render(<Fixture />);
-  fireEvent.change(screen.getByLabelText("Received at"), { target: { value: "05-11-2026 09:15" } });
-  expect(screen.getByLabelText("Stored date")).toHaveTextContent("2026-11-05T09:15");
+  const day = screen.getByRole("spinbutton", { name: /day/i });
+  fireEvent.focus(day);
+  fireEvent.keyDown(day, { key: "ArrowUp" });
+  expect(screen.getByLabelText("Stored date")).toHaveTextContent("2026-10-28T14:35");
 });
 
 it("uses the shared input size configured by the application theme", () => {
   const theme = createTheme({ components: { RazethTextField: { defaultProps: { size: "small" } } } });
   render(<ThemeProvider theme={theme}><Fixture /></ThemeProvider>);
-  expect(screen.getByLabelText("Received at").closest(".MuiFormControl-root")).toHaveAttribute("data-size", "small");
+  expect(screen.getByRole("group", { name: "Received at" })).toHaveClass("MuiPickersInputBase-inputSizeSmall");
 });

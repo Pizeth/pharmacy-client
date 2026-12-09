@@ -10,7 +10,7 @@ import { profileInputSchema, socialApi, type ProfileInput, type SocialProfile } 
 import { useAdminAccess } from "./useAdminAccess";
 import { Controller, FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import { BaseInput, SelectField, TextField } from "@/components/inputs";
-import { PersonOutline as UserRound, AlternateEmail as AtSign, PublicOutlined as Globe, ShareOutlined as Share2 } from "@mui/icons-material";
+import { PersonOutlined as UserRound, AlternateEmail as AtSign, PublicOutlined as Globe, ShareOutlined as Share2 } from "@mui/icons-material";
 import { DashboardAnalytics } from "../DashboardAnalytics";
 import { useCanShowNavigationLink } from "../navigationAccess";
 import * as S from "./styles";

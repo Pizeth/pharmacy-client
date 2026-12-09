@@ -1,7 +1,7 @@
 "use client";
 import { setFormIssues, showFieldIssue } from "@/components/forms/formValidationFeedback";
 import { FormActions } from "@/components/forms/FormActions";
-import { AccountTreeOutlined, ArchiveOutlined, ArticleOutlined, CallMade, CallReceived, CategoryOutlined, DescriptionOutlined, FlagOutlined, FormatListNumbered, Inventory2Outlined, LabelOutlined, NotesOutlined, PersonOutline } from "@mui/icons-material";
+import { AccountTreeOutlined, ArchiveOutlined, ArticleOutlined, CallMade, CallReceived, CategoryOutlined, DescriptionOutlined, FlagOutlined, FormatListNumbered, Inventory2Outlined, LabelOutlined, NotesOutlined, PersonOutlined } from "@mui/icons-material";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
@@ -359,7 +359,7 @@ function DocumentFields({ mode, metadata, metadataLocked, pending, attachmentFil
         />
         <SelectField
           name="assignedToId"
-          iconStart={<PersonOutline />}
+          iconStart={<PersonOutlined />}
           label={
             mode === "create" ? "Initial handler" : "Current handler"
           }

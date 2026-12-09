@@ -330,6 +330,11 @@ import {
 import { styled, useTheme } from "@mui/material/styles";
 import { User } from "@/interfaces/user.interface";
 
+const WelcomeHeading = styled(Typography, {
+  name: "RazethLoginPage",
+  slot: "WelcomeHeading",
+})({ fontWeight: "bold" }) as typeof Typography;
+
 // Custom Discord icon component since MUI doesn't have one
 const DiscordIcon0 = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -572,14 +577,13 @@ export default function LoginPageClaude({
         <CardContent sx={{ p: 4 }}>
           {/* Header */}
           <Box sx={{ textAlign: "center", mb: 3 }}>
-            <Typography
+            <WelcomeHeading
               variant="h4"
               component="h1"
-              fontWeight="bold"
               gutterBottom
             >
               Welcome back
-            </Typography>
+            </WelcomeHeading>
             <Typography variant="body1" color="text.secondary">
               Sign in to your account to continue
             </Typography>
@@ -630,12 +634,14 @@ export default function LoginPageClaude({
                   error={!!formErrors.email}
                   helperText={formErrors.email}
                   disabled={loading !== null}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Email color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Email color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -650,22 +656,24 @@ export default function LoginPageClaude({
                   error={!!formErrors.password}
                   helperText={formErrors.password}
                   disabled={loading !== null}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Lock color="action" />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => setShowPassword(!showPassword)}
-                          edge="end"
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Lock color="action" />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            onClick={() => setShowPassword(!showPassword)}
+                            edge="end"
+                          >
+                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 

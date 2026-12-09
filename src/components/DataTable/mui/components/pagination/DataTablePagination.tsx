@@ -50,6 +50,7 @@ const PaginationControlsRoot = styled(Stack, {
   slot: "PaginationControls",
   overridesResolver: (_props, styles) => styles.paginationControls,
 })({
+  alignItems: "center",
   minHeight: 28,
 });
 const PaginationStatusRoot = styled(Typography, {
@@ -178,7 +179,6 @@ export function DataTablePagination<TData extends RowData>(
                 className={dataTableClasses.paginationControls}
                 direction="row"
                 spacing={1}
-                alignItems="center"
               >
                 {showPageSizeSelector && (
                   <DataTablePageSizeSelect

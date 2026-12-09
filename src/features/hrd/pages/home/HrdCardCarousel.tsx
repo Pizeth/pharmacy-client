@@ -5,6 +5,9 @@ import { GlobalStyles, Typography } from "@mui/material";
 import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { PUBLIC_DOCUMENTS } from "../../documents/data/publicDocuments";
 import * as S from "./HrdCardCarousel.styles";
+import { styled } from "@mui/material/styles";
+
+const CarouselDocumentTitle = styled(Typography, { name: "CarouselDocumentTitle", slot: "Root" })({ fontWeight: 700 });
 
 const cards = PUBLIC_DOCUMENTS;
 const angleStep = 360 / cards.length;
@@ -134,7 +137,7 @@ export function HrdCardCarousel() {
           <S.Flip>
             <S.Face><FileText size={64} strokeWidth={1} aria-hidden="true" />
               <Typography variant="caption">{document.category}</Typography>
-              <Typography variant="subtitle1" fontWeight={700}>{document.title}</Typography>
+              <CarouselDocumentTitle variant="subtitle1">{document.title}</CarouselDocumentTitle>
             </S.Face>
             <S.Face data-side="back">
               <Typography variant="body2">{document.description}</Typography>

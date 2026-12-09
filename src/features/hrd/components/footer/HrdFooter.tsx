@@ -23,6 +23,8 @@ import type {
 import MsgUtils from "@/utils/msgUtils";
 import Icons from "@/components/icons/components/socials";
 
+const ContactRow = styled(Stack, { name: "ContactRow", slot: "Root" })({ alignItems: "center" });
+
 const footerRise = keyframes({
   from: { opacity: 0, transform: "translateY(20px)" },
   to: { opacity: 1, transform: "translateY(0)" },
@@ -470,11 +472,10 @@ export function HrdFooter(props: HrdFooterProps) {
               </FooterHeading>
               <Stack spacing={1.5}>
                 {contactLines.map((line) => (
-                  <Stack
+                  <ContactRow
                     key={line.key}
                     direction="row"
                     spacing={1.5}
-                    alignItems="center"
                   >
                     <IconBubble aria-hidden>{line.icon}</IconBubble>
                     <ContactBody>
@@ -483,7 +484,7 @@ export function HrdFooter(props: HrdFooterProps) {
                       </ContactLabel>
                       {line.content}
                     </ContactBody>
-                  </Stack>
+                  </ContactRow>
                 ))}
               </Stack>
             </ContactBlock>

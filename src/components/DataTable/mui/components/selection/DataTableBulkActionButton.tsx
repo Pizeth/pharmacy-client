@@ -7,6 +7,8 @@ import { DATA_TABLE_COMPONENT_NAME, dataTableClasses } from "../../styles";
 import type { RowData } from "@tanstack/table-core";
 import type { DataTableBulkAction, DataTableSelectionContext } from "./types";
 
+const BulkActionLabel = styled(Typography, { name: "BulkActionLabel", slot: "Root" })({ fontWeight: "inherit" }) as typeof Typography;
+
 const BulkActionButtonRoot = styled(Button, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "BulkActionButton",
@@ -55,9 +57,9 @@ export function DataTableBulkActionButton<TData extends RowData>(
         action.onClick(context);
       }}
     >
-      <Typography component="span" variant="body2" fontWeight="inherit">
+      <BulkActionLabel component="span" variant="body2">
         {action.label}
-      </Typography>
+      </BulkActionLabel>
     </BulkActionButtonRoot>
   );
 

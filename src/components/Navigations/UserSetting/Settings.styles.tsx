@@ -1,9 +1,8 @@
 "use client";
 
-import { Paper, Popover, Divider, MenuItem as MuiMenuItem } from "@mui/material";
+import { Box, Divider, ListItemButton, Paper, Popover } from "@mui/material";
 import { motion } from "framer-motion";
 import { navigationSlot } from "../styles/slots";
-import { Box, MenuItem } from "@mui/material";
 import { styled } from "@mui/material/styles";
 export const MenuPopover = styled(Popover, navigationSlot("RazethUserSetting", "Popover"))(({
   theme
@@ -59,7 +58,7 @@ export const Footer = styled("div", navigationSlot("RazethUserSetting", "Footer"
   padding: theme.spacing(1),
   paddingBottom: theme.spacing(1.5)
 }));
-export const Action = styled(MuiMenuItem, navigationSlot("RazethUserSetting", "Action"))(({
+export const Action = styled(ListItemButton, navigationSlot("RazethUserSetting", "Action"))(({
   theme
 }) => ({
   borderRadius: "15px",
@@ -92,7 +91,7 @@ export const Action = styled(MuiMenuItem, navigationSlot("RazethUserSetting", "A
     opacity: 0.3
   }
 }));
-export const PublicAction = styled(MenuItem, navigationSlot("RazethUserSetting", "PublicAction"))(({
+export const PublicAction = styled(ListItemButton, navigationSlot("RazethUserSetting", "PublicAction"))(({
   theme
 }) => ({
   borderRadius: "15px",

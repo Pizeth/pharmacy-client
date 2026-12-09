@@ -58,7 +58,7 @@ test("guests can open the contact page and close the menu", () => {
 test("authentication loading prevents premature navigation", () => {
   mount(false, true);
   expect(screen.queryByRole("img", { name: "Guest avatar" })).not.toBeInTheDocument();
-  expect(screen.getByText("Loading…").closest("li")).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("button", { name: "Loading…" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test.each([["member", "/dashboard"], ["admin", "/dashboard"], ["SYS_ADMIN", "/admin/dashboard"]])("opens the right dashboard for %s", (role, href) => {

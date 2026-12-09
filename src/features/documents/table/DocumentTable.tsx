@@ -19,6 +19,9 @@ import type {
 
 import type { DocumentRecord } from "../types";
 import { useDocumentDataTable } from "./useDocumentDataTable";
+import { styled } from "@mui/material/styles";
+
+const DocumentBadges = styled(Stack, { name: "DocumentBadges", slot: "Root" })({ flexWrap: "wrap" });
 
 const documentCardConfig: DataTableCardConfig<DocumentRecord> = {
   renderHeader: ({ row }) => (
@@ -40,7 +43,7 @@ const documentCardConfig: DataTableCardConfig<DocumentRecord> = {
   ),
 
   renderMetadata: ({ row }) => (
-    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+    <DocumentBadges direction="row" spacing={1} useFlexGap>
       <Chip
         size="small"
         variant="outlined"
@@ -63,7 +66,7 @@ const documentCardConfig: DataTableCardConfig<DocumentRecord> = {
       <Typography variant="caption" color="text.secondary">
         {new Date(row.original.createdAt).toLocaleString()}
       </Typography>
-    </Stack>
+    </DocumentBadges>
   ),
 };
 

@@ -5,7 +5,7 @@ import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Link, Typography } from "@mui/material";
 import AssignmentIndOutlined from "@mui/icons-material/AssignmentIndOutlined";
-import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
+import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
 import RouteOutlined from "@mui/icons-material/RouteOutlined";
@@ -83,7 +83,7 @@ export function DocumentDetailContent({
             {record.events.map((event) => {
               const Icon =
                 event.kind === "COMPLETED"
-                  ? CheckCircleOutline
+                  ? CheckCircleOutlined
                   : event.kind === "RETURNED"
                     ? UndoOutlined
                     : event.kind === "ASSIGNED"

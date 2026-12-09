@@ -56,8 +56,10 @@ export function DataTableCardSelectRowCheckbox<TData extends RowData>(
           checked={checked}
           indeterminate={indeterminate}
           disabled={disabled}
-          inputProps={{
-            "aria-label": `Select row ${row.id}`,
+          slotProps={{
+            input: {
+              "aria-label": `Select row ${row.id}`,
+            },
           }}
           onChange={(event) => {
             const nextSelected = event.target.checked;

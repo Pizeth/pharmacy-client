@@ -3,7 +3,7 @@
 import type { PoperResultProps } from "@/interfaces/component-props.interface";
 import { Fade, ListItemButton, ListItemText, Typography } from "@mui/material";
 import { useThemeProps } from "@mui/material/styles";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
 import { useEffect, useRef } from "react";
 import { Root, Paper, ErrorBox, ScrollableList, Empty } from "./popperResult.styles";
 interface Product {

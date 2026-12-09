@@ -2,6 +2,9 @@ import { MiniDashboardProps } from "@/interfaces/component-props.interface";
 import Box from "@mui/material/Box";
 import { alpha, styled, useThemeProps } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
+
+const MetricLabel = styled(Typography, { name: "MetricLabel", slot: "Root" })({ fontWeight: 700, display: "block" });
+const MetricLink = styled(Typography, { name: "MetricLink", slot: "Root" })({ fontWeight: 700 }) as typeof Typography;
 const PREFIX = "RazethMiniDashboard";
 const Root = styled(Box, {
   name: PREFIX,
@@ -56,12 +59,12 @@ const MiniDashboard = (inProps: MiniDashboardProps) => {
   return <Root {...rest}>
       <Content>{children}</Content>
       <Box>
-        <Typography variant="caption" fontWeight={700} display="block">
+        <MetricLabel variant="caption">
           {mainCaption}
-        </Typography>
-        <Typography variant="caption" color="primary" fontWeight={700} component="a" href={link}>
+        </MetricLabel>
+        <MetricLink variant="caption" color="primary" component="a" href={link}>
           {subCaption}
-        </Typography>
+        </MetricLink>
       </Box>
     </Root>;
 };
