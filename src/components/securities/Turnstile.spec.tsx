@@ -144,7 +144,9 @@ it("rejects callbacks from a partially rendered widget that threw", async () => 
   const renderWidget = jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget");
   renderWidget.mockImplementationOnce((element, options) => {
     element.append(document.createElement("iframe"));
-    queueMicrotask(() => options.callback("stale-token"));
+    queueMicrotask(() => {
+      options.callback("stale-token");
+    });
     throw new Error("Widget render failed");
   });
   window.turnstile = { render: renderWidget, remove: jest.fn() };
