@@ -6,13 +6,14 @@ export interface TurnstileRenderOptions {
   sitekey: string;
   action: "auth_form";
   "refresh-expired": "never";
-  "refresh-timeout": "auto";
+  "refresh-timeout": "manual";
   retry: "never";
   theme: WidgetTheme;
   size: "flexible";
   "response-field": false;
   callback: (token: string) => void;
   "expired-callback": () => void;
+  "timeout-callback": () => void;
   "error-callback": () => boolean;
   "unsupported-callback": () => void;
   "before-interactive-callback": () => void;

@@ -5,6 +5,10 @@ authentication form owns the available token and synchronously reserves it for a
 single Refine mutation. Settlement releases only the matching reservation.
 Cloudflare expiry clears token availability and defers widget replacement while
 the mutation is pending.
+Only a widget that issued a token can invalidate it on expiry, replacement,
+or disposal. Widget failures notify the form through its error callback.
+Interactive timeouts recreate the widget with fresh callbacks so a timed-out
+challenge cannot provide a token after the replacement.
 
 - `Turnstile.tsx` renders the widget, recovery feedback, and the Next.js script.
 - `turnstile/useTurnstile.ts` coordinates the SDK widget, refresh, and theme fade.
@@ -19,6 +23,9 @@ Each refresh creates a widget with fresh callbacks, because the documented
 Cloudflare reset API provides no challenge-cycle identifier. Removed callbacks
 cannot remove or repopulate a newer token. The viewport reserves the flexible
 widget's height and trims the border only for a widget rendered in dark mode.
+The fade is keyed to the requested theme and clears its state when interrupted.
+The replacement starts fading in when the SDK render is requested. The SDK
+does not expose a documented widget-paint callback.
 After a widget error, the retry button creates a fresh challenge and callbacks
 from the failed widget are ignored.
 

@@ -11,7 +11,7 @@ The Next.js `/login` route renders `Auth` through Refine's `AuthPage`.
 - `ui/authForm.tsx`: accessible form composition and existing public form slots.
 - `styles/`: named MUI slots; retain existing `RazethAuth` and `RazethAuthForm` theme keys.
 - `LoginFeedback` / `AuthErrorNotice`: shared toast and desktop inline failure behavior.
-- `unused/`: preserved legacy login variants, experiments and unused effects. Do not import these into the active login. `login.tsx` and `signUpForm.tsx` remain compatibility entry points for the older React Admin flow; it is not yet retired.
+- `unused/`: archived login variants, experiments, and effects from before the active Refine flow. Keep these outside the active login.
 
 Keep application theme files. Moving historical components is not permission to remove theme registrations.
 Preserve auth-provider contracts, redirect validation, One Tap guards, CAPTCHA and async registration validation when changing presentation.

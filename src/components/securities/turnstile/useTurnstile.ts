@@ -6,8 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createChallenge } from "./challenge";
 import { useTurnstileScript } from "./useTurnstileScript";
 import type { TurnstileError, WidgetStatus, WidgetTheme } from "./types";
-
-
+/** Coordinates one visible widget and its replacement without sharing auth tokens. */
 export const useTurnstile = ({
   siteKey,
   resetVersion = 0,
@@ -24,17 +23,18 @@ export const useTurnstile = ({
   const [status, setStatus] = useState<WidgetStatus>("loading");
   const [generation, setGeneration] = useState(0);
   const [error, setError] = useState<TurnstileError | null>(null);
-  const [fading, setFading] = useState(false);
+  const [fadeTarget, setFadeTarget] = useState<WidgetTheme | null>(null);
   const { mode, systemMode } = useColorScheme();
   const preferred = mode === "system" ? systemMode : mode;
   const desiredTheme = preferred === "dark" || preferred === "light" ? preferred : "auto";
   const [widgetTheme, setWidgetTheme] = useState<WidgetTheme | null>(null);
 
   const invalidate = useEffectEvent(() => onExpire?.());
-  const fail = useEffectEvent((reason: TurnstileError) => {
+  const fail = useEffectEvent((reason: TurnstileError, hadToken = false) => {
     setError(reason);
     setStatus("error");
-    onError?.();
+    if (onError) onError();
+    else if (hadToken) onExpire?.();
   });
   const accept = useEffectEvent((token: string) => onSuccess(token));
   const readTheme = useEffectEvent(() => desiredTheme);
@@ -72,11 +72,21 @@ export const useTurnstile = ({
 
     const challenge = createChallenge();
     let widgetId: string | undefined;
+    let hasToken = false;
     const theme = widgetTheme ?? readTheme();
     const canReceiveCallbacks = () => challenge.active && challenge.phase !== "error";
     const updatePhase = (next: WidgetStatus) => {
       challenge.transition(next);
       setStatus(next);
+    };
+    const releaseToken = () => {
+      const owned = hasToken;
+      hasToken = false;
+      return owned;
+    };
+    const reportWidgetFailure = (reason: TurnstileError) => {
+      challenge.transition("error");
+      fail(reason, releaseToken());
     };
     const refresh = (cosmetic = false) => {
       if (!challenge.canRefresh(cosmetic, submissionActive())) return;
@@ -90,12 +100,13 @@ export const useTurnstile = ({
     };
     refreshRef.current = refresh;
     setStatus("idle");
+    setError(null);
     try {
       widgetId = api.render(container, {
         sitekey: siteKey,
         action: "auth_form",
         "refresh-expired": "never",
-        "refresh-timeout": "auto",
+        "refresh-timeout": "manual",
         retry: "never",
         theme,
         size: "flexible",
@@ -104,24 +115,28 @@ export const useTurnstile = ({
           if (!canReceiveCallbacks() || !token || challenge.phase === "success" || challenge.phase === "expired" || submissionActive()) return;
           setError(null);
           updatePhase("success");
+          hasToken = true;
           accept(token);
         },
         "expired-callback": () => {
-          if (!canReceiveCallbacks()) return;
+          if (!canReceiveCallbacks() || challenge.phase === "expired") return;
           updatePhase("expired");
-          invalidate();
+          if (releaseToken()) invalidate();
+          refresh();
+        },
+        "timeout-callback": () => {
+          if (!canReceiveCallbacks() || challenge.phase === "success" || challenge.phase === "expired") return;
+          updatePhase("expired");
           refresh();
         },
         "error-callback": () => {
           if (!canReceiveCallbacks()) return true;
-          challenge.transition("error");
-          fail("widget");
+          reportWidgetFailure("widget");
           return true;
         },
         "unsupported-callback": () => {
           if (!canReceiveCallbacks()) return;
-          challenge.transition("error");
-          fail("unsupported");
+          reportWidgetFailure("unsupported");
         },
         "before-interactive-callback": () => {
           if (canReceiveCallbacks() && challenge.phase !== "success" && challenge.phase !== "expired" && !submissionActive()) updatePhase("interactive");
@@ -131,16 +146,19 @@ export const useTurnstile = ({
         },
       });
     } catch {
+      // Block callbacks immediately, including ones queued by a partial SDK render.
+      challenge.transition("error");
+      container.replaceChildren();
       queueMicrotask(() => {
         if (!challenge.active) return;
-        fail("widget");
+        fail("widget", releaseToken());
       });
     }
 
     return () => {
       challenge.destroy();
       refreshRef.current = null;
-      invalidate();
+      if (releaseToken()) invalidate();
       if (widgetId !== undefined) {
         try {
           api.remove(widgetId);
@@ -159,16 +177,19 @@ export const useTurnstile = ({
 
   useEffect(() => {
     if (status !== "idle" || !widgetTheme || widgetTheme === desiredTheme) return undefined;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Embedded environments can omit matchMedia even though the DOM types include it.
+    const reducedMotion = typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = reducedMotion ? 0 : fadeDuration;
-    const start = window.setTimeout(() => { setFading(duration > 0); }, 0);
+    const start = window.setTimeout(() => { setFadeTarget(duration > 0 ? desiredTheme : null); }, 0);
     const finish = window.setTimeout(() => {
       refreshRef.current?.(true);
-      setFading(false);
+      setFadeTarget(null);
     }, duration);
     return () => {
       window.clearTimeout(start);
       window.clearTimeout(finish);
+      setFadeTarget(null);
     };
   }, [status, widgetTheme, desiredTheme, fadeDuration]);
 
@@ -180,6 +201,6 @@ export const useTurnstile = ({
     scriptError,
     error: siteKey.trim() ? error : "configuration" as const,
     retry,
-    fading: fading && status === "idle" && widgetTheme !== desiredTheme,
+    fading: fadeTarget === desiredTheme && status === "idle" && widgetTheme !== desiredTheme,
   };
 };
