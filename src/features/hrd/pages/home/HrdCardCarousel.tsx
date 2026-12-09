@@ -6,8 +6,9 @@ import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { PUBLIC_DOCUMENTS } from "../../documents/data/publicDocuments";
 import * as S from "./HrdCardCarousel.styles";
 import { styled } from "@mui/material/styles";
+import { hrdSlot } from "../../styles/styled";
 
-const CarouselDocumentTitle = styled(Typography, { name: "CarouselDocumentTitle", slot: "Root" })({ fontWeight: 700 });
+const CarouselDocumentTitle = styled(Typography, hrdSlot("CarouselDocumentTitle"))({ fontWeight: 700 });
 
 const cards = PUBLIC_DOCUMENTS;
 const angleStep = 360 / cards.length;

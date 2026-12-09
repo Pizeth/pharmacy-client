@@ -27,6 +27,7 @@ function PickerInput(props: PickersTextFieldProps) {
   return (
     <TrackingPickerTextField
       {...props}
+      data-form-field={props.name}
       size={size ?? props.size}
       slotProps={{
         ...props.slotProps,

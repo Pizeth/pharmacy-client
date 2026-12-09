@@ -2,6 +2,7 @@ import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { TrackingDateTimeField } from "./TrackingDateTimeField";
+import { showFieldIssue } from "@/components/forms/formValidationFeedback";
 function Fixture() {
   const form = useForm({ defaultValues: { date: "2026-10-27T14:35" } });
   const value = useWatch({ control: form.control, name: "date" });
@@ -26,4 +27,16 @@ it("uses the shared input size configured by the application theme", () => {
   const theme = createTheme({ components: { RazethTextField: { defaultProps: { size: "small" } } } });
   render(<ThemeProvider theme={theme}><Fixture /></ThemeProvider>);
   expect(screen.getByRole("group", { name: "Received at" })).toHaveClass("MuiPickersInputBase-inputSizeSmall");
+});
+
+it("associates accessible date sections with the field’s validation feedback", () => {
+  render(<Fixture />);
+  const setError = jest.fn();
+  showFieldIssue({ setError }, screen.getByRole("spinbutton", { name: /day/i }), [
+    { path: ["date"], message: "Due time cannot be before receipt time." },
+  ]);
+  expect(setError).toHaveBeenCalledWith("date", {
+    type: "submitValidation",
+    message: "Due time cannot be before receipt time.",
+  });
 });

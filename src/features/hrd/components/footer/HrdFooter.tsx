@@ -23,7 +23,7 @@ import type {
 import MsgUtils from "@/utils/msgUtils";
 import Icons from "@/components/icons/components/socials";
 
-const ContactRow = styled(Stack, { name: "ContactRow", slot: "Root" })({ alignItems: "center" });
+const ContactRow = styled(Stack, publicDocumentsSlot("ContactRow"))({ alignItems: "center" });
 
 const footerRise = keyframes({
   from: { opacity: 0, transform: "translateY(20px)" },

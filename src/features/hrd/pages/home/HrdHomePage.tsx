@@ -14,9 +14,10 @@ import { useHomeScrollReveal } from "./useHomeScrollReveal";
 import { HrdCardCarousel } from "./HrdCardCarousel";
 import { HrdFaq } from "./HrdFaq";
 import { styled } from "@mui/material/styles";
+import { hrdSlot } from "../../styles/styled";
 
-const DocumentHeading = styled(Typography, { name: "DocumentHeading", slot: "Root" })({ fontWeight: 700 }) as typeof Typography;
-const ResourceLinkLabel = styled(Typography, { name: "ResourceLinkLabel", slot: "Root" })({ fontWeight: 700 });
+const DocumentHeading = styled(Typography, hrdSlot("DocumentHeading"))({ fontWeight: 700 }) as typeof Typography;
+const ResourceLinkLabel = styled(Typography, hrdSlot("ResourceLinkLabel"))({ fontWeight: 700 });
 
 const featuredDocuments = PUBLIC_DOCUMENTS.slice(0, 3);
 const resources = PUBLIC_DOCUMENTS.slice(3, 7);

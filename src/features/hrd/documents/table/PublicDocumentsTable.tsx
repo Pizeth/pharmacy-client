@@ -29,7 +29,7 @@ import { publicDocumentsSlot } from "../../styles/styled";
 import { usePublicDocumentsDataTable } from "./usePublicDocumentsDataTable";
 import { ChevronDown } from "lucide-react";
 
-const DocumentCellTitle = styled(Typography, { name: "DocumentCellTitle", slot: "Root" })({ fontWeight: 700 }) as typeof Typography;
+const DocumentCellTitle = styled(Typography, publicDocumentsSlot("DocumentCellTitle"))({ fontWeight: 700 }) as typeof Typography;
 
 const CategoryTabsRoot = styled(
   "div",

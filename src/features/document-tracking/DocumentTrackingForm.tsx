@@ -159,6 +159,8 @@ export function DocumentForm({
         noValidate
         aria-busy={pending}
         onBlur={event => {
+          const picker = event.target.closest('[role="spinbutton"]')?.closest("[data-form-field]");
+          if (event.relatedTarget && picker?.contains(event.relatedTarget)) return;
           const values = form.getValues();
           if (mode === "delete") {
             if (!values.reason.trim()) showFieldIssue(form, event.target, [{ path: ["reason"], message: "Give a reason for archiving this record." }]);
