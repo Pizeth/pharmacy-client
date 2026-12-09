@@ -98,6 +98,67 @@ it("ignores callbacks from a failed widget and accepts verification after retry"
   expect(onSuccess).toHaveBeenCalledWith("fresh-token");
 });
 
+it("replaces an expired widget and clears its token exactly once", () => {
+  const api = {
+    render: jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget"),
+    remove: jest.fn(),
+  };
+  window.turnstile = api;
+  const onSuccess = jest.fn();
+  const onExpire = jest.fn();
+  render(<ThemeProvider theme={theme}><Turnstile siteKey="test-site-key" onSuccess={onSuccess} onExpire={onExpire} /></ThemeProvider>);
+  const options = api.render.mock.calls[0][1];
+  act(() => { options.callback("verified-token"); });
+  act(() => {
+    options["expired-callback"]();
+    options["expired-callback"]();
+    options.callback("stale-token");
+  });
+  expect(onExpire).toHaveBeenCalledTimes(1);
+  expect(onSuccess).toHaveBeenCalledTimes(1);
+  expect(api.render).toHaveBeenCalledTimes(2);
+});
+
+it("replaces a timed-out interactive challenge and ignores its late callbacks", () => {
+  const api = {
+    render: jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget"),
+    remove: jest.fn(),
+  };
+  window.turnstile = api;
+  const onSuccess = jest.fn();
+  const onExpire = jest.fn();
+  const { container } = render(<ThemeProvider theme={theme}><Turnstile siteKey="test-site-key" onSuccess={onSuccess} onExpire={onExpire} /></ThemeProvider>);
+  const options = api.render.mock.calls[0][1];
+  act(() => {
+    options["before-interactive-callback"]();
+    options["timeout-callback"]();
+    options.callback("stale-token");
+  });
+  expect(api.render).toHaveBeenCalledTimes(2);
+  expect(container.firstElementChild).toHaveAttribute("data-status", "idle");
+  expect(onExpire).not.toHaveBeenCalled();
+  expect(onSuccess).not.toHaveBeenCalled();
+});
+
+it("rejects callbacks from a partially rendered widget that threw", async () => {
+  const renderWidget = jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget");
+  renderWidget.mockImplementationOnce((element, options) => {
+    element.append(document.createElement("iframe"));
+    queueMicrotask(() => {
+      options.callback("stale-token");
+    });
+    throw new Error("Widget render failed");
+  });
+  window.turnstile = { render: renderWidget, remove: jest.fn() };
+  const onSuccess = jest.fn();
+  const { container } = render(<ThemeProvider theme={theme}><Turnstile siteKey="test-site-key" onSuccess={onSuccess} /></ThemeProvider>);
+  expect(await screen.findByRole("status")).toHaveTextContent("encountered an error");
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(onSuccess).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Retry verification" }));
+  expect(renderWidget).toHaveBeenCalledTimes(2);
+});
+
 it("defers expiry during submission and refreshes with the latest theme on settlement", () => {
   const api = {
     render: jest.fn((_element: HTMLElement, _options: TurnstileRenderOptions) => "widget"),
@@ -131,6 +192,7 @@ it("defers expiry during submission and refreshes with the latest theme on settl
   submitting = false;
   rerender(widget(1));
   expect(api.render.mock.calls[1][1]).toMatchObject({ theme: "dark" });
+  expect(expire).toHaveBeenCalledTimes(1);
 });
 
 it("cancels theme replacement when verification succeeds during the fade", () => {
@@ -156,6 +218,29 @@ it("cancels theme replacement when verification succeeds during the fade", () =>
   });
   expect(api.remove).not.toHaveBeenCalled();
   expect(container.firstElementChild).toHaveAttribute("data-status", "success");
+});
+
+it("cancels a pending theme replacement when the requested theme switches back", () => {
+  jest.useFakeTimers();
+  const api = { render: jest.fn(() => "widget"), remove: jest.fn() };
+  window.turnstile = api;
+  const onSuccess = jest.fn();
+  const widget = () => <ThemeProvider theme={theme}><Turnstile siteKey="test-site-key" onSuccess={onSuccess} /></ThemeProvider>;
+  const { rerender } = render(widget());
+  mockMode = "dark";
+  rerender(widget());
+  act(() => { jest.advanceTimersByTime(75); });
+  mockMode = "light";
+  rerender(widget());
+  act(() => { jest.advanceTimersByTime(150); });
+  expect(api.render).toHaveBeenCalledTimes(1);
+  expect(api.remove).not.toHaveBeenCalled();
+  mockMode = "dark";
+  rerender(widget());
+  act(() => { jest.advanceTimersByTime(149); });
+  expect(api.render).toHaveBeenCalledTimes(1);
+  act(() => { jest.advanceTimersByTime(1); });
+  expect(api.render).toHaveBeenCalledTimes(2);
 });
 
 it("keeps two widgets independent and ignores callbacks after Strict Mode cleanup", () => {

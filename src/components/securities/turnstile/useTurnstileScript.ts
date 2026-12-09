@@ -31,7 +31,11 @@ export function useTurnstileScript(onReady: () => void, onTimeout: () => void) {
   }, [waiting]);
 
   return () => {
-    if (typeof window.turnstile?.render === "function") notify();
-    else setWaiting(true);
+    if (typeof window.turnstile?.render === "function") {
+      setWaiting(false);
+      notify();
+    } else if (!notified.current) {
+      setWaiting(true);
+    }
   };
 }

@@ -82,7 +82,6 @@ export const InlineError = styled(Alert, slot("InlineError"))(({ theme }) => ({
   "--LoginToast-accent": (theme.vars?.palette ?? theme.palette).error.main,
   marginTop: theme.spacing(2),
   marginBottom: theme.spacing(-1),
-  [theme.breakpoints.down("md")]: { display: "none" },
 }));
 
 export const ToastProgress = styled("span", slot("Progress"))({
