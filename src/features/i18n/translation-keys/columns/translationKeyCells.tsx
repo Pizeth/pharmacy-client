@@ -13,7 +13,14 @@ import type { TranslationValue } from "../schemas";
 import { styled } from "@mui/material/styles";
 
 const LocaleBadges = styled(Stack, { name: "LocaleBadges", slot: "Root" })({ flexWrap: "wrap" });
-const AlignedLocaleBadges = styled(Stack, { name: "AlignedLocaleBadges", slot: "Root", shouldForwardProp: (prop) => prop !== "justifyContent" })<{ justifyContent: "center" | "flex-end" | "flex-start" }>(({ justifyContent }) => ({ flexWrap: "wrap", justifyContent: justifyContent }));
+const AlignedLocaleBadges = styled(Stack, {
+  name: "AlignedLocaleBadges",
+  slot: "Root",
+  shouldForwardProp: (prop) => prop !== "justifyContent",
+})<{ justifyContent: "center" | "flex-end" | "flex-start" }>(({ justifyContent }) => ({
+  flexWrap: "wrap",
+  justifyContent,
+}));
 
 /**
  * ------------------------------------------------------------------

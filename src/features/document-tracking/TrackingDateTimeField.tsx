@@ -1,6 +1,6 @@
 "use client";
 import InputAdornment from "@mui/material/InputAdornment";
-import { styled, useThemeProps } from "@mui/material/styles";
+import { styled, useTheme } from "@mui/material/styles";
 import { PickersTextField, type PickersTextFieldProps } from "@mui/x-date-pickers/PickersTextField";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -20,7 +20,8 @@ const TrackingPickerTextField = styled(PickersTextField, {
 });
 
 function PickerInput(props: PickersTextFieldProps) {
-  const { size } = useThemeProps({ props: { size: undefined }, name: "RazethTextField" });
+  const theme = useTheme();
+  const size = theme.components?.RazethTextField?.defaultProps?.size;
   const labelRef = useInvalidLabelShake(Boolean(props.error));
 
   return (
