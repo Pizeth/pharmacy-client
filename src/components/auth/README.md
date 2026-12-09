@@ -10,7 +10,7 @@ The Next.js `/login` route renders `Auth` through Refine's `AuthPage`.
 - `hooks/useAuthForm.ts`: shared validation, CAPTCHA state and Refine mutations.
 - `ui/authForm.tsx`: accessible form composition and existing public form slots.
 - `styles/`: named MUI slots; retain existing `RazethAuth` and `RazethAuthForm` theme keys.
-- `LoginFeedback` / `AuthErrorNotice`: shared toast and desktop inline failure behavior.
+- `LoginFeedback` / `AuthErrorNotice`: shared toast and persistent inline sign-in errors at all viewport widths.
 - `unused/`: archived login variants, experiments, and effects from before the active Refine flow. Keep these outside the active login.
 
 Keep application theme files. Moving historical components is not permission to remove theme registrations.

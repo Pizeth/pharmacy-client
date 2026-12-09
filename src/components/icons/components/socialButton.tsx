@@ -27,7 +27,6 @@ const SocialButtonRoot = styled(Box, {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    position: "relative", // Needed to anchor the absolute positioned icon
     // width: "100%",
     // padding: theme.spacing(1.25, 3),
     textTransform: "none",
@@ -158,25 +157,12 @@ const IconButtonWrapper = styled(Box, {
   slot: "IconButtonWrapper",
   overridesResolver: (_props, styles) => styles.iconButtonWrapper,
   shouldForwardProp: (prop) => prop !== "size",
-})<{ size?: IconSize }>(({ theme, size }) => {
+})<{ size?: IconSize }>(({ size }) => {
   // Compute standard CSS string smoothly
   const finalSize = normalizeIconSize(size);
   return {
     display: "flex",
     alignItems: "center",
-
-    // On small screens/mobile, pin it cleanly to the absolute left
-    [theme.breakpoints.down("sm")]: {
-      position: "absolute",
-      left: theme.spacing(2.5),
-      top: "50%",
-      transform: "translateY(-50%)",
-    },
-
-    // On bigger screens, keep it inline next to the text
-    // [theme.breakpoints.up("sm")]: {
-    //   marginRight: theme.spacing(1.5),
-    // },
 
     svg: {
       width: `${finalSize}`,
