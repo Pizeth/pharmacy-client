@@ -10,6 +10,7 @@ import RefineContext from "./refineContext";
 import { Suspense } from "react";
 import { RouteContentLoading } from "@/components/layouts/RouteContentLoading";
 import { LoginFeedback } from "@/components/auth/LoginFeedback";
+import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -165,6 +166,7 @@ export default function RootLayout({
             {children}
           </Suspense>
         </ThemeProviderWrapper>
+        <Analytics />
       </body>
     </html>
   );
