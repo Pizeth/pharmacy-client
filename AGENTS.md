@@ -8,6 +8,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Pull request review order
+
+Request CodeRabbit and Qodex manually only after CI and every other applicable
+PR check and review are green on the latest commit. Batch fixes before
+requesting them to conserve their review quotas. After a new push, check all
+other results again before requesting another review from either bot.
+
 ## Application presentation and feature organization
 
 Read `docs/hrd-architecture.md` before changing HRD or its former Link feature.
