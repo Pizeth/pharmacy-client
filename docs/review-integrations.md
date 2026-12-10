@@ -15,10 +15,34 @@ Do not enable paid trials, AI credits or automatic formatter/fix commits during 
 
 ## Review policy
 
-CodeRabbit remains the primary reviewer. Its latest setup-PR comments state that automatic reviews are skipped for repositories with fewer than ten stars; request reviews manually when available. Batch development in draft PRs
-and request review after a coherent update; avoid repeated review requests during
-provider cooldowns. Backup findings are suggestions to verify, not permission to
-bypass CI or merge unresolved authorization concerns.
+CodeRabbit and Qodex are the final review step. Batch fixes in draft PRs and
+request them manually only after CI and all other applicable checks and reviews
+are green on the latest commit. Apply the same gate after a new push before
+requesting either bot again. Both services have limited review quotas.
+
+### Staged review workflow
+
+`Staged PR review` runs on same-repository, ready-for-review PRs targeting
+`master`. Robin reviews the diff with repository tools disabled. PR-Agent
+uses its existing pinned container in review-only mode. Both use
+`moonshotai/kimi-k2.6` through OpenRouter. This is a metered model. The existing
+label-triggered Gemini workflow remains available for manual PR-Agent reviews.
+
+The final job waits for the stage-one jobs, CI, Vercel, DeepSource, and Codacy.
+It verifies Codacy by check name and GitHub App ID. Only a successful result
+counts. It also checks outstanding
+change requests and records a separate marker for each final bot and commit.
+If a service is delayed past the gate timeout, rerun the failed final job.
+
+Repository setup:
+
+1. Add the OpenRouter key as the Actions secret `PR_REVIEW_OPENROUTER_KEY`.
+   Both review jobs send PR diffs to OpenRouter.
+2. Set the Actions secret `FINAL_REVIEW_COMMENT_TOKEN` to a repository-scoped
+   fine-grained GitHub token with pull request write access. Its identity
+   must be permitted to invoke both reviewers.
+3. After this workflow is on `master`, set the Actions variable
+   `STAGED_PR_REVIEW` to `enabled` and validate on a same-repository PR.
 
 Configure diffray, cubic and Sourcery as manual/label-gated backups where their
 current dashboards support it. Disable duplicate summaries and automatic fixes.
@@ -101,7 +125,8 @@ https://app.deepsource.com/gh/Pizeth/pharmacy-client and https://app.deepsource.
 ## Qodex and full-baseline follow-up (8 November 2026)
 
 Operator-observed settings: both public repositories are linked to the Qodex project.
-Automatic reviews and approvals are off; use `@qodex-ai review` when a backup is needed.
+Automatic reviews and approvals are off. Use `@qodex-ai review` after the final
+review gate above is met.
 Minor correctness findings are posted; lower-severity style notes are grouped. The
 existing free plan is selected. No application credentials or Codex tokens were shared.
 Do not treat a neutral check as a clean review: inspect its title for incomplete,
