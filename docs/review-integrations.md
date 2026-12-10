@@ -15,7 +15,7 @@ Do not enable paid trials, AI credits or automatic formatter/fix commits during 
 
 ## Review policy
 
-For PRs covered by the enabled STAGED_PR_REVIEW workflow, let the final gate request CodeRabbit and Qodex. Otherwise, request them manually only after CI and all other applicable checks and reviews pass on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
+Request CodeRabbit and Qodex manually only after CI, all other applicable checks and reviews, and the Stage 1 gate when enabled are green on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
 
 ### Staged review workflow
 
@@ -26,17 +26,14 @@ uses its existing pinned container in review-only mode. Both use the OpenRouter 
 The final job waits for the stage-one jobs, CI, Vercel, DeepSource, and Codacy.
 It verifies Codacy by check name and GitHub App ID. Only a successful result
 counts. It also checks outstanding
-change requests and records a separate marker for each final bot and commit.
+change requests. After it passes, confirm the PR head is current and request each final reviewer once using its review comment command.
 If a service is delayed past the gate timeout, rerun the failed final job.
 
 Repository setup:
 
 1. Add the OpenRouter key as the Actions secret `PR_REVIEW_OPENROUTER_KEY`.
    Both review jobs send PR diffs to OpenRouter.
-2. Set the Actions secret `FINAL_REVIEW_COMMENT_TOKEN` to a repository-scoped
-   fine-grained GitHub token with pull request write access. Its identity
-   must be permitted to invoke both reviewers.
-3. After this workflow is on `master`, set the Actions variable
+2. After this workflow is on `master`, set the Actions variable
    `STAGED_PR_REVIEW` to `enabled` and validate on a same-repository PR.
 
 Configure diffray, cubic and Sourcery as manual/label-gated backups where their
