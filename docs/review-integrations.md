@@ -15,7 +15,7 @@ Do not enable paid trials, AI credits or automatic formatter/fix commits during 
 
 ## Review policy
 
-Request CodeRabbit and Qodex manually only after CI, all other applicable checks and reviews, and the Stage 1 gate when enabled are green on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
+Request CodeRabbit and Qodex manually only after CI and all other applicable checks and reviews are green on the latest commit. The Stage 1 gate also applies to same-repository PRs targeting master when STAGED_PR_REVIEW is enabled. For fork PRs, verify CI and the other applicable checks and reviews on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
 
 ### Staged review workflow
 
@@ -27,7 +27,12 @@ The final job waits for the stage-one jobs, CI, Vercel, DeepSource, and Codacy.
 It verifies Codacy by check name and GitHub App ID. Only a successful result
 counts. It also checks outstanding
 change requests. After it passes, confirm the PR head is current and request each final reviewer once using its review comment command.
-If a service is delayed past the gate timeout, rerun the failed final job.
+If a service is delayed past the gate timeout, rerun the failed Stage 1 job.
+If a final reviewer left a changes-requested review on an earlier commit,
+a maintainer with dismissal permission must verify the findings are fixed
+on the latest commit and dismiss that stale review with a reason. Then rerun
+the Stage 1 gate on the latest commit, where applicable, before requesting
+final reviews again. Unresolved findings continue to block the request.
 
 Repository setup:
 
