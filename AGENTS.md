@@ -10,10 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Pull request review order
 
-Request CodeRabbit and Qodex manually only after CI and every other applicable
-PR check and review are green on the latest commit. Batch fixes before
-requesting them to conserve their review quotas. After a new push, check all
-other results again before requesting another review from either bot.
+For PRs covered by the enabled STAGED_PR_REVIEW workflow, let the final gate request CodeRabbit and Qodex. Otherwise, request them manually only after CI and all other applicable checks and reviews pass on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
 
 ## Application presentation and feature organization
 

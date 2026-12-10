@@ -15,10 +15,7 @@ Do not enable paid trials, AI credits or automatic formatter/fix commits during 
 
 ## Review policy
 
-CodeRabbit and Qodex are the final review step. Batch fixes in draft PRs and
-request them manually only after CI and all other applicable checks and reviews
-are green on the latest commit. Apply the same gate after a new push before
-requesting either bot again. Both services have limited review quotas.
+For PRs covered by the enabled STAGED_PR_REVIEW workflow, let the final gate request CodeRabbit and Qodex. Otherwise, request them manually only after CI and all other applicable checks and reviews pass on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
 
 ### Staged review workflow
 
