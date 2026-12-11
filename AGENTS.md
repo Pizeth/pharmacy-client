@@ -14,6 +14,9 @@ Request CodeRabbit and Qodex manually only after CI and every other applicable
 PR check and review are green on the latest commit. Batch fixes before
 requesting them to conserve their review quotas. After a new push, check all
 other results again before requesting another review from either bot.
+Before merging, confirm that CodeRabbit and Qodex both reviewed the exact PR
+head commit being merged and that all valid findings are resolved. Any push
+that changes the PR head requires fresh reviews from both bots.
 
 ## Application presentation and feature organization
 

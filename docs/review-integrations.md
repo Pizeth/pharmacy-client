@@ -19,6 +19,9 @@ CodeRabbit and Qodex are the final review step. Batch fixes in draft PRs and
 request them manually only after CI and all other applicable checks and reviews
 are green on the latest commit. Apply the same gate after a new push before
 requesting either bot again. Both services have limited review quotas.
+Before merging, confirm that CodeRabbit and Qodex both reviewed the exact PR
+head commit being merged and that all valid findings are resolved. Any push
+that changes the PR head requires fresh reviews from both bots.
 
 Configure diffray, cubic and Sourcery as manual/label-gated backups where their
 current dashboards support it. Disable duplicate summaries and automatic fixes.
