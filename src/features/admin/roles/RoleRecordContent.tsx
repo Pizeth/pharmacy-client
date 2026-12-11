@@ -3,7 +3,7 @@ import { ResourceBadge as Chip, ResourceStatusBadge } from "@/components/Tables/
 import NextLink from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Typography } from "@mui/material";
-import { AdminPanelSettingsOutlined, GroupsOutlined, PolicyOutlined, InfoOutlined, PaletteOutlined, DeleteOutline } from "@mui/icons-material";
+import { AdminPanelSettingsOutlined, GroupsOutlined, PolicyOutlined, InfoOutlined, PaletteOutlined, DeleteOutlined } from "@mui/icons-material";
 import { RecordHero, RecordCard, RecordFacts, RecordMetrics } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
 import { ResourceTableLoading } from "@/components/Tables/ResourceTableLoading";
@@ -38,7 +38,7 @@ export function RoleRecordContent({ record, metadata }: { readonly record: Appli
       <RecordCard title="Badge & identity" icon={<PaletteOutlined />}><RecordFacts items={[{ label: "Role name", value: record.name }, { label: "Icon key", value: record.icon ?? "No custom icon" }, { label: "Badge HEX", value: record.color ?? "Theme default (no custom color stored)" }]} /></RecordCard>
       <RecordCard title="Record information" icon={<InfoOutlined />}><RecordFacts items={[{ label: "Created", value: formatAdminDate(record.createdAt) }, { label: "Last updated", value: formatAdminDate(record.updatedAt) }, ]} /></RecordCard>
       <RecordCard title="Administration"><Typography variant="body2" color="text.secondary">{record.isProtected ? "The bootstrap role name, enabled state and permissions are protected. Its display metadata can be edited." : record.userCount ? "Reassign all users before deleting this role. Its audit history is retained." : "This unassigned custom role can be deleted after confirmation."}</Typography>
-        {!record.isProtected && record.userCount === 0 && <Button component={NextLink} href={`/admin/roles/delete/${record.id}`} color="primary" startIcon={<DeleteOutline />}>Delete role</Button>}
+        {!record.isProtected && record.userCount === 0 && <Button component={NextLink} href={`/admin/roles/delete/${record.id}`} color="primary" startIcon={<DeleteOutlined />}>Delete role</Button>}
       </RecordCard>
     </S.Aside></S.Layout>
   </>;

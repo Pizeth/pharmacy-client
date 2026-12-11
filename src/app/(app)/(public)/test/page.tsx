@@ -14,6 +14,9 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { API_URL } from "@/types/constants";
+import { styled } from "@mui/material/styles";
+
+const DiagnosticsHeading = styled(Typography, { name: "DiagnosticsHeading", slot: "Root" })({ fontWeight: "bold" });
 
 export default function ApiTester() {
   const [url, setUrl] = useState(`${API_URL}/api/v1/i18n/keys/query`);
@@ -108,9 +111,9 @@ export default function ApiTester() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h5" gutterBottom fontWeight="bold">
+      <DiagnosticsHeading variant="h5" gutterBottom>
         API Client
-      </Typography>
+      </DiagnosticsHeading>
 
       <Paper sx={{ p: 3, mb: 3 }}>
         {/* Request Bar */}
@@ -165,7 +168,7 @@ export default function ApiTester() {
               rows={4}
               value={headers}
               onChange={(e) => setHeaders(e.target.value)}
-              inputProps={{ style: { fontFamily: "monospace" } }}
+              slotProps={{ htmlInput: { style: { fontFamily: "monospace" } } }}
             />
           </Grid>
 
@@ -179,7 +182,7 @@ export default function ApiTester() {
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              inputProps={{ style: { fontFamily: "monospace" } }}
+              slotProps={{ htmlInput: { style: { fontFamily: "monospace" } } }}
             />
           </Grid>
         </Grid>

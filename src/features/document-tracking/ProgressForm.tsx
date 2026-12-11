@@ -1,6 +1,6 @@
 "use client";
 import { FormActions } from "@/components/forms/FormActions";
-import { AccountTreeOutlined, ArchiveOutlined, CallMade, FormatListNumbered, Inventory2Outlined, NotesOutlined, PersonOutline, SwapHorizOutlined, UndoOutlined } from "@mui/icons-material";
+import { AccountTreeOutlined, ArchiveOutlined, CallMade, FormatListNumbered, Inventory2Outlined, NotesOutlined, PersonOutlined, SwapHorizOutlined, UndoOutlined } from "@mui/icons-material";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
@@ -218,7 +218,7 @@ export function ProgressForm({
           <S.FieldGrid>
             <SelectField
               name="assignedToId"
-              iconStart={<PersonOutline />}
+              iconStart={<PersonOutlined />}
               label="Receiving handler"
               required
               disabled={mutation.isPending}

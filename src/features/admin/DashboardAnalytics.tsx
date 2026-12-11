@@ -1,14 +1,14 @@
 "use client";
 import { useId } from "react";
 import { Chip, Typography } from "@mui/material";
-import { PeopleOutline, DescriptionOutlined, TranslateOutlined, TrendingUp } from "@mui/icons-material";
+import { PeopleOutlined, DescriptionOutlined, TranslateOutlined, TrendingUp } from "@mui/icons-material";
 import ArrowUpRight from "@mui/icons-material/NorthEast";
 import * as S from "./social/styles";
 import { DashboardSystemMonitor } from "./DashboardSystemMonitor";
 const weeks = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const activity = [124, 186, 142, 230, 198, 276, 244];
 const metrics = [
-  { label: "Total users", value: "1,284", change: "+12.8% this month", tone: "info", Icon: PeopleOutline },
+  { label: "Total users", value: "1,284", change: "+12.8% this month", tone: "info", Icon: PeopleOutlined },
   { label: "Documents", value: "368", change: "+24 this month", tone: "secondary", Icon: DescriptionOutlined },
   { label: "Translation keys", value: "2,416", change: "96% coverage", tone: "success", Icon: TranslateOutlined },
   { label: "Weekly visits", value: "8,942", change: "+18.4% this week", tone: "warning", Icon: TrendingUp },

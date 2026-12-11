@@ -2,7 +2,7 @@
 import { ResourceBadge as Chip } from "@/components/Tables/ResourceBadge";
 import { UserAccountStatus } from "./UserAccountStatus";
 import { Link, Typography } from "@mui/material";
-import MailOutline from "@mui/icons-material/MailOutline";
+import MailOutlined from "@mui/icons-material/MailOutlined";
 import PhoneOutlined from "@mui/icons-material/PhoneOutlined";
 import { safeSocialUrl } from "../social/api";
 import { RoleBadge } from "./UserIdentity";
@@ -28,7 +28,7 @@ export function UserProfileHeader({ user, isSelf }: { readonly user: AdminUserDe
         </S.ProfileHeading>
       </S.ProfileIdentity>
       <S.ProfileContact>
-        <Link href={`mailto:${encodeURIComponent(user.email)}`} underline="hover"><MailOutline aria-hidden="true" /><span>{user.email}</span></Link>
+        <Link href={`mailto:${encodeURIComponent(user.email)}`} underline="hover"><MailOutlined aria-hidden="true" /><span>{user.email}</span></Link>
         {phone && (telephone ? <Link href={`tel:${telephone}`} underline="hover"><PhoneOutlined aria-hidden="true" /><span>{phone}</span></Link> : <Typography variant="body2">{phone}</Typography>)}
       </S.ProfileContact>
     </S.ProfileBody>

@@ -1,5 +1,10 @@
 import { LinearProgressWithLabelProps } from "@/types/Types";
 import { LinearProgress, Typography, Box, Theme } from "@mui/material";
+import { styled } from "@mui/material/styles";
+
+const ProgressRow = styled(Box, { name: "ProgressRow", slot: "Root" })({ display: "flex", alignItems: "center" });
+const ProgressTrack = styled(Box, { name: "ProgressTrack", slot: "Root" })(({ theme }) => ({ width: "100%", marginRight: theme.spacing(1) }));
+const ProgressValue = styled(Box, { name: "ProgressValue", slot: "Root" })({ minWidth: 35 });
 
 // export const LinearProgressWithLabel = (
 //   props: LinearProgressProps & { value: number },
@@ -34,8 +39,8 @@ const LinearProgressWithLabel = ({
   };
 
   return (
-    <Box display="flex" alignItems="center">
-      <Box width="100%" mr={1}>
+    <ProgressRow>
+      <ProgressTrack>
         <LinearProgress
           {...props}
           variant="determinate"
@@ -46,13 +51,13 @@ const LinearProgressWithLabel = ({
             },
           }}
         />
-      </Box>
-      <Box minWidth={35} className="text-center">
+      </ProgressTrack>
+      <ProgressValue className="text-center">
         <Typography variant="caption" sx={{ color: color }}>
           {`${Math.round(value)}%`}
         </Typography>
-      </Box>
-    </Box>
+      </ProgressValue>
+    </ProgressRow>
   );
 
   // return (

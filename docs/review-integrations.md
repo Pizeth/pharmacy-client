@@ -15,10 +15,13 @@ Do not enable paid trials, AI credits or automatic formatter/fix commits during 
 
 ## Review policy
 
-CodeRabbit remains the primary reviewer. Its latest setup-PR comments state that automatic reviews are skipped for repositories with fewer than ten stars; request reviews manually when available. Batch development in draft PRs
-and request review after a coherent update; avoid repeated review requests during
-provider cooldowns. Backup findings are suggestions to verify, not permission to
-bypass CI or merge unresolved authorization concerns.
+CodeRabbit and Qodex are the final review step. Batch fixes in draft PRs and
+request them manually only after CI and all other applicable checks and reviews
+are green on the latest commit. Apply the same gate after a new push before
+requesting either bot again. Both services have limited review quotas.
+Before merging, confirm that CodeRabbit and Qodex both reviewed the exact PR
+head commit being merged and that all valid findings are resolved. Any push
+that changes the PR head requires fresh reviews from both bots.
 
 Configure diffray, cubic and Sourcery as manual/label-gated backups where their
 current dashboards support it. Disable duplicate summaries and automatic fixes.
@@ -101,7 +104,8 @@ https://app.deepsource.com/gh/Pizeth/pharmacy-client and https://app.deepsource.
 ## Qodex and full-baseline follow-up (8 November 2026)
 
 Operator-observed settings: both public repositories are linked to the Qodex project.
-Automatic reviews and approvals are off; use `@qodex-ai review` when a backup is needed.
+Automatic reviews and approvals are off. Use `@qodex-ai review` after the final
+review gate above is met.
 Minor correctness findings are posted; lower-severity style notes are grouped. The
 existing free plan is selected. No application credentials or Codex tokens were shared.
 Do not treat a neutral check as a clean review: inspect its title for incomplete,

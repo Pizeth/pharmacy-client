@@ -24,7 +24,7 @@ const ToolbarActionsRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarActions",
   overridesResolver: (_props, styles) => styles.toolbarActions,
-})({ flexShrink: 0 });
+})({ alignItems: "center", flexShrink: 0 });
 
 export interface DataTableToolbarActionsProps<TData extends RowData> {
   readonly table: MuiDataTableInstance<TData>;
@@ -64,7 +64,6 @@ export function DataTableToolbarActions<TData extends RowData>(
     <ToolbarActionsRoot
       className={dataTableClasses.toolbarActions}
       direction="row"
-      alignItems="center"
       spacing={0.25}
     >
       <GlobalStyles styles={tablePrintStyles} />

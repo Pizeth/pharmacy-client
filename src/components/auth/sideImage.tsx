@@ -14,6 +14,8 @@ import { filt, hi, hii, wee } from "@/theme/keyframes";
 import { makePulseVars, makePulseKeyframes } from "@/utils/themeUtils";
 import Icons from "../icons/components/socials";
 
+const SocialLinksHeading = styled(Typography, { name: "SocialLinksHeading", slot: "Root" })({ fontWeight: 700 });
+
 const moul = Moul({
   subsets: ["khmer", "latin"],
   weight: "400",
@@ -351,9 +353,9 @@ SideImage.footer = ({
   children: React.ReactNode;
 }) => (
   <FooterWrapper>
-    <Typography variant="subtitle2" fontWeight={700} align="center">
+    <SocialLinksHeading variant="subtitle2" align="center">
       {title}
-    </Typography>
+    </SocialLinksHeading>
     <IconsWrapper>{children}</IconsWrapper>
   </FooterWrapper>
 );

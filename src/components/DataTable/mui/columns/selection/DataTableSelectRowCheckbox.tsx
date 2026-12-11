@@ -86,8 +86,10 @@ export function DataTableSelectRowCheckbox() {
           checked={checked}
           indeterminate={indeterminate}
           disabled={disabled}
-          inputProps={{
-            "aria-label": `Select row ${row.id}`,
+          slotProps={{
+            input: {
+              "aria-label": `Select row ${row.id}`,
+            },
           }}
           /**
            * Delegate selection behavior completely to TanStack.

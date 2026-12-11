@@ -20,7 +20,7 @@ export function showFieldIssue<T extends FieldValues>(
 ) {
   const name = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
     ? target.name
-    : target instanceof HTMLElement && target.getAttribute("role") === "combobox"
+    : target instanceof HTMLElement
       ? target.closest<HTMLElement>("[data-form-field]")?.dataset.formField
       : undefined;
   if (!name) return;

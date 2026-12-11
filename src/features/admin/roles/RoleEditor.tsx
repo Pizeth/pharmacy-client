@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button } from "@mui/material";
-import { EditOutlined, DeleteOutline } from "@mui/icons-material";
+import { EditOutlined, DeleteOutlined } from "@mui/icons-material";
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { ResourceFormLoading } from "@/components/forms/ResourceFormLoading";
@@ -43,7 +43,7 @@ export function RoleEditor({
       title={`${mode === "create" ? "Create" : mode === "edit" ? "Edit" : "Delete"} role`}
       subtitle={record.data?.name}
       pending={pending}
-      icon={mode === "edit" ? <EditOutlined /> : mode === "delete" ? <DeleteOutline /> : <AdminPanelSettingsOutlined />}
+      icon={mode === "edit" ? <EditOutlined /> : mode === "delete" ? <DeleteOutlined /> : <AdminPanelSettingsOutlined />}
       onClose={close}
       maxWidth="md"
       dedicatedPageHref={`/admin/roles/${mode}${id ? `/${id}` : ""}`}

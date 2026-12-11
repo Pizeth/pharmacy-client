@@ -8,6 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Pull request review order
+
+Request CodeRabbit and Qodex manually only after CI and every other applicable
+PR check and review are green on the latest commit. Batch fixes before
+requesting them to conserve their review quotas. After a new push, check all
+other results again before requesting another review from either bot.
+Before merging, confirm that CodeRabbit and Qodex both reviewed the exact PR
+head commit being merged and that all valid findings are resolved. Any push
+that changes the PR head requires fresh reviews from both bots.
+
 ## Application presentation and feature organization
 
 Read `docs/hrd-architecture.md` before changing HRD or its former Link feature.
@@ -148,3 +158,11 @@ ask the user to sign in there. Resume verification after sign-in.
 If the built-in browser tools are unavailable, continue terminal and automated
 checks and report the specific visual verification that remains pending.
 Do not substitute an external browser automatically.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

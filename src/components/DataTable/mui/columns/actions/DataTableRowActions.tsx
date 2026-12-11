@@ -16,7 +16,7 @@ const RowActionsRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "RowActions",
   overridesResolver: (_props, styles) => styles.rowActions,
-})(({ theme }) => getRowActionGroupStyles(theme));
+})(({ theme }) => ({ ...getRowActionGroupStyles(theme), alignItems: "center", justifyContent: "center" }));
 
 export interface DataTableRowActionsProps<TData extends RowData> {
   /**
@@ -117,8 +117,6 @@ export function DataTableRowActions<TData extends RowData>(
     <RowActionsRoot
       className={dataTableClasses.rowActions}
       direction="row"
-      alignItems="center"
-      justifyContent="center"
     >
       {inlineActions.map((action) => (
         <DataTableRowActionButton<TData>

@@ -15,6 +15,7 @@ const PaginationActionsRoot = styled(Stack, {
   slot: "PaginationActions",
   overridesResolver: (_props, styles) => styles.paginationActions,
 })({
+  alignItems: "center",
   height: 28,
 });
 const PaginationButtonRoot = styled(IconButton, {
@@ -58,7 +59,6 @@ export function DataTablePaginationActions(
     <PaginationActionsRoot
       className={dataTableClasses.paginationActions}
       direction="row"
-      alignItems="center"
       spacing={0.25}
     >
       {showFirstLastButtons && (

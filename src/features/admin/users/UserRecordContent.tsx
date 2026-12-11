@@ -4,7 +4,7 @@ import { UserAccountStatus, UserEmailVerificationBadge } from "./UserAccountStat
 import NextLink from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Link, Typography } from "@mui/material";
-import { PersonOutline, AccountCircleOutlined, VpnKeyOutlined, LoginOutlined, Fingerprint, BadgeOutlined, ShareOutlined, DeleteOutline, LinkOutlined, LinkOffOutlined } from "@mui/icons-material";
+import { PersonOutlined, AccountCircleOutlined, VpnKeyOutlined, LoginOutlined, Fingerprint, BadgeOutlined, ShareOutlined, DeleteOutlined, LinkOutlined, LinkOffOutlined } from "@mui/icons-material";
 import { RecordCard, RecordFacts } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
 import { formatAdminDate } from "@/lib/utils/adminDate";
@@ -25,7 +25,7 @@ function UserRecordInformation({ user }: { user: AdminUserDetail }) {
 
 function UserProfileContact({ user }: { user: AdminUserDetail }) {
   const name = user.profile ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : null;
-  return <RecordCard title="Profile & contact" icon={<PersonOutline />} description="Personal details attached to the account.">
+  return <RecordCard title="Profile & contact" icon={<PersonOutlined />} description="Personal details attached to the account.">
         {user.profile ? <><RecordFacts items={[{ label: "Full name", value: name || "Not set" }, { label: "Phone", value: user.profile.phone || "Not set" }, { label: "Profile email", value: user.profile.email || "Not set" }]} /><div><Typography component="h3" variant="subtitle2">Biography</Typography><S.Prose variant="body2" color="text.secondary">{user.profile.bio || "No biography has been provided."}</S.Prose></div></> : <Alert severity="info">No profile linked to this user.</Alert>}
       </RecordCard>;
 }
@@ -48,7 +48,7 @@ export function UserRecordContent({ user, isSelf, canManageRole }: { readonly us
       </RecordCard>
     </S.Main><S.Aside data-record-sidebar>
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
-      <RecordCard title="Account administration"><Typography variant="body2" color="text.secondary">{isSelf ? "You are viewing your own account. Self-deletion is unavailable here." : "Deleting an account requires a separate confirmation. Review its profile and connected accounts first."}</Typography>{!isSelf && <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} color="primary" startIcon={<DeleteOutline />}>Delete user</Button>}</RecordCard>
+      <RecordCard title="Account administration"><Typography variant="body2" color="text.secondary">{isSelf ? "You are viewing your own account. Self-deletion is unavailable here." : "Deleting an account requires a separate confirmation. Review its profile and connected accounts first."}</Typography>{!isSelf && <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>}</RecordCard>
       <UserRecordInformation user={user} />
     </S.Aside></S.Layout>
   </>;

@@ -1,4 +1,7 @@
 export type HrdSlotKey =
+  | "carouselDocumentTitle"
+  | "documentHeading"
+  | "resourceLinkLabel"
   | "contactMapCanvas"
   | "contactFormSection" | "contactForm" | "contactFields" | "contactSendButton" | "contactCarousel" | "contactCarouselImage"
   | "contactPageGrid" | "contactHours"

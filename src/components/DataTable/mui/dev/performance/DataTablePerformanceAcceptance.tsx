@@ -62,6 +62,10 @@ import { WindowedPerformanceTable } from "./WindowedPerformanceTable";
 import { createRenderDiagnosticCollector, type RenderDiagnosticCollector } from "./renderDiagnosticCollector";
 import type { MuiDataTableInstance } from "../../table";
 
+const DiagnosticActions = styled(Stack, { name: "DiagnosticActions", slot: "Root" })({ flexWrap: "wrap" });
+const PerformanceControls = styled(Stack, { name: "PerformanceControls", slot: "Root" })(({ theme }) => ({ alignItems: "stretch", [theme.breakpoints.up("md")]: { alignItems: "center" } }));
+const PerformanceActions = styled(Stack, { name: "PerformanceActions", slot: "Root" })({ flexWrap: "wrap" });
+
 /** Creates an RTL variant of the fixture theme without mutating the original theme. */
 const withRtlDirection = (theme: Theme): Theme => ({ ...theme, direction: "rtl" });
 
@@ -580,10 +584,9 @@ export const PerformanceTable =
       const content = (
         <>
           {diagnostics && <DataTableDiagnosticCommit layer="owner" id="owner" />}
-          <Stack
+          <DiagnosticActions
             direction="row"
             spacing={1}
-            flexWrap="wrap"
             useFlexGap
           >
             <Button
@@ -643,7 +646,7 @@ export const PerformanceTable =
                 });
               }}>Pin sample rows</Button>
             )}
-          </Stack>
+          </DiagnosticActions>
 
           <TableSurfaceRoot
             ref={
@@ -900,7 +903,7 @@ export function DataTablePerformanceAcceptance() {
       </Typography>
 
       <ControlsRoot variant="outlined">
-        <Stack
+        <PerformanceControls
           direction={{
             xs:
               "column",
@@ -908,12 +911,6 @@ export function DataTablePerformanceAcceptance() {
               "row",
           }}
           spacing={2}
-          alignItems={{
-            xs:
-              "stretch",
-            md:
-              "center",
-          }}
         >
           <FormControl
             size="small"
@@ -1052,11 +1049,11 @@ export function DataTablePerformanceAcceptance() {
           >
             Reset measurement
           </Button>
-        </Stack>
+        </PerformanceControls>
       </ControlsRoot>
 
       <MetricsRoot variant="outlined">
-        <Stack
+        <PerformanceActions
           direction={{
             xs:
               "column",
@@ -1064,7 +1061,6 @@ export function DataTablePerformanceAcceptance() {
               "row",
           }}
           spacing={3}
-          flexWrap="wrap"
           useFlexGap
         >
           <Typography variant="body2">
@@ -1130,7 +1126,7 @@ export function DataTablePerformanceAcceptance() {
               domCounts.cards
             }
           </Typography>
-        </Stack>
+        </PerformanceActions>
       </MetricsRoot>
 
       <Button onClick={() => {
