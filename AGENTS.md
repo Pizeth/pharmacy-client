@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Pull request review order
+
+Request CodeRabbit and Qodex manually only after CI and all other applicable checks and reviews are green on the latest commit. The Stage 1 gate also applies to same-repository PRs targeting master that are marked ready for review when STAGED_PR_REVIEW is enabled. For fork PRs, verify CI and the other applicable checks and reviews on the latest commit. Batch fixes and recheck those results after each push. Wait for both reviews to finish and resolve valid findings before merging.
+
 ## Application presentation and feature organization
 
 Read `docs/hrd-architecture.md` before changing HRD or its former Link feature.
@@ -148,3 +152,11 @@ ask the user to sign in there. Resume verification after sign-in.
 If the built-in browser tools are unavailable, continue terminal and automated
 checks and report the specific visual verification that remains pending.
 Do not substitute an external browser automatically.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
