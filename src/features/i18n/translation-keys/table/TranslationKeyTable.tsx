@@ -202,8 +202,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
       {
         id: "edit-selected",
         label: "Edit selected",
-        color: "error",
-        variant: "text",
+        color: "inherit",
         renderIcon: () => <EditOutlined fontSize="small" />,
         isDisabled: ({ selectedCount, selectedRows }) =>
           selectedCount !== 1 || selectedRows.length !== 1,
@@ -218,8 +217,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
       {
         id: "delete-selected",
         label: "Delete selected",
-        color: "primary",
-        variant: "text",
+        color: "error",
         renderIcon: () => <DeleteOutlined fontSize="small" />,
         isDisabled: ({ selectedCount, selectedRows }) =>
           selectedCount !== 1 || selectedRows.length !== 1,
@@ -657,16 +655,8 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
             clearable: true,
 
             /**
-             * The generic selection bar owns the selected-count status.
-             *
-             * TranslationKey contributes resource identity only when
-             * exactly one loaded row is selected, so the left footer
-             * reads like:
-             *
-             *   1 row selected   auth_email   Edit selected   Delete selected
-             *
-             * Multi-selection intentionally falls back to count-only
-             * status because 7.5 introduces no bulk mutation contract.
+             * Show the key when exactly one loaded row is selected.
+             * The toolbar already displays the selection count.
              */
             renderStartContent: ({ selectedCount, selectedRows }) => {
               const selected =

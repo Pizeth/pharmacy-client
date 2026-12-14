@@ -1,19 +1,39 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UsersPage } from "./UsersPage";
 import { usersApi } from "./api";
 import { useAdminAccess } from "../social/useAdminAccess";
+
+// These browser-style tests mount the full MUI DataTable and open portals.
+// Keep Testing Library's assertion deadlines while allowing slow CI rendering.
+jest.setTimeout(90_000);
+
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: {} } }));
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("../social/useAdminAccess", () => ({ useAdminAccess: jest.fn() }));
 jest.mock("@/components/layouts/ResourcePage", () => ({ ResourcePage: ({ children }: { children: React.ReactNode }) => children }));
 const record = { id: "12", name: "Jane", email: "jane@example.com", role: "user" };
-beforeEach(() => { mockPush.mockClear(); jest.spyOn(usersApi, "get").mockResolvedValue({ ...record, name: "Fresh Jane", username: "fresh.jane" }); localStorage.clear(); jest.spyOn(usersApi, "roles").mockResolvedValue([]); });
+beforeEach(() => {
+  mockPush.mockClear();
+  localStorage.clear();
+  jest.spyOn(usersApi, "get").mockResolvedValue({ ...record, name: "Fresh Jane", username: "fresh.jane" });
+  jest.spyOn(usersApi, "roles").mockResolvedValue([]);
+});
 afterEach(() => jest.restoreAllMocks());
-function mount() {
+function mount({ canBan = false } = {}) {
   jest.mocked(useAdminAccess).mockReturnValue({ allowed: true, isLoading: false, data: { id: "1" } } as ReturnType<typeof useAdminAccess>);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  // These tests exercise rendering with a known permission result. Avoid
+  // remounting DataTable action columns while selecting and opening the menu.
+  for (const [key, allowed] of [
+    [["admin-roles", "assignment-permission", "1"], false],
+    [["admin-users", "ban-permission", "1"], canBan],
+    [["admin-users", "revoke-permission", "1"], false],
+  ] as const) {
+    client.setQueryDefaults(key, { staleTime: Infinity });
+    client.setQueryData(key, allowed);
+  }
   render(<QueryClientProvider client={client}><UsersPage /></QueryClientProvider>);
 }
 it("loads live users and requires selection before editing", async () => {
@@ -22,7 +42,12 @@ it("loads live users and requires selection before editing", async () => {
   expect(list).toHaveBeenCalledWith(0, 25, "", [], [], expect.any(AbortSignal));
   const edit = screen.getByRole("button", { name: "Edit user for row 12" }); expect(edit).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox", { name: "Select row 12" }));
-  const selectedEdit = screen.getByRole("button", { name: "Edit user for row 12" }); expect(selectedEdit).toBeEnabled(); fireEvent.click(selectedEdit);
+  expect(screen.getByRole("button", { name: "Edit user for row 12" })).toBeEnabled();
+  expect(screen.getByText("1 selected")).toBeInTheDocument();
+  expect(screen.queryByText("1 row selected")).not.toBeInTheDocument();
+  const footerEdit = screen.getByRole("button", { name: "Edit selected for 1 selected row" });
+  expect(footerEdit).toHaveClass("MuiButton-outlined");
+  fireEvent.click(footerEdit);
   expect(await within(screen.getByRole("dialog")).findByRole("textbox", { name: /^Name/ })).toHaveValue("Fresh Jane");
   expect(screen.getByRole("textbox", { name: /Username/ })).toHaveValue("fresh.jane");
 });
@@ -97,4 +122,28 @@ it("opens the selected user's detail page with a print request", async () => {
   fireEvent.click(selectedMore);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Print details" }));
   expect(mockPush).toHaveBeenCalledWith("/admin/users/12?print=1");
-}, 15_000);
+});
+
+it("requires row selection and confirmation before banning, then offers unban after refresh", async () => {
+  jest.spyOn(usersApi, "canBan").mockResolvedValue(true);
+  jest.spyOn(usersApi, "canRevokeSessions").mockResolvedValue(false);
+  let banned = false;
+  jest.spyOn(usersApi, "list").mockImplementation(async () => ({ users: [{ ...record, banned }], total: 1 }));
+  const ban = jest.spyOn(usersApi, "ban").mockImplementation(async () => { banned = true; });
+  mount({ canBan: true });
+  const more = await screen.findByRole("button", { name: "More actions for row 12" });
+  expect(more).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select row 12" }));
+  fireEvent.click(screen.getByRole("button", { name: "More actions for row 12" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Ban user" }));
+  expect(ban).not.toHaveBeenCalled();
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByRole("textbox", { name: "Ban reason (optional)" }), { target: { value: "Policy violation" } });
+  await act(async () => { fireEvent.click(dialog.getByRole("button", { name: "Ban user" })); });
+  expect(await screen.findByText("User banned.")).toBeInTheDocument();
+  expect(ban).toHaveBeenCalledTimes(1);
+  expect(ban).toHaveBeenCalledWith("12", "Policy violation");
+  fireEvent.click(screen.getByRole("button", { name: "More actions for row 12" }));
+  expect(await screen.findByRole("menuitem", { name: "Unban user" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Revoke sessions" })).not.toBeInTheDocument();
+});

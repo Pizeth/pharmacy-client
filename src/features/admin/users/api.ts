@@ -46,6 +46,21 @@ function unwrap<T>(result: { data: T; error: null } | { data: null; error: { mes
   return result.data as NonNullable<T>;
 }
 export const usersApi = {
+  async canBan() {
+    return unwrap(await authClient.admin.hasPermission({ permissions: { user: ["ban"] } })).success;
+  },
+  async canRevokeSessions() {
+    return unwrap(await authClient.admin.hasPermission({ permissions: { session: ["revoke"] } })).success;
+  },
+  async ban(id: string, reason: string) {
+    unwrap(await authClient.admin.banUser({ userId: id, banReason: reason.trim() || undefined }));
+  },
+  async unban(id: string) {
+    unwrap(await authClient.admin.unbanUser({ userId: id }));
+  },
+  async revokeSessions(id: string) {
+    unwrap(await authClient.admin.revokeUserSessions({ userId: id }));
+  },
   async uploadInitialAvatar(userId: string, file: File) {
     const id = Number(userId);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647 || String(id) !== userId) {

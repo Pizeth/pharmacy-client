@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { ResourceBadge as Chip } from "@/components/Tables/ResourceBadge";
 import { UserAccountStatus, UserEmailVerificationBadge } from "./UserAccountStatus";
 import NextLink from "next/link";
@@ -30,7 +31,7 @@ function UserProfileContact({ user }: { user: AdminUserDetail }) {
       </RecordCard>;
 }
 
-export function UserRecordContent({ user, isSelf, canManageRole }: { readonly user: AdminUserDetail; readonly isSelf: boolean; readonly canManageRole: boolean }) {
+export function UserRecordContent({ user, isSelf, canManageRole, accountActions }: { readonly user: AdminUserDetail; readonly isSelf: boolean; readonly canManageRole: boolean; readonly accountActions?: ReactNode }) {
   const numericId = Number(user.id);
   const profiles = useQuery({ queryKey: ["admin-social", "user-profiles", user.id], queryFn: ({ signal }) => socialApi.profiles(numericId, signal), enabled: Number.isSafeInteger(numericId) && numericId > 0, retry: false });
   const verified = <UserEmailVerificationBadge verified={user.emailVerified} />;
@@ -48,7 +49,7 @@ export function UserRecordContent({ user, isSelf, canManageRole }: { readonly us
       </RecordCard>
     </S.Main><S.Aside data-record-sidebar>
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
-      <RecordCard title="Account administration"><Typography variant="body2" color="text.secondary">{isSelf ? "You are viewing your own account. Self-deletion is unavailable here." : "Deleting an account requires a separate confirmation. Review its profile and connected accounts first."}</Typography>{!isSelf && <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>}</RecordCard>
+      <RecordCard title="Account administration"><Typography variant="body2" color="text.secondary">{isSelf ? "You are viewing your own account. Self-deletion is unavailable here." : "Deleting an account requires a separate confirmation. Review its profile and connected accounts first."}</Typography>{accountActions}{!isSelf && <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>}</RecordCard>
       <UserRecordInformation user={user} />
     </S.Aside></S.Layout>
   </>;
