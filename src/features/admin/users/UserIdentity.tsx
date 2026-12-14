@@ -1,5 +1,5 @@
 "use client";
-import { ShieldOutlined as Shield, VerifiedUserOutlined as ShieldCheck, PersonOutline as UserRound, WorkspacePremiumOutlined as Crown, SettingsOutlined as Settings, GroupsOutlined as Users, LockOutlined as Lock, VerifiedOutlined as BadgeCheck } from "@mui/icons-material";
+import { ShieldOutlined as Shield, VerifiedUserOutlined as ShieldCheck, PersonOutlined as UserRound, WorkspacePremiumOutlined as Crown, SettingsOutlined as Settings, GroupsOutlined as Users, LockOutlined as Lock, VerifiedOutlined as BadgeCheck } from "@mui/icons-material";
 import { Typography } from "@mui/material";
 import { ResourceBadge } from "@/components/Tables/ResourceBadge";
 import type { AdminUser, UserRole } from "./api";

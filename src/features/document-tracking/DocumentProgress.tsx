@@ -1,13 +1,18 @@
 "use client";
 import { Step, StepLabel, Typography, useMediaQuery } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
-import PauseCircleOutline from "@mui/icons-material/PauseCircleOutline";
+import { styled, useTheme } from "@mui/material/styles";
+import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
+import PauseCircleOutlined from "@mui/icons-material/PauseCircleOutlined";
 import PendingOutlined from "@mui/icons-material/PendingOutlined";
 import CancelOutlined from "@mui/icons-material/CancelOutlined";
 import { activeStep, type TrackedDocument } from "./contracts";
 import * as S from "./styles";
 import { formatAdminDate } from "@/lib/utils/adminDate";
+
+const StepCaption = styled(Typography, {
+  name: "RazethDocumentProgress",
+  slot: "StepCaption",
+})({ display: "block" });
 
 const labels = {
   ACTIVE: "In progress",
@@ -22,9 +27,9 @@ export function DocumentStatus({
 }) {
   const Icon =
     status === "COMPLETED"
-      ? CheckCircleOutline
+      ? CheckCircleOutlined
       : status === "ON_HOLD"
-        ? PauseCircleOutline
+        ? PauseCircleOutlined
         : status === "CANCELLED"
           ? CancelOutlined
           : PendingOutlined;
@@ -87,24 +92,20 @@ export function DocumentProgress({
               error={step.status === "ACTIVE" && record.status === "CANCELLED"}
             >
               {step.name}
-              <Typography
-                component="span"
-                display="block"
+              <StepCaption
                 variant="caption"
                 color="text.secondary"
                 lang="km"
               >
                 {step.nameKh}
-              </Typography>
+              </StepCaption>
               {step.assignedTo && (
-                <Typography
-                  component="span"
-                  display="block"
+                <StepCaption
                   variant="caption"
                   color="text.secondary"
                 >
                   {step.assignedTo.name}
-                </Typography>
+                </StepCaption>
               )}
             </StepLabel>
           </Step>

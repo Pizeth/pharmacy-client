@@ -14,6 +14,9 @@ import type { CellData, Column, RowData } from "@tanstack/table-core";
 import type { MuiDataTableFeatures } from "../../features";
 import type { MuiDataTableInstance } from "../../table";
 import { DataTableColumnFilter } from "../filtering";
+import { styled } from "@mui/material/styles";
+
+const FilterActions = styled(Stack, { name: "FilterActions", slot: "Root" })({ justifyContent: "flex-end" });
 
 export interface DataTableColumnFilterPopoverProps<
   TData extends RowData,
@@ -132,7 +135,7 @@ export function DataTableColumnFilterPopover<
 
                 <Divider />
 
-                <Stack direction="row" spacing={1} justifyContent="flex-end">
+                <FilterActions direction="row" spacing={1}>
                   <Button
                     size="small"
                     disabled={!isFiltered}
@@ -146,7 +149,7 @@ export function DataTableColumnFilterPopover<
                   <Button size="small" variant="contained" onClick={onClose}>
                     Done
                   </Button>
-                </Stack>
+                </FilterActions>
               </Stack>
             </Box>
           );

@@ -10,6 +10,9 @@ import PasswordStrengthMeter from "../CustomComponents/PasswordStrengthMeter";
 import { useGlobalStore } from "@/lib/hooks/useGlobalStore";
 import { InputHelperText } from "./helpers/inputHelperText";
 import { useFormContext } from "react-hook-form";
+import { styled } from "@mui/material/styles";
+
+const PasswordInputRoot = styled(Box, { name: "PasswordInputRoot", slot: "Root" })({ width: "100%" });
 // import { FieldValues, UseFormClearErrors } from "react-hook-form";
 
 function useStrengthFeedback(name: string, enabled: boolean) {
@@ -148,7 +151,7 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
   //   return () => setLoading({ source: name, loading: false });
   // }, [name, setLoading]);
   return (
-    <Box width="100%">
+    <PasswordInputRoot>
       <BaseInput
         rootRef={containerRef}
         field={field}
@@ -190,7 +193,7 @@ const ControlledPasswordInput = (props: ControlledPasswordInputProps) => {
           // passwordFeedback=""
         />
       )}
-    </Box>
+    </PasswordInputRoot>
   );
 };
 

@@ -16,6 +16,12 @@ import { useRouter } from "next/navigation";
 import { useLogout } from "@refinedev/core";
 import { getDashboardDestination } from "@/lib/auth/dashboardDestination";
 import { PublicAction, Header, Wrapper } from "./Settings.styles";
+import { styled } from "@mui/material/styles";
+
+const SettingsHeading = styled(Typography, { name: "SettingsHeading", slot: "Root" })({ fontWeight: 700 });
+const ContactLabel = styled(Typography, { name: "ContactLabel", slot: "Root" })({ fontWeight: 500 });
+const PreferenceLabel = styled(Typography, { name: "PreferenceLabel", slot: "Root" })({ fontWeight: 500 });
+const ProfileHeading = styled(Typography, { name: "ProfileHeading", slot: "Root" })({ fontWeight: 700 });
 const PREFIX = "RazethUserSetting";
 const containerVariants = {
   open: {
@@ -116,11 +122,11 @@ export const UserMenu = (inProps: UserMenuProps) => {
           {authenticated && data && <Header>
               <Wrapper>
                 <AvatarContainer role={data.role} size="small" src={data.avatar} alt={data.name} fallback={data.name?.charAt(0)} />
-                <Typography variant="subtitle2" fontWeight={700}>
+                <SettingsHeading variant="subtitle2">
                   {data.name}
 
                   {data.isVerified && <VerifiedOutlined fontSize="inherit" color="primary" />}
-                </Typography>
+                </SettingsHeading>
                 <Typography variant="body2" color="text.secondary">
                   {data.email}
                 </Typography>
@@ -143,7 +149,7 @@ export const UserMenu = (inProps: UserMenuProps) => {
               router.push("/hrd/contact");
             }}>
                   <ListItemIcon><ContactSupportOutlined fontSize="small" /></ListItemIcon>
-                  <Typography variant="body2" fontWeight={500}>Contact us</Typography>
+                  <ContactLabel variant="body2">Contact us</ContactLabel>
                 </PublicAction>
               </motion.div>}
             {authenticated && [{
@@ -174,9 +180,9 @@ export const UserMenu = (inProps: UserMenuProps) => {
                     if (item.label === "Profile" || item.label === "Settings") router.push("/settings");
                   }}>
                     <ListItemIcon>{item.icon}</ListItemIcon>
-                    <Typography variant="body2" fontWeight={500}>
+                    <PreferenceLabel variant="body2">
                       {item.label}
-                    </Typography>
+                    </PreferenceLabel>
                   </Action>
                 </motion.div>)}
 
@@ -200,9 +206,9 @@ export const UserMenu = (inProps: UserMenuProps) => {
 
                   {isLoggingOut ? <CircularProgress size={16} color="inherit" /> : authenticated ? <LogoutOutlined fontSize="small" color="inherit" /> : <LoginOutlined fontSize="small" color="inherit" />}
                 </ListItemIcon>
-                <Typography variant="body2" fontWeight={700} color="textPrimary">
+                <ProfileHeading variant="body2" color="textPrimary">
                   {authLoading ? "Loading…" : isLoggingOut ? "Signing out..." : authenticated ? "Logout" : "Login"}
-                </Typography>
+                </ProfileHeading>
               </PublicAction>
             </motion.div>
           </Footer>

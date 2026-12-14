@@ -19,6 +19,9 @@ import type { MuiDataTableInstance } from "../../table";
 import { DataTableColumnManagerSection } from "./DataTableColumnManagerSection";
 import { getDataTableColumnRegion, reorderDataTableColumn } from "./ordering";
 import type { DataTableColumnManagerConfig } from "./types";
+import { styled } from "@mui/material/styles";
+
+const ColumnManagerTitle = styled(Typography, { name: "ColumnManagerTitle", slot: "Root" })({ fontWeight: 600 });
 
 export interface DataTableColumnManagerProps<
   TData extends RowData,
@@ -174,9 +177,9 @@ export function DataTableColumnManager<TData extends RowData>(
                 py: 1.5,
               }}
             >
-              <Typography id={titleId} variant="subtitle1" fontWeight={600}>
+              <ColumnManagerTitle id={titleId} variant="subtitle1">
                 Columns
-              </Typography>
+              </ColumnManagerTitle>
 
               <Typography
                 id={descriptionId}

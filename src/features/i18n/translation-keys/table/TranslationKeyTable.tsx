@@ -14,7 +14,7 @@ import {
 import type { TypographyProps } from "@mui/material";
 import {
   AddRounded,
-  DeleteOutline,
+  DeleteOutlined,
   EditOutlined,
   Refresh,
 } from "@mui/icons-material";
@@ -143,7 +143,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
         label: "Delete",
         inline: true,
         color: "primary",
-        renderIcon: () => <DeleteOutline fontSize="small" />,
+        renderIcon: () => <DeleteOutlined fontSize="small" />,
 
         /**
          * Keep destructive row commands aligned with the same explicit
@@ -220,7 +220,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
         label: "Delete selected",
         color: "primary",
         variant: "text",
-        renderIcon: () => <DeleteOutline fontSize="small" />,
+        renderIcon: () => <DeleteOutlined fontSize="small" />,
         isDisabled: ({ selectedCount, selectedRows }) =>
           selectedCount !== 1 || selectedRows.length !== 1,
         onClick: ({ selectedRows }) => {

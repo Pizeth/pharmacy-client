@@ -1,6 +1,6 @@
 // src/config/navConfig.tsx
 import RazShare from "@/components/icons/share";
-import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
+import PeopleOutlineIcon from "@mui/icons-material/PeopleOutlined";
 import AdminPanelSettings from "@mui/icons-material/AdminPanelSettings";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import TranslateIcon from "@mui/icons-material/Translate";

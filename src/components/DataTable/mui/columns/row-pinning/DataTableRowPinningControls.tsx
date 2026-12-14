@@ -11,6 +11,7 @@ const RowPinningControlsRoot = styled(Stack, {
   slot: "RowPinningControls",
   overridesResolver: (_props, styles) => styles.rowPinningControls,
 })({
+  alignItems: "center", justifyContent: "center",
   width: "100%",
   minWidth: 0,
 });
@@ -43,8 +44,6 @@ export function DataTableRowPinningControls(
       <RowPinningControlsRoot
         className={dataTableClasses.rowPinningControls}
         direction="row"
-        alignItems="center"
-        justifyContent="center"
         spacing={0.25}
       >
         <DataTableRowPinButton position="top" />
@@ -59,8 +58,6 @@ export function DataTableRowPinningControls(
     <RowPinningControlsRoot
       className={dataTableClasses.rowPinningControls}
       direction="row"
-      alignItems="center"
-      justifyContent="center"
     >
       <DataTableRowPinButton
         position={position}

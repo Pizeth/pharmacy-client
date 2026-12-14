@@ -10,7 +10,7 @@ import {
 } from "@mui/material";
 import {
   AddRounded,
-  DeleteOutline,
+  DeleteOutlined,
   EditOutlined,
   TranslateOutlined,
 } from "@mui/icons-material";
@@ -22,6 +22,8 @@ import {
   getTranslationKeyLocaleColor,
   TRANSLATION_KEY_LOCALE_OPTIONS,
 } from "../locales";
+
+const TranslationsHeading = styled(Typography, { name: "TranslationsHeading", slot: "Root" })({ fontWeight: 700 }) as typeof Typography;
 
 const COMPONENT_NAME = "RazethTranslationValuesPanel";
 
@@ -223,9 +225,9 @@ export function TranslationKeyTranslationsPanel(
         <TranslateOutlined />
 
         <HeaderTextRoot>
-          <Typography component="h3" variant="subtitle1" fontWeight={700}>
+          <TranslationsHeading component="h3" variant="subtitle1">
             Translations
-          </Typography>
+          </TranslationsHeading>
 
           <Typography component="p" variant="caption" color="text.secondary">
             {count} of {TRANSLATION_KEY_LOCALE_OPTIONS.length} supported locales
@@ -300,7 +302,7 @@ export function TranslationKeyTranslationsPanel(
                   size="small"
                   variant="text"
                   color="error"
-                  startIcon={<DeleteOutline />}
+                  startIcon={<DeleteOutlined />}
                   onClick={() => {
                     onDelete(
                       record,

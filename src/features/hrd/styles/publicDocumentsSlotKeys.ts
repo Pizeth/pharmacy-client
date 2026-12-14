@@ -1,4 +1,6 @@
 export type PublicDocumentsSlotKey =
+  | "contactRow"
+  | "documentCellTitle"
   | "actionLabel"
   | "actions"
   | "cardBody"

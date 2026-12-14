@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Typography } from "@mui/material";
-import { AddRounded, DeleteOutline, EditOutlined } from "@mui/icons-material";
+import { AddRounded, DeleteOutlined, EditOutlined } from "@mui/icons-material";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ResourceTableCreateButton } from "@/components/Tables/ResourceTableCreateButton";
 import { ResourceTableLoading } from "@/components/Tables/ResourceTableLoading";
@@ -34,7 +34,7 @@ export function SocialProviderPage() {
   const rowActions = useMemo<readonly DataTableRowAction<SocialProvider>[]>(() => [
       resourceViewAction<SocialProvider>(router.push, record => `/admin/social-provider/${encodeURIComponent(String(record.id))}`),
     { id: "edit", label: "Edit", color: "error", inline: true, renderIcon: () => <EditOutlined fontSize="small" />, isDisabled: ({ row }) => !row.getIsSelected(), onClick: ({ row }) => setEditor({ mode: "edit", record: row.original }) },
-    { id: "delete", label: "Delete", color: "primary", inline: true, renderIcon: () => <DeleteOutline fontSize="small" />, isDisabled: ({ row }) => !row.getIsSelected(), onClick: ({ row }) => setEditor({ mode: "delete", record: row.original }) },
+    { id: "delete", label: "Delete", color: "primary", inline: true, renderIcon: () => <DeleteOutlined fontSize="small" />, isDisabled: ({ row }) => !row.getIsSelected(), onClick: ({ row }) => setEditor({ mode: "delete", record: row.original }) },
     ...resourceRecordMenuActions<SocialProvider>({
       basePath: "/admin/social-provider",
       navigate: (path) => { router.push(path); },
@@ -58,7 +58,7 @@ export function SocialProviderPage() {
   }), [rowActions]);
   const selectionActions = useMemo<readonly DataTableBulkAction<SocialProvider>[]>(() => [
     { id: "edit-selected", label: "Edit selected", color: "error", renderIcon: () => <EditOutlined />, isDisabled: ({ selectedCount, selectedRows }) => selectedCount !== 1 || selectedRows.length !== 1, onClick: ({ selectedRows }) => { if (selectedRows.length === 1) setEditor({ mode: "edit", record: selectedRows[0].original }); } },
-    { id: "delete-selected", label: "Delete selected", color: "primary", renderIcon: () => <DeleteOutline />, isDisabled: ({ selectedCount, selectedRows }) => selectedCount !== 1 || selectedRows.length !== 1, onClick: ({ selectedRows }) => { if (selectedRows.length === 1) setEditor({ mode: "delete", record: selectedRows[0].original }); } },
+    { id: "delete-selected", label: "Delete selected", color: "primary", renderIcon: () => <DeleteOutlined />, isDisabled: ({ selectedCount, selectedRows }) => selectedCount !== 1 || selectedRows.length !== 1, onClick: ({ selectedRows }) => { if (selectedRows.length === 1) setEditor({ mode: "delete", record: selectedRows[0].original }); } },
   ], []);
 
   return <ResourcePage showHeader={false} title="Social providers" subtitle="Manage platforms, metadata and availability. Select a row to edit or delete it." maxWidth="xl"><S.Root data-page-content>

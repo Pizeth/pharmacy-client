@@ -23,6 +23,8 @@ import type {
   DataTableSelectionContext,
 } from "./types";
 
+const ClearSelectionLabel = styled(Typography, { name: "ClearSelectionLabel", slot: "Root" })({ fontWeight: "inherit" }) as typeof Typography;
+
 const SelectionBarRoot = styled(Box, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "SelectionBar",
@@ -65,6 +67,7 @@ const SelectionBarStartRoot = styled(Stack, {
   slot: "SelectionBarStart",
   overridesResolver: (_props, styles) => styles.selectionBarStart,
 })({
+  alignItems: "center",
   minWidth: 0,
   flex: "1 1 auto",
   flexWrap: "wrap",
@@ -86,12 +89,12 @@ const SelectionBarEndRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "SelectionBarEnd",
   overridesResolver: (_props, styles) => styles.selectionBarEnd,
-})({ minWidth: 0, flexWrap: "wrap" });
+})({ alignItems: "center", justifyContent: "flex-end", minWidth: 0, flexWrap: "wrap" });
 const SelectionBarStatusRoot = styled(Typography, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "SelectionBarStatus",
   overridesResolver: (_props, styles) => styles.selectionBarStatus,
-})({ whiteSpace: "nowrap" });
+})({ fontWeight: 600, whiteSpace: "nowrap" });
 const SelectionClearButtonRoot = styled(Button, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "SelectionClearButton",
@@ -188,13 +191,11 @@ export function DataTableSelectionBar<TData extends RowData>(
                 className={dataTableClasses.selectionBarStart}
                 data-embedded={embedded ? "true" : undefined}
                 direction="row"
-                alignItems="center"
                 spacing={1}
               >
                 <SelectionBarStatusRoot
                   className={dataTableClasses.selectionBarStatus}
                   variant="body2"
-                  fontWeight={600}
                   role="status"
                   aria-live="polite"
                   aria-atomic="true"
@@ -215,8 +216,6 @@ export function DataTableSelectionBar<TData extends RowData>(
               <SelectionBarEndRoot
                 className={dataTableClasses.selectionBarEnd}
                 direction="row"
-                alignItems="center"
-                justifyContent="flex-end"
                 spacing={0.5}
               >
                 {renderedEndContent}
@@ -251,13 +250,12 @@ export function DataTableSelectionBar<TData extends RowData>(
                       table.setRowSelection({});
                     }}
                   >
-                    <Typography
+                    <ClearSelectionLabel
                       component="span"
                       variant="body2"
-                      fontWeight="inherit"
                     >
                       Clear
-                    </Typography>
+                    </ClearSelectionLabel>
                   </SelectionClearButtonRoot>
                 )}
               </SelectionBarEndRoot>

@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { Alert, Button, Typography } from "@mui/material";
-import { PersonOutline as UserRound, MailOutline as Mail, LockOutlined, AccountCircleOutlined } from "@mui/icons-material";
+import { PersonOutlined as UserRound, MailOutlined as Mail, LockOutlined, AccountCircleOutlined } from "@mui/icons-material";
 import { TextField, PasswordField } from "@/components/inputs";
 import { usersApi, userInputSchema, createUserInputSchema, type AdminUser, type AdminUserInput, type UserMode } from "./api";
 import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";

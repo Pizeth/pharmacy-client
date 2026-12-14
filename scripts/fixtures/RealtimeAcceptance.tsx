@@ -10,6 +10,9 @@ import { useTranslationKeyDataTable } from "../../src/features/i18n/translation-
 import { translationKeyRefineDataProvider } from "../../src/features/i18n/translation-keys/refine/translationKeyRefineDataProvider";
 import { TRANSLATION_KEY_REFINE_DATA_PROVIDER_NAME } from "../../src/features/i18n/translation-keys/refine/translationKeyRefineDataTableAdapter";
 import { updateTranslationKey } from "../../src/features/i18n/translation-keys/api";
+import { styled } from "@mui/material/styles";
+
+const AcceptanceLayout = styled(Stack, { name: "AcceptanceLayout", slot: "Root" })(({ theme }) => ({ padding: theme.spacing(3) }));
 
 const unsupported = async (): Promise<never> => { throw new Error("Unsupported fixture operation"); };
 const fallback = { getList: unsupported, getOne: unsupported, create: unsupported,
@@ -26,7 +29,7 @@ function Table() {
     try { await updateTranslationKey(key.id, { description }); setResult("Saved through translation API"); }
     catch (error) { setResult(error instanceof Error ? error.message : "Save failed"); }
   };
-  return <Stack spacing={2} padding={3}>
+  return <AcceptanceLayout spacing={2}>
     <Typography variant="h5">Authenticated realtime acceptance</Typography>
     <Typography>{location.hostname === "localhost" ? "Session A" : "Session B"} · real cookies, database, production provider and DataTable</Typography>
     <Stack direction="row" spacing={2}>
@@ -39,7 +42,7 @@ function Table() {
     <output aria-label="Selected rows">{JSON.stringify(controller.table.state.rowSelection)}</output>
     <Box><DataTable table={controller.table} displayMode={mode} pagination={false}
       card={{ renderBody: ({ row }) => <Stack><Typography>{row.original.key}</Typography><Typography>{row.original.description}</Typography></Stack> }} /></Box>
-  </Stack>;
+  </AcceptanceLayout>;
 }
 function Acceptance() {
   const live = useMemo(() => createProductionLiveProvider({ enabled: true }), []);

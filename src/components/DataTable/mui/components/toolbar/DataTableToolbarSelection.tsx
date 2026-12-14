@@ -3,7 +3,7 @@
 // src/components/DataTable/mui/components/toolbar/DataTableToolbarSelection.tsx
 
 import { Chip, styled } from "@mui/material";
-import { CheckCircleOutline } from "@mui/icons-material";
+import { CheckCircleOutlined } from "@mui/icons-material";
 import { DATA_TABLE_COMPONENT_NAME, dataTableClasses } from "../../styles";
 import type { RowData } from "@tanstack/table-core";
 import type { MuiDataTableInstance } from "../../table";
@@ -43,7 +43,7 @@ export function DataTableToolbarSelection<TData extends RowData>(
           <ToolbarSelectionRoot
             className={dataTableClasses.toolbarSelection}
             size="small"
-            icon={<CheckCircleOutline />}
+            icon={<CheckCircleOutlined />}
             label={`${selectedCount} selected`}
             color="primary"
             variant="outlined"

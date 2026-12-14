@@ -176,8 +176,10 @@ export function DataTableColumnManagerItem<
           size="small"
           checked={visible}
           disabled={!canHide}
-          inputProps={{
-            "aria-label": `${visible ? "Hide" : "Show"} ${label}`,
+          slotProps={{
+            input: {
+              "aria-label": `${visible ? "Hide" : "Show"} ${label}`,
+            },
           }}
           onChange={(event) => {
             column.toggleVisibility(event.target.checked);

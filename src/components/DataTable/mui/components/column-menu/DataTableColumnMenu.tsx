@@ -71,10 +71,12 @@ export function DataTableColumnMenu<
             anchorEl={anchorEl}
             open={open}
             onClose={onClose}
-            MenuListProps={{
-              dense: true,
+            slotProps={{
+              list: {
+                dense: true,
 
-              "aria-label": `Actions for column ${column.id}`,
+                "aria-label": `Actions for column ${column.id}`,
+              },
             }}
           >
             {canFilter && (

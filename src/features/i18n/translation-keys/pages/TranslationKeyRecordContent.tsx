@@ -2,7 +2,7 @@
 import { ResourceBadge as Chip } from "@/components/Tables/ResourceBadge";
 import { useState } from "react";
 import { Alert, Button, Typography } from "@mui/material";
-import { TranslateOutlined, LanguageOutlined, CategoryOutlined, AddRounded, EditOutlined, DeleteOutline, InfoOutlined } from "@mui/icons-material";
+import { TranslateOutlined, LanguageOutlined, CategoryOutlined, AddRounded, EditOutlined, DeleteOutlined, InfoOutlined } from "@mui/icons-material";
 import { RecordHero, RecordCard, RecordFacts, RecordMetrics } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
 import { formatAdminDate } from "@/lib/utils/adminDate";
@@ -35,7 +35,7 @@ export function TranslationKeyRecordContent({ record, onChanged }: { readonly re
           <S.Badges><Typography component="h3" variant="h6">{getTranslationKeyLocaleLabel(value.locale)} translation</Typography><Chip size="small" color={getTranslationKeyLocaleColor(value.locale)} variant="outlined" label={value.locale} /></S.Badges>
           <S.Prose component="p" lang={value.locale} variant="body1">{value.value || "No text recorded."}</S.Prose>
           <RecordFacts items={[{ label: "Created", value: formatAdminDate(value.createdAt) }, { label: "Last updated", value: formatAdminDate(value.updatedAt) }]} />
-          <S.Actions><Button color="error" startIcon={<EditOutlined />} aria-label={`Edit ${getTranslationKeyLocaleLabel(value.locale)} translation`} onClick={() => setEditing(value)}>Edit translation</Button><Button color="primary" startIcon={<DeleteOutline />} aria-label={`Delete ${getTranslationKeyLocaleLabel(value.locale)} translation`} onClick={() => setDeleting(value)}>Delete translation</Button></S.Actions>
+          <S.Actions><Button color="error" startIcon={<EditOutlined />} aria-label={`Edit ${getTranslationKeyLocaleLabel(value.locale)} translation`} onClick={() => setEditing(value)}>Edit translation</Button><Button color="primary" startIcon={<DeleteOutlined />} aria-label={`Delete ${getTranslationKeyLocaleLabel(value.locale)} translation`} onClick={() => setDeleting(value)}>Delete translation</Button></S.Actions>
         </S.ListItem>)}</S.List> : <Alert severity="info">No translations yet. Add the first supported locale to start translating this key.</Alert>}
       </RecordCard>
     </S.Main><S.Aside data-record-sidebar>

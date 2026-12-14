@@ -13,6 +13,11 @@ import * as S from "./HrdHomePage.styles";
 import { useHomeScrollReveal } from "./useHomeScrollReveal";
 import { HrdCardCarousel } from "./HrdCardCarousel";
 import { HrdFaq } from "./HrdFaq";
+import { styled } from "@mui/material/styles";
+import { hrdSlot } from "../../styles/styled";
+
+const DocumentHeading = styled(Typography, hrdSlot("DocumentHeading"))({ fontWeight: 700 }) as typeof Typography;
+const ResourceLinkLabel = styled(Typography, hrdSlot("ResourceLinkLabel"))({ fontWeight: 700 });
 
 const featuredDocuments = PUBLIC_DOCUMENTS.slice(0, 3);
 const resources = PUBLIC_DOCUMENTS.slice(3, 7);
@@ -108,7 +113,7 @@ export function HrdHomePage() {
               </S.DocumentCover>
               <S.CardCopy>
                 <S.Category variant="caption">{document.category}</S.Category>
-                <Typography component="h3" variant="subtitle1" fontWeight={700}>{document.title}</Typography>
+                <DocumentHeading component="h3" variant="subtitle1">{document.title}</DocumentHeading>
                 <S.Secondary variant="body2">{document.description}</S.Secondary>
               </S.CardCopy>
             </S.DocumentCard>
@@ -129,9 +134,9 @@ export function HrdHomePage() {
       </S.Welcome>
 
       <S.QuickLinks ref={reveal} data-scroll-reveal="flip-up" aria-label="តំណភ្ជាប់រហ័ស">
-        <Link href="/hrd/documents"><FolderOpen aria-hidden="true" /><Typography variant="subtitle1" fontWeight={700}>បណ្ដុំឯកសារ</Typography><ArrowRight size={18} /></Link>
-        <a href="#hrd-resources"><FileText aria-hidden="true" /><Typography variant="subtitle1" fontWeight={700}>ទម្រង់ពាក្យស្នើសុំ</Typography><ArrowRight size={18} /></a>
-        <a href="#hrd-contact"><Mail aria-hidden="true" /><Typography variant="subtitle1" fontWeight={700}>ទំនាក់ទំនង</Typography><ArrowRight size={18} /></a>
+        <Link href="/hrd/documents"><FolderOpen aria-hidden="true" /><ResourceLinkLabel variant="subtitle1">បណ្ដុំឯកសារ</ResourceLinkLabel><ArrowRight size={18} /></Link>
+        <a href="#hrd-resources"><FileText aria-hidden="true" /><ResourceLinkLabel variant="subtitle1">ទម្រង់ពាក្យស្នើសុំ</ResourceLinkLabel><ArrowRight size={18} /></a>
+        <a href="#hrd-contact"><Mail aria-hidden="true" /><ResourceLinkLabel variant="subtitle1">ទំនាក់ទំនង</ResourceLinkLabel><ArrowRight size={18} /></a>
       </S.QuickLinks>
 
       <S.Section  id="hrd-resources" aria-labelledby="hrd-resources-heading">
@@ -143,7 +148,7 @@ export function HrdHomePage() {
           {resources.map((document) => (
             <S.ResourceCard data-effect-card ref={reveal} data-scroll-reveal="zoom-in" key={document.id} href="/hrd/documents">
               <FileText size={28} strokeWidth={1.5} aria-hidden="true" />
-              <Typography component="h3" variant="subtitle1" fontWeight={700}>{document.title}</Typography>
+              <DocumentHeading component="h3" variant="subtitle1">{document.title}</DocumentHeading>
               <S.Secondary variant="caption">{document.fileTypes.join(" · ")} / {document.fileSize}</S.Secondary>
               <ArrowRight size={18} aria-hidden="true" />
             </S.ResourceCard>

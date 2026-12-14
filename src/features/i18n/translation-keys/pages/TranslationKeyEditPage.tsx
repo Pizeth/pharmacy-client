@@ -14,6 +14,9 @@ import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { getTranslationKey } from "../api";
 import type { TranslationKey } from "../schemas";
 import { TranslationKeyEditForm } from "../forms";
+import { styled } from "@mui/material/styles";
+
+const FormActions = styled(Stack, { name: "FormActions", slot: "Root" })({ justifyContent: "flex-end" });
 
 export interface TranslationKeyEditPageProps {
   readonly recordId: number;
@@ -106,13 +109,12 @@ export function TranslationKeyEditPage(
         <Stack spacing={2}>
           <Alert severity="error">{loadError}</Alert>
 
-          <Stack
+          <FormActions
             direction={{
               xs: "column-reverse",
               sm: "row",
             }}
             spacing={1}
-            justifyContent="flex-end"
           >
             <Button
               type="button"
@@ -129,7 +131,7 @@ export function TranslationKeyEditPage(
             >
               Retry
             </Button>
-          </Stack>
+          </FormActions>
         </Stack>
       ) : record ? (
         <TranslationKeyEditForm

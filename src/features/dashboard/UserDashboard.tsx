@@ -5,13 +5,16 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useGetIdentity } from "@refinedev/core";
 import { Alert, Button, Typography } from "@mui/material";
-import { AccountCircleOutlined, ArrowForwardRounded, CheckCircleOutline, ContactSupportOutlined, DescriptionOutlined, EmailOutlined, HomeOutlined, PersonOutline, SecurityOutlined } from "@mui/icons-material";
+import { AccountCircleOutlined, ArrowForwardRounded, CheckCircleOutlined, ContactSupportOutlined, DescriptionOutlined, EmailOutlined, HomeOutlined, PersonOutlined, SecurityOutlined } from "@mui/icons-material";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { RouteContentLoading } from "@/components/layouts/RouteContentLoading";
 import { ResourceBadge } from "@/components/Tables/ResourceBadge";
 import { isSuperAdminRole } from "@/lib/auth/dashboardDestination";
 import type { DashboardIdentity } from "./types";
 import * as S from "./styles";
+import { styled } from "@mui/material/styles";
+
+const ShortcutTitle = styled(Typography, { name: "ShortcutTitle", slot: "Root" })({ fontWeight: 500 }) as typeof Typography;
 
 const links = [
   { title: "Documents", description: "Find forms, publications and downloadable files.", href: "/hrd/documents", Icon: DescriptionOutlined, tone: "info" },
@@ -22,7 +25,7 @@ const links = [
 
 function BooleanBadge({ value, yes, no }: { value?: boolean; yes: string; no: string }) {
   return <ResourceBadge size="small" color={value === true ? "success" : value === false ? "warning" : "default"}
-    icon={value === true ? <CheckCircleOutline /> : undefined} label={value === true ? yes : value === false ? no : "Not available"} />;
+    icon={value === true ? <CheckCircleOutlined /> : undefined} label={value === true ? yes : value === false ? no : "Not available"} />;
 }
 
 export function UserDashboard() {
@@ -49,14 +52,14 @@ export function DashboardContent({ user }: { user: DashboardIdentity }) {
   return <ResourcePage title="Dashboard" showHeader={false} maxWidth="xl"><S.Root>
     <S.Welcome>
       <S.Identity>
-        <S.UserAvatar src={user.avatar} alt={user.name || "Your avatar"}>{user.name?.trim().charAt(0).toUpperCase() || <PersonOutline />}</S.UserAvatar>
+        <S.UserAvatar src={user.avatar} alt={user.name || "Your avatar"}>{user.name?.trim().charAt(0).toUpperCase() || <PersonOutlined />}</S.UserAvatar>
         <div>
           <Typography variant="overline" color="text.secondary">Your workspace</Typography>
           <Typography component="h1" variant="h5">Welcome back{user.name ? `, ${user.name}` : ""}</Typography>
           {user.email && <Typography variant="body2" color="text.secondary">{user.email}</Typography>}
         </div>
       </S.Identity>
-      <ResourceBadge color="info" size="small" icon={<PersonOutline />} label={role} />
+      <ResourceBadge color="info" size="small" icon={<PersonOutlined />} label={role} />
     </S.Welcome>
 
     <S.Layout>
@@ -65,7 +68,7 @@ export function DashboardContent({ user }: { user: DashboardIdentity }) {
         <S.QuickLinks>
           {links.map(({ title, description, href, Icon, tone }) => <S.QuickLink key={href} component={NextLink} href={href} color="inherit">
             <S.Icon data-tone={tone}><Icon /></S.Icon>
-            <Typography component="span" variant="subtitle1" fontWeight={500}>{title}</Typography>
+            <ShortcutTitle component="span" variant="subtitle1">{title}</ShortcutTitle>
             <Typography component="span" variant="body2" color="text.secondary">{description}</Typography>
           </S.QuickLink>)}
         </S.QuickLinks>

@@ -71,10 +71,12 @@ export function DataTableColumnVisibilityButton<TData extends RowData>(
               anchorEl={anchorEl}
               open={open}
               onClose={handleClose}
-              MenuListProps={{
-                dense: true,
+              slotProps={{
+                list: {
+                  dense: true,
 
-                "aria-label": "Visible table columns",
+                  "aria-label": "Visible table columns",
+                },
               }}
             >
               {columns.map((column) => {

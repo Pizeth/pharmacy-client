@@ -95,8 +95,10 @@ export function DataTableSelectAllCheckbox() {
             size="small"
             checked={checked}
             indeterminate={indeterminate}
-            inputProps={{
-              "aria-label": "Select all rows on current page",
+            slotProps={{
+              input: {
+                "aria-label": "Select all rows on current page",
+              },
             }}
             onChange={(event) => {
               /**

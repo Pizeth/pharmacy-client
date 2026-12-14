@@ -7,6 +7,9 @@ import { PushPinOutlined } from "@mui/icons-material";
 import type { CellData, Column, RowData } from "@tanstack/table-core";
 import type { MuiDataTableFeatures } from "../../features";
 import { getColumnManagerLabel } from "./getColumnManagerLabel";
+import { styled } from "@mui/material/styles";
+
+const PinButtons = styled(Stack, { name: "PinButtons", slot: "Root" })({ alignItems: "center" });
 
 export interface DataTableColumnPinControlsProps<
   TData extends RowData,
@@ -52,9 +55,8 @@ export function DataTableColumnPinControls<
   };
 
   return (
-    <Stack
+    <PinButtons
       direction="row"
-      alignItems="center"
       spacing={0}
       sx={{
         flexShrink: 0,
@@ -130,6 +132,6 @@ export function DataTableColumnPinControls<
           />
         </IconButton>
       </Tooltip>
-    </Stack>
+    </PinButtons>
   );
 }

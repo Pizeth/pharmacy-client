@@ -1,4 +1,4 @@
-import { BlockOutlined, ErrorOutline, HourglassEmptyOutlined, MarkEmailUnreadOutlined, VerifiedOutlined } from "@mui/icons-material";
+import { BlockOutlined, ErrorOutlined, HourglassEmptyOutlined, MarkEmailUnreadOutlined, VerifiedOutlined } from "@mui/icons-material";
 import { ResourceBadge, ResourceStatusBadge } from "@/components/Tables/ResourceBadge";
 import type { AdminUser } from "./api";
 
@@ -20,5 +20,5 @@ export function UserAccountStatus({ user }: {
 export function UserEmailVerificationBadge({ verified }: { readonly verified?: boolean }) {
   const label = verified ? "Email verified" : "Email not verified";
   return <ResourceBadge role="img" data-icon-only="true" color={verified ? "success" : "warning"}
-    aria-label={label} title={label} icon={verified ? <VerifiedOutlined /> : <ErrorOutline />} />;
+    aria-label={label} title={label} icon={verified ? <VerifiedOutlined /> : <ErrorOutlined />} />;
 }

@@ -2,7 +2,7 @@
 import { ResourceBadge as Chip, ResourceStatusBadge } from "@/components/Tables/ResourceBadge";
 import NextLink from "next/link";
 import { Alert, Button, Link, Typography } from "@mui/material";
-import { ShareOutlined, LanguageOutlined, SettingsOutlined, InfoOutlined, DeleteOutline } from "@mui/icons-material";
+import { ShareOutlined, LanguageOutlined, SettingsOutlined, InfoOutlined, DeleteOutlined } from "@mui/icons-material";
 import { RecordHero, RecordCard, RecordFacts } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
 import { formatAdminDate } from "@/lib/utils/adminDate";
@@ -25,7 +25,7 @@ export function SocialProviderRecordContent({ record }: { readonly record: Socia
       </RecordCard>
     </S.Main><S.Aside data-record-sidebar>
       <RecordCard title="Record information" icon={<InfoOutlined />}><RecordFacts items={[{ label: "Created", value: record.createdAt ? formatAdminDate(record.createdAt) : "Date not provided" }, { label: "Last updated", value: record.updatedAt ? formatAdminDate(record.updatedAt) : "Date not provided" }]} /></RecordCard>
-      <RecordCard title="Manage provider"><Typography variant="body2" color="text.secondary">Change the name, icon, website or availability from the edit page. Deletion has a separate confirmation and is blocked while profiles reference this provider.</Typography><Button component={NextLink} href={`/admin/social-provider/delete/${record.id}`} color="primary" startIcon={<DeleteOutline />}>Delete provider</Button></RecordCard>
+      <RecordCard title="Manage provider"><Typography variant="body2" color="text.secondary">Change the name, icon, website or availability from the edit page. Deletion has a separate confirmation and is blocked while profiles reference this provider.</Typography><Button component={NextLink} href={`/admin/social-provider/delete/${record.id}`} color="primary" startIcon={<DeleteOutlined />}>Delete provider</Button></RecordCard>
     </S.Aside></S.Layout>
   </>;
 }

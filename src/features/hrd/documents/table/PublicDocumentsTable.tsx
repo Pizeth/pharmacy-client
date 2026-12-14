@@ -29,6 +29,8 @@ import { publicDocumentsSlot } from "../../styles/styled";
 import { usePublicDocumentsDataTable } from "./usePublicDocumentsDataTable";
 import { ChevronDown } from "lucide-react";
 
+const DocumentCellTitle = styled(Typography, publicDocumentsSlot("DocumentCellTitle"))({ fontWeight: 700 }) as typeof Typography;
+
 const CategoryTabsRoot = styled(
   "div",
   publicDocumentsSlot("CategoryTabs"),
@@ -74,9 +76,9 @@ const CategoryTab = styled(
 
 function CategoryLabel({ children }: { readonly children: string }) {
   return (
-    <Typography component="span" variant="subtitle1" fontWeight={700}>
+    <DocumentCellTitle component="span" variant="subtitle1">
       {children}
-    </Typography>
+    </DocumentCellTitle>
   );
 }
 

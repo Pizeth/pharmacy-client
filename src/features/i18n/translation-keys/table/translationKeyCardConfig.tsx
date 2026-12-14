@@ -78,6 +78,7 @@ const TranslationPreviewRoot =
           styles.item,
     },
   )({
+    alignItems: "flex-start",
     minWidth:
       0,
   });
@@ -97,6 +98,8 @@ const MetadataRoot = styled(
         styles.caption,
   },
 )({
+  alignItems: "center",
+  flexWrap: "wrap",
   minWidth:
     0,
 });
@@ -265,7 +268,6 @@ export function createTranslationKeyCardConfig(
                     spacing={
                       1
                     }
-                    alignItems="flex-start"
                   >
                     <Chip
                       size="small"
@@ -339,8 +341,6 @@ export function createTranslationKeyCardConfig(
         spacing={
           1
         }
-        alignItems="center"
-        flexWrap="wrap"
         useFlexGap
       >
         <Chip

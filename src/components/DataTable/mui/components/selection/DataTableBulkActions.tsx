@@ -12,7 +12,7 @@ const BulkActionsRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "BulkActions",
   overridesResolver: (_props, styles) => styles.bulkActions,
-})({ flexWrap: "wrap", minWidth: 0 });
+})({ alignItems: "center", flexWrap: "wrap", minWidth: 0 });
 
 export interface DataTableBulkActionsProps<TData extends RowData> {
   readonly actions: readonly DataTableBulkAction<TData>[];
@@ -33,7 +33,6 @@ export function DataTableBulkActions<TData extends RowData>(
     <BulkActionsRoot
       className={dataTableClasses.bulkActions}
       direction="row"
-      alignItems="center"
       spacing={0.5}
     >
       {actions.map((action) => (

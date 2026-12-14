@@ -4,7 +4,7 @@ import { Alert, Button } from "@mui/material";
 import { ResourceFormLoading } from "@/components/forms/ResourceFormLoading";
 import { socialApi } from "../api";
 import { useState } from "react";
-import { ShareOutlined, DeleteOutline, EditOutlined } from "@mui/icons-material";
+import { ShareOutlined, DeleteOutlined, EditOutlined } from "@mui/icons-material";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { SocialProviderForm, type ProviderFormMode } from "./SocialProviderForm";
 import type { SocialProvider } from "../api";
@@ -26,7 +26,7 @@ export function SocialProviderDialog({ mode, record, onClose, onSuccess }: {
   const title = mode === "create" ? "Create social provider" : mode === "edit" ? "Edit social provider" : "Delete social provider";
   const href = `/admin/social-provider/${mode}${record ? `/${record.id}` : ""}`;
   return <FormDialog open title={title} subtitle={record?.name} pending={pending} onClose={onClose} dedicatedPageHref={href} dedicatedPageLabel={`Open dedicated ${mode} page`}
-    icon={mode === "create" ? <ShareOutlined /> : mode === "edit" ? <EditOutlined /> : <DeleteOutline />}>
+    icon={mode === "create" ? <ShareOutlined /> : mode === "edit" ? <EditOutlined /> : <DeleteOutlined />}>
     {mode !== "create" && fresh.isLoading ? <ResourceFormLoading message="Loading social provider…" /> : fresh.error ? <Alert severity="error" action={<Button onClick={() => fresh.refetch()}>Retry</Button>}>{fresh.error.message}</Alert> : (mode === "create" || fresh.data) && <SocialProviderForm mode={mode} record={fresh.data} onCancel={onClose} onSuccess={onSuccess} onPendingChange={setPending} />}
   </FormDialog>;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WebAnalytics } from "./WebAnalytics";
 import { Geist, Geist_Mono, Montserrat, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -165,6 +166,7 @@ export default function RootLayout({
             {children}
           </Suspense>
         </ThemeProviderWrapper>
+        <WebAnalytics />
       </body>
     </html>
   );

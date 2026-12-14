@@ -39,12 +39,12 @@ const ToolbarRowRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarRow",
   overridesResolver: (_props, styles) => styles.toolbarRow,
-})({ width: "100%", minWidth: 0, flexWrap: "wrap" });
+})({ alignItems: "center", width: "100%", minWidth: 0, flexWrap: "wrap" });
 const ToolbarStartRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarStart",
   overridesResolver: (_props, styles) => styles.toolbarStart,
-})({ flex: "1 1 0", minWidth: 0, flexWrap: "wrap" });
+})({ alignItems: "center", flex: "1 1 0", minWidth: 0, flexWrap: "wrap" });
 const ToolbarCenterRoot = styled(Box, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarCenter",
@@ -59,7 +59,7 @@ const ToolbarEndRoot = styled(Stack, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarEnd",
   overridesResolver: (_props, styles) => styles.toolbarEnd,
-})({ flex: "1 1 0", minWidth: 0, flexWrap: "wrap" });
+})({ alignItems: "center", justifyContent: "flex-end", flex: "1 1 0", minWidth: 0, flexWrap: "wrap" });
 const ToolbarSearchRoot = styled(Box, {
   name: DATA_TABLE_COMPONENT_NAME,
   slot: "ToolbarSearch",
@@ -236,7 +236,6 @@ export function DataTableToolbar<TData extends RowData>(
       <ToolbarRowRoot
         className={dataTableClasses.toolbarRow}
         direction="row"
-        alignItems="center"
         spacing={1}
       >
         {/**
@@ -245,7 +244,6 @@ export function DataTableToolbar<TData extends RowData>(
         <ToolbarStartRoot
           className={dataTableClasses.toolbarStart}
           direction="row"
-          alignItems="center"
           spacing={1}
         >
           {renderedStartContent}
@@ -271,8 +269,6 @@ export function DataTableToolbar<TData extends RowData>(
         <ToolbarEndRoot
           className={dataTableClasses.toolbarEnd}
           direction="row"
-          alignItems="center"
-          justifyContent="flex-end"
           spacing={0.5}
         >
           {desktopEndSearch}

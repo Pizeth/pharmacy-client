@@ -205,10 +205,6 @@ export function FormDialog(inProps: FormDialogProps) {
       fullWidth={fullWidth}
       maxWidth={maxWidth}
       /**
-       * Escape must never silently discard a form.
-       */
-      disableEscapeKeyDown
-      /**
        * Dialog's onClose is intentionally NOT delegated to the caller.
        *
        * MUI currently reports backdropClick / escapeKeyDown here.

@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Typography } from "@mui/material";
 import AddRounded from "@mui/icons-material/AddRounded";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import DeleteOutline from "@mui/icons-material/DeleteOutline";
+import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ResourceTableCreateButton } from "@/components/Tables/ResourceTableCreateButton";
@@ -65,7 +65,7 @@ export function RolesPage() {
         label: "Delete role",
         inline: true,
         color: "primary",
-        renderIcon: () => <DeleteOutline />,
+        renderIcon: () => <DeleteOutlined />,
         isDisabled: ({ row }) =>
           !row.getIsSelected() ||
           row.original.isProtected ||

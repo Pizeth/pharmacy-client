@@ -10,6 +10,17 @@ import {
 } from "@mui/material";
 import { getTranslationKeyLocaleColor } from "../locales";
 import type { TranslationValue } from "../schemas";
+import { styled } from "@mui/material/styles";
+
+const LocaleBadges = styled(Stack, { name: "LocaleBadges", slot: "Root" })({ flexWrap: "wrap" });
+const AlignedLocaleBadges = styled(Stack, {
+  name: "AlignedLocaleBadges",
+  slot: "Root",
+  shouldForwardProp: (prop) => prop !== "justifyContent",
+})<{ justifyContent: "center" | "flex-end" | "flex-start" }>(({ justifyContent }) => ({
+  flexWrap: "wrap",
+  justifyContent,
+}));
 
 /**
  * ------------------------------------------------------------------
@@ -60,11 +71,11 @@ export function TranslationKeyLocalesCell1({
   }
 
   return (
-    <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap">
+    <LocaleBadges direction="row" spacing={0.5} useFlexGap>
       {translations.map((translation) => (
         <Chip key={translation.id} label={translation.locale} color={getTranslationKeyLocaleColor(translation.locale)} size="small" />
       ))}
-    </Stack>
+    </LocaleBadges>
   );
 }
 
@@ -84,11 +95,10 @@ export function TranslationKeyLocalesCell({
     align === "center" ? "center" : align === "end" ? "flex-end" : "flex-start";
 
   return (
-    <Stack
+    <AlignedLocaleBadges
       direction="row"
       spacing={0.5}
       useFlexGap
-      flexWrap="wrap"
       justifyContent={justifyContent} // Dynamically justify the flex items
     >
       {translations.map((translation) => {
@@ -103,7 +113,7 @@ export function TranslationKeyLocalesCell({
           />
         );
       })}
-    </Stack>
+    </AlignedLocaleBadges>
   );
 }
 

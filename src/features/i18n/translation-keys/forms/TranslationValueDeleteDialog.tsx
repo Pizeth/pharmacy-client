@@ -3,7 +3,7 @@ import { FormActions } from "@/components/forms/FormActions";
 
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Typography, styled } from "@mui/material";
-import { DeleteOutline } from "@mui/icons-material";
+import { DeleteOutlined } from "@mui/icons-material";
 
 import { FormDialog } from "@/components/forms/FormDialog";
 
@@ -167,7 +167,7 @@ function DeleteConfirmation(
       open
       title="Delete translation"
       subtitle={`Delete ${localeLabel} for ${record.key}? This action cannot be undone.`}
-      icon={<DeleteOutline />}
+      icon={<DeleteOutlined />}
       maxWidth="sm"
       pending={pending}
       closeAriaLabel="Close delete translation dialog"
@@ -209,7 +209,7 @@ function DeleteConfirmation(
           <Button
             variant="contained"
             color="error"
-            startIcon={<DeleteOutline />}
+            startIcon={<DeleteOutlined />}
             loading={pending}
             loadingPosition="start"
             disabled={pending}

@@ -5,7 +5,7 @@ import { formatAdminDate } from "@/lib/utils/adminDate";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, LinearProgress, Typography } from "@mui/material";
-import { VerifiedUserOutlined as ShieldCheck, Fingerprint, PersonOutline as UserRound } from "@mui/icons-material";
+import { VerifiedUserOutlined as ShieldCheck, Fingerprint, PersonOutlined as UserRound } from "@mui/icons-material";
 import { usersApi, type AdminUser, type AdminUserDetail } from "./api";
 import { RoleBadge, UserIdentity, getAccountProviderLabel } from "./UserIdentity";
 import * as S from "./styles";
