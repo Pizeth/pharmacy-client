@@ -22,17 +22,33 @@ function UserProfileContact({ user }: { user: AdminUserDetail }) {
       </RecordCard>;
 }
 
+function ConnectedAccount({ account }: { account: AdminUserDetail["accounts"][number] }) {
+  return <S.ListItem>
+    <S.Badges><Chip color="info" size="small" icon={<LoginOutlined />} label={getAccountProviderLabel(account.providerId)} /></S.Badges>
+    <RecordFacts items={[{ label: "Connected", value: account.createdAt ? formatAdminDate(account.createdAt) : "Date not provided" }]} />
+  </S.ListItem>;
+}
+
 function UserConnectedAccounts({ user }: { user: AdminUserDetail }) {
   const numericId = Number(user.id);
   const profiles = useQuery({ queryKey: ["admin-social", "user-profiles", user.id], queryFn: ({ signal }) => socialApi.profiles(numericId, signal), enabled: Number.isSafeInteger(numericId) && numericId > 0, retry: false });
   return <>
       <RecordCard title="Connected sign-in accounts" icon={<VpnKeyOutlined />} description="Registered authentication connections. Passwords and provider tokens are never shown here.">
-        {user.accounts.length ? <S.List>{user.accounts.map(account => <S.ListItem key={account.id}><S.Badges><Chip color="info" size="small" icon={<LoginOutlined />} label={getAccountProviderLabel(account.providerId)} /></S.Badges><RecordFacts items={[{ label: "Connected", value: account.createdAt ? formatAdminDate(account.createdAt) : "Date not provided" }]} /></S.ListItem>)}</S.List> : <Typography color="text.secondary">No linked accounts.</Typography>}
+        {user.accounts.length ? <S.List>{user.accounts.map(account => <ConnectedAccount key={account.id} account={account} />)}</S.List> : <Typography color="text.secondary">No linked accounts.</Typography>}
       </RecordCard>
       <RecordCard title="Social profiles" icon={<ShareOutlined />} description="Public profile links associated with this account, separate from sign-in connections.">
         {profiles.isLoading ? <Typography data-record-print-pending color="text.secondary">Loading social profiles...</Typography> : profiles.error ? <Alert severity="warning" action={<Button onClick={() => { profiles.refetch().catch(console.error); }}>Retry</Button>}>Social profiles could not be loaded.</Alert> : profiles.data?.length ? <SocialProfileLinks profiles={profiles.data} /> : <Typography color="text.secondary">No social profiles recorded.</Typography>}
       </RecordCard>
   </>;
+}
+
+function UserSecurityActions({ userId, children }: { userId: string; children?: ReactNode }) {
+  return <Stack spacing={1} component="section" aria-label="Security actions">
+          <Divider />
+          <Typography component="h3" variant="subtitle2">Security actions</Typography>
+          {children}
+          <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(userId)}`} variant="outlined" color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>
+        </Stack>;
 }
 
 export function UserRecordContent({ user, isSelf, canManageRole, accountActions, securityActions }: {
@@ -66,12 +82,7 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
       <RecordCard title="Account administration">
         {accountActions}
-        {!isSelf && <Stack spacing={1} component="section" aria-label="Security actions">
-          <Divider />
-          <Typography component="h3" variant="subtitle2">Security actions</Typography>
-          {securityActions}
-          <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} variant="outlined" color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>
-        </Stack>}
+        {!isSelf && <UserSecurityActions userId={user.id}>{securityActions}</UserSecurityActions>}
       </RecordCard>
       <RecordCard title="Record information">
         <RecordFacts items={[{ label: "Created", value: createdAt ? formatAdminDate(createdAt) : "Date not provided" }, { label: "Last updated", value: updatedAt ? formatAdminDate(updatedAt) : "Date not provided" }]} />
