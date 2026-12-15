@@ -64,21 +64,13 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
   const banReason = metadata.data?.banReason ?? user.banReason;
   const banExpires = metadata.data?.banExpires ?? user.banExpires;
   const verified = <UserEmailVerificationBadge verified={user.emailVerified} />;
-  return <>
-    <UserProfileHeader user={user} isSelf={isSelf} />
-    {user.banned && <Alert severity="error" variant="outlined" aria-label="Account banned">
-      <AlertTitle>Account banned</AlertTitle>
-      <RecordFacts items={[
-        { label: "Ban reason", value: banReason?.trim() || (metadata.isLoading ? "Loading reason…" : metadata.error ? "Reason unavailable" : "No reason provided") },
-        { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : metadata.isLoading ? "Loading expiry…" : metadata.error ? "Expiry unavailable" : "No expiry recorded" },
-      ]} />
-    </Alert>}
-    <RecordCard title="Account overview" icon={<AccountCircleOutlined />}><RecordFacts inline items={[{ label: "Connected sign-in accounts", value: user.accounts.length }, { label: "Email verification", value: verified }, { label: "Profile", value: <Chip size="small" color={user.profile ? "info" : "default"} icon={user.profile ? <LinkOutlined /> : <LinkOffOutlined />} label={user.profile ? "Linked" : "Not linked"} /> }]} /></RecordCard>
-    <S.Layout><S.Main>
+  const profileStatus = <Chip size="small" color={user.profile ? "info" : "default"} icon={user.profile ? <LinkOutlined /> : <LinkOffOutlined />} label={user.profile ? "Linked" : "Not linked"} />;
+  const main = <S.Main>
       <RecordCard title="Account identity" icon={<Fingerprint />} description="Account identity and sign-in status."><RecordFacts items={[{ label: "Username", value: user.username || "Not set" }, { label: "Display name", value: user.name }, { label: "Email address", value: <Link href={`mailto:${encodeURIComponent(user.email)}`}>{user.email}</Link> }, { label: "Account status", value: <UserAccountStatus user={user} /> }]} /></RecordCard>
       <UserProfileContact user={user} />
       <UserConnectedAccounts user={user} />
-    </S.Main><S.Aside data-record-sidebar>
+    </S.Main>;
+  const aside = <S.Aside data-record-sidebar>
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
       <RecordCard title="Account administration">
         {accountActions}
@@ -89,6 +81,17 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
         {metadata.isLoading && <Typography data-record-print-pending variant="caption" color="text.secondary">Loading account metadata...</Typography>}
         {metadata.error && <Alert severity="warning" action={<Button onClick={() => { metadata.refetch().catch(console.error); }}>Retry</Button>}>Additional account metadata could not be loaded.</Alert>}
       </RecordCard>
-    </S.Aside></S.Layout>
+    </S.Aside>;
+  return <>
+    <UserProfileHeader user={user} isSelf={isSelf} />
+    {user.banned && <Alert severity="error" variant="outlined" aria-label="Account banned">
+      <AlertTitle>Account banned</AlertTitle>
+      <RecordFacts items={[
+        { label: "Ban reason", value: banReason?.trim() || (metadata.isLoading ? "Loading reason…" : metadata.error ? "Reason unavailable" : "No reason provided") },
+        { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : metadata.isLoading ? "Loading expiry…" : metadata.error ? "Expiry unavailable" : "No expiry recorded" },
+      ]} />
+    </Alert>}
+    <RecordCard title="Account overview" icon={<AccountCircleOutlined />}><RecordFacts inline items={[{ label: "Connected sign-in accounts", value: user.accounts.length }, { label: "Email verification", value: verified }, { label: "Profile", value: profileStatus }]} /></RecordCard>
+    <S.Layout>{main}{aside}</S.Layout>
   </>;
 }
