@@ -202,7 +202,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
       {
         id: "edit-selected",
         label: "Edit selected",
-        color: "inherit",
+        color: "error",
         renderIcon: () => <EditOutlined fontSize="small" />,
         isDisabled: ({ selectedCount, selectedRows }) =>
           selectedCount !== 1 || selectedRows.length !== 1,
@@ -217,7 +217,7 @@ export function TranslationKeyTable(props: TranslationKeyTableProps = {}) {
       {
         id: "delete-selected",
         label: "Delete selected",
-        color: "error",
+        color: "primary",
         renderIcon: () => <DeleteOutlined fontSize="small" />,
         isDisabled: ({ selectedCount, selectedRows }) =>
           selectedCount !== 1 || selectedRows.length !== 1,

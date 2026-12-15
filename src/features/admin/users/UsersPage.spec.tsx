@@ -47,6 +47,8 @@ it("loads live users and requires selection before editing", async () => {
   expect(screen.queryByText("1 row selected")).not.toBeInTheDocument();
   const footerEdit = screen.getByRole("button", { name: "Edit selected for 1 selected row" });
   expect(footerEdit).toHaveClass("MuiButton-outlined");
+  expect(footerEdit).toHaveClass("MuiButton-colorError");
+  expect(screen.getByRole("button", { name: "Delete selected for 1 selected row" })).toHaveClass("MuiButton-colorPrimary");
   fireEvent.click(footerEdit);
   expect(await within(screen.getByRole("dialog")).findByRole("textbox", { name: /^Name/ })).toHaveValue("Fresh Jane");
   expect(screen.getByRole("textbox", { name: /Username/ })).toHaveValue("fresh.jane");

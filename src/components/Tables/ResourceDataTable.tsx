@@ -16,7 +16,7 @@ function selectedRecordActions<TData extends RowData>(actions: readonly DataTabl
     return {
       id: `${action.id}-selected`,
       label: action.id === "edit" ? "Edit selected" : "Delete selected",
-      color: action.id === "delete" ? "error" : "inherit",
+      color: action.color === "default" ? "inherit" : action.color ?? "inherit",
       renderIcon: context => {
         const row = selected(context);
         return row && action.renderIcon?.(row);
