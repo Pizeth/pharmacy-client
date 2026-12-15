@@ -20,7 +20,7 @@ export function UserRecordPage({ id }: { id: string }) {
   useBreadcrumbLabel(`/admin/users/${encodeURIComponent(id)}`, access.allowed ? query.data?.name : undefined);
   const error = !valid ? "Invalid user ID." : !access.isLoading && !access.allowed ? "Administrator access is required." : query.error?.message;
   const user = query.data;
-  const isSelf = String(access.data?.id) === id;
+  const isSelf = user != null && String(user.id) === String(access.data?.id);
   const securityActions: AccountAction[] = [];
   if (user && !isSelf) {
     if (canBan) securityActions.push(user.banned ? "unban" : "ban");

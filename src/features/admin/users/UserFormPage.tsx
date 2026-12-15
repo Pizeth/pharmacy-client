@@ -16,10 +16,13 @@ export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
   const user = useQuery({ queryKey: ["admin-users", "page-editor", mode, id], queryFn: () => usersApi.get(id!), enabled: access.allowed && mode !== "create" && validId, retry: false, gcTime: 0, refetchOnWindowFocus: false });
   useBreadcrumbLabel(`/admin/users/${mode}/${encodeURIComponent(id ?? "")}`, access.allowed && mode !== "create" && user.data ? `${mode === "edit" ? "Edit" : "Delete"} ${user.data.name}` : undefined);
   const back = () => router.push("/admin/users");
-  const selfDelete = mode === "delete" && id === String(access.data?.id);
+  const isSelf = user.data != null && String(user.data.id) === String(access.data?.id);
+  const selfDelete = mode === "delete" && isSelf;
+  const retry = () => { user.refetch().catch(console.error); };
   return <ResourcePage surface="form" title={`${mode === "create" ? "Create" : mode === "edit" ? "Edit" : "Delete"} user`} maxWidth="xl">
-    {access.isLoading ? <ResourceFormLoading /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> : user.isLoading ? <ResourceFormLoading /> : user.error ? <Alert severity="error" action={<Button onClick={() => user.refetch()}>Retry</Button>}>{user.error.message}</Alert> : selfDelete ? <Alert severity="error">You cannot delete your own account here.</Alert> : mode !== "create" && !user.data ? <Alert severity="error">User not found.</Alert> : <Stack spacing={2}>
-      {mode === "edit" && id === String(access.data?.id) && user.data?.emailVerified === true &&
+    {access.isLoading ? <ResourceFormLoading /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> : user.isLoading ? <ResourceFormLoading /> : user.error && !user.data ? <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>{user.error.message}</Alert> : selfDelete ? <Alert severity="error">You cannot delete your own account here.</Alert> : mode !== "create" && !user.data ? <Alert severity="error">User not found.</Alert> : <Stack spacing={2}>
+      {user.error && <Alert severity="warning" action={<Button onClick={retry}>Retry</Button>}>Could not refresh user details. Your unsaved changes are still in the form.</Alert>}
+      {mode === "edit" && isSelf && user.data?.emailVerified === true &&
         <div><OwnAvatarAction user={user.data} /></div>}
       <UserForm key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} onCancel={back} onSuccess={back} />
     </Stack>}

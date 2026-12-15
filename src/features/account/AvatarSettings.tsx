@@ -28,8 +28,8 @@ function parseImageUrl(value: string) {
   }
 }
 
-async function fetchAvatar(url: string) {
-  const response = await fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" });
+async function fetchAvatar(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !response.body || !allowedImageTypes.includes(type)) throw new Error(imageGuidance);
 
@@ -174,12 +174,13 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     setPending(true);
     onPendingChange?.(true);
     setMessage(null);
+    const signal = AbortSignal.timeout(30_000);
     try {
       let avatar = file;
       const sourceUrl = generated?.url ?? imageUrl;
       if (sourceUrl) {
         try {
-          avatar = await fetchAvatar(sourceUrl);
+          avatar = await fetchAvatar(sourceUrl, signal);
         } catch (error) {
           if (!(error instanceof TypeError)) throw error;
           throw new Error("Could not download this image. Use a direct link that allows browser access, or upload the file.");
@@ -193,6 +194,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         method: "PATCH",
         redirect: "error",
         credentials: "include",
+        signal,
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: form,
       });
@@ -209,7 +211,10 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setMessage({ error: false, text: "Avatar saved." });
       onSaved?.(uploadedImage);
     } catch (error) {
-      setMessage({ error: true, text: error instanceof Error ? error.message : "Could not upload your avatar." });
+      const text = signal.aborted
+        ? "Saving the avatar took too long. Try again."
+        : error instanceof Error ? error.message : "Could not upload your avatar.";
+      setMessage({ error: true, text });
       return;
     } finally {
       submitting.current = false;
