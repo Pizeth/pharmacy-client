@@ -160,13 +160,11 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const imageUrl = parseImageUrl(urlInput);
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
+    const url = file ? URL.createObjectURL(file) : null;
     setPreview(url);
-    return () => { URL.revokeObjectURL(url); };
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [file]);
 
   async function saveAvatar(event: FormEvent<HTMLFormElement>) {
