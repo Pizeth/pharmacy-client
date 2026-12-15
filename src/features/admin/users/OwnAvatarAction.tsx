@@ -25,7 +25,7 @@ export function OwnAvatarAction({ user, compact = false }: {
       <AvatarSettings user={user} onCancel={() => { setOpen(false); }} onPendingChange={setPending} onSaved={image => {
         client.setQueriesData<AdminUser>({ queryKey: ["admin-users", "detail", user.id] }, current =>
           current ? { ...current, image } : current);
-        void client.invalidateQueries({ queryKey: ["admin-users"] });
+        client.invalidateQueries({ queryKey: ["admin-users"] }).catch(console.error);
         setOpen(false);
       }} />
     </FormDialog>}

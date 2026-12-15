@@ -42,7 +42,7 @@ it("downloads a linked image anonymously and saves it as a multipart avatar uplo
         releaseLock: jest.fn(),
       }),
     },
-  }).mockResolvedValueOnce({ ok: true, json: async () => ({ data: { image: savedImage } }) });
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
 
   fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
   fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
@@ -72,7 +72,7 @@ it("keeps the link available for retry if the host blocks the download", async (
 it("lets the owner select a public GitHub avatar before saving", async () => {
   mount();
   const avatar = "https://avatars.githubusercontent.com/u/583231?v=4";
-  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ avatar_url: avatar }) });
+  fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ avatar_url: avatar }) });
 
   fireEvent.click(screen.getByRole("button", { name: "Find from web" }));
   fireEvent.change(screen.getByRole("textbox", { name: "GitHub username" }), { target: { value: "octocat" } });

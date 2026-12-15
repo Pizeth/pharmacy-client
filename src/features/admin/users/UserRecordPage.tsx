@@ -33,7 +33,7 @@ export function UserRecordPage({ id }: { id: string }) {
     return <Button key={action} variant="outlined" color={action === "ban" || action === "revoke" ? "primary" : "inherit"}
       startIcon={<Icon />} onClick={() => { setTarget({ action, user }); }}>{label}</Button>;
   };
-  return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={editHref} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) void query.refetch(); }}>
+  return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={editHref} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) query.refetch().catch(console.error); }}>
     {user && <UserRecordContent user={user} isSelf={isSelf} canManageRole={(access.data?.role ?? "").split(",").some(role => /^(super|sys|system)[_-]?admin$/i.test(role.trim()))}
       accountActions={<Stack spacing={1} component="section" aria-label="Profile and role">
         <Typography component="h3" variant="subtitle2">Profile and role</Typography>

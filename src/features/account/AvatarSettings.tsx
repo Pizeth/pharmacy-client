@@ -22,9 +22,9 @@ type AvatarStyle = typeof avatarStyles[number];
 function parseImageUrl(value: string) {
   try {
     const url = new URL(value.trim());
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -72,38 +72,20 @@ const OptionRow = styled(Stack, { name: "RazethAvatarSettings", slot: "OptionRow
   flexWrap: "wrap",
 });
 
-export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange, onCancel }: {
-  readonly user: { id: string | number; name: string; image?: string | null };
-  readonly afterSignup?: boolean;
-  readonly onSaved?: (image: string) => void;
-  readonly onPendingChange?: (pending: boolean) => void;
-  readonly onCancel?: () => void;
-}) {
-  const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
-  const [image, setImage] = useState(user.image);
-  const [changing, setChanging] = useState(Boolean(onSaved));
-  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
-  const [pending, setPending] = useState(false);
-  const submitting = useRef(false);
-  const picker = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string>();
-  const [showWeb, setShowWeb] = useState(false);
+function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string | null; pending: boolean; onSelect: (url: string) => void }) {
   const [githubUsername, setGithubUsername] = useState("");
-  const [webAvatar, setWebAvatar] = useState<string>();
+  const [webAvatar, setWebAvatar] = useState<string | null>(null);
   const [webError, setWebError] = useState("");
   const [searching, setSearching] = useState(false);
-  const [batch, setBatch] = useState(0);
-  const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string }>();
-  const [urlInput, setUrlInput] = useState("");
-  const imageUrl = parseImageUrl(urlInput);
   const githubHandle = githubUsername.trim();
   const validGitHubHandle = /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(githubHandle);
+
+  const canSearch = validGitHubHandle && !pending && !searching;
 
   async function findGitHubAvatar() {
     setSearching(true);
     setWebError("");
-    setWebAvatar(undefined);
+    setWebAvatar(null);
     try {
       const response = await fetch(`https://api.github.com/users/${githubHandle}`, {
         credentials: "omit",
@@ -127,9 +109,59 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     }
   }
 
+  return <>
+              <TextField size="small" label="GitHub username" value={githubUsername} disabled={pending || searching}
+                onChange={event => {
+                  setGithubUsername(event.target.value);
+                  setWebAvatar(null);
+                  setWebError("");
+                }}
+                onKeyDown={event => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  if (canSearch) findGitHubAvatar().catch(() => setWebError("Could not load the GitHub avatar."));
+                }}
+                slotProps={{ input: { endAdornment: <InputAdornment position="end">
+                  <Tooltip title="Find GitHub avatar">
+                    <span><IconButton type="button" aria-label="Find GitHub avatar" disabled={!canSearch}
+                      onClick={() => { findGitHubAvatar().catch(() => setWebError("Could not load the GitHub avatar.")); }}><SearchOutlined /></IconButton></span>
+                  </Tooltip>
+                </InputAdornment> } }} />
+              {searching && <Typography variant="body2" role="status">Looking up GitHub avatar…</Typography>}
+              {webError && <Alert severity="warning">{webError}</Alert>}
+              {webAvatar && <OptionRow direction="row">
+                <Button type="button" variant={imageUrl === webAvatar ? "contained" : "outlined"} disabled={pending}
+                  aria-pressed={imageUrl === webAvatar} startIcon={<Avatar src={webAvatar} alt="" />}
+                  onClick={() => { onSelect(webAvatar); }}>Use GitHub avatar</Button>
+              </OptionRow>}
+  </>;
+}
+
+export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange, onCancel }: {
+  readonly user: { id: string | number; name: string; image?: string | null };
+  readonly afterSignup?: boolean;
+  readonly onSaved?: (image: string) => void;
+  readonly onPendingChange?: (pending: boolean) => void;
+  readonly onCancel?: () => void;
+}) {
+  const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
+  const [image, setImage] = useState(user.image);
+  const [changing, setChanging] = useState(Boolean(onSaved));
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [showWeb, setShowWeb] = useState(false);
+  const [batch, setBatch] = useState(0);
+  const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+  const imageUrl = parseImageUrl(urlInput);
+
   useEffect(() => {
     if (!file) {
-      setPreview(undefined);
+      setPreview(null);
       return;
     }
     const url = URL.createObjectURL(file);
@@ -172,7 +204,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       if (typeof uploadedImage !== "string") throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
       setImage(uploadedImage);
       setFile(null);
-      setGenerated(undefined);
+      setGenerated(null);
       setUrlInput("");
       setShowWeb(false);
       setChanging(false);
@@ -214,7 +246,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
               onChange={event => {
                 setUrlInput(event.target.value);
                 setFile(null);
-                setGenerated(undefined);
+                setGenerated(null);
                 setMessage(null);
               }} />
             <input ref={picker} aria-label="Profile image file" name="avatar" type="file" hidden accept={allowedImageTypes.join(",")} disabled={pending}
@@ -224,41 +256,18 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
                 if (!selected) return;
                 const valid = isValidAvatar(selected);
                 setUrlInput("");
-                setGenerated(undefined);
+                setGenerated(null);
                 setFile(valid ? selected : null);
                 setMessage(valid ? null : { error: true, text: imageGuidance });
               }} />
             {showWeb && <Stack spacing={1.5} component="section" aria-label="Find from web">
               <Typography variant="subtitle2">Find from web</Typography>
-              <TextField size="small" label="GitHub username" value={githubUsername} disabled={pending || searching}
-                onChange={event => {
-                  setGithubUsername(event.target.value);
-                  setWebAvatar(undefined);
-                  setWebError("");
-                }}
-                onKeyDown={event => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  if (validGitHubHandle && !pending && !searching) void findGitHubAvatar();
-                }}
-                slotProps={{ input: { endAdornment: <InputAdornment position="end">
-                  <Tooltip title="Find GitHub avatar">
-                    <span><IconButton type="button" aria-label="Find GitHub avatar" disabled={!validGitHubHandle || pending || searching}
-                      onClick={() => { void findGitHubAvatar(); }}><SearchOutlined /></IconButton></span>
-                  </Tooltip>
-                </InputAdornment> } }} />
-              {searching && <Typography variant="body2" role="status">Looking up GitHub avatar…</Typography>}
-              {webError && <Alert severity="warning">{webError}</Alert>}
-              {webAvatar && <OptionRow direction="row">
-                <Button type="button" variant={imageUrl === webAvatar ? "contained" : "outlined"} disabled={pending}
-                  aria-pressed={imageUrl === webAvatar} startIcon={<Avatar src={webAvatar} alt="" />}
-                  onClick={() => {
-                    setUrlInput(webAvatar);
-                    setFile(null);
-                    setGenerated(undefined);
-                    setMessage(null);
-                  }}>Use GitHub avatar</Button>
-              </OptionRow>}
+              <GitHubAvatarPicker imageUrl={imageUrl} pending={pending} onSelect={url => {
+                setUrlInput(url);
+                setFile(null);
+                setGenerated(null);
+                setMessage(null);
+              }} />
               <Divider />
               <Typography variant="subtitle2">Generated avatars</Typography>
               <OptionRow direction="row" spacing={1} useFlexGap>
@@ -279,7 +288,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
               {(onCancel || image) && <Button disabled={pending} onClick={() => {
                 setFile(null);
                 setUrlInput("");
-                setGenerated(undefined);
+                setGenerated(null);
                 setShowWeb(false);
                 setChanging(false);
                 setMessage(null);

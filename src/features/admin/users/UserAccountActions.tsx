@@ -22,6 +22,8 @@ export function getAccountAction(action: AccountAction) {
       return { label: "Unban user", icon: VerifiedUserOutlined, success: "User unbanned.", description: "This removes the ban and lets the user sign in if other account requirements are met." };
     case "revoke":
       return { label: "Revoke sessions", icon: LogoutOutlined, success: "All sessions revoked.", description: "This signs the user out of all active sessions. They can sign in again." };
+    default:
+      throw new Error("Unsupported account action.");
   }
 }
 
@@ -82,7 +84,7 @@ export function UserAccountActionDialog({ target, onClose, onSuccess }: {
   }
   const Icon = config.icon;
   return <FormDialog open title={config.label} subtitle={user.name} icon={<Icon />} maxWidth="sm" pending={pending} onClose={onClose}>
-    <Stack component="form" spacing={2} onSubmit={event => { void submit(event); }}>
+    <Stack component="form" spacing={2} onSubmit={event => { submit(event).catch(console.error); }}>
       <Typography>{config.description}</Typography>
       {action === "role" && <>
         {role.assignment.isLoading && <Typography role="status">Loading application role…</Typography>}
