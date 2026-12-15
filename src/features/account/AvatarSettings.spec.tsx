@@ -68,3 +68,19 @@ it("keeps the link available for retry if the host blocks the download", async (
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(onSaved).not.toHaveBeenCalled();
 });
+
+it("lets the owner select a public GitHub avatar before saving", async () => {
+  mount();
+  const avatar = "https://avatars.githubusercontent.com/u/583231?v=4";
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ avatar_url: avatar }) });
+
+  fireEvent.click(screen.getByRole("button", { name: "Find from web" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "GitHub username" }), { target: { value: "octocat" } });
+  fireEvent.click(screen.getByRole("button", { name: "Find GitHub avatar" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Use GitHub avatar" }));
+
+  expect(fetchMock).toHaveBeenCalledWith("https://api.github.com/users/octocat", expect.objectContaining({ credentials: "omit" }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("textbox", { name: "Profile image" })).toHaveValue(avatar);
+  expect(screen.getByRole("button", { name: "Save avatar" })).toBeEnabled();
+});
