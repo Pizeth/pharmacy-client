@@ -22,7 +22,7 @@ export function OwnAvatarAction({ user, compact = false }: {
     {compact ? <Tooltip title="Change avatar"><ProfileAvatarAction aria-label="Change avatar" onClick={show}>{icon}</ProfileAvatarAction></Tooltip>
       : <Button variant="outlined" startIcon={icon} onClick={show}>Change avatar</Button>}
     {open && <FormDialog open title="Change avatar" icon={icon} maxWidth="xs" pending={pending} onClose={() => { setOpen(false); }}>
-      <AvatarSettings user={user} onPendingChange={setPending} onSaved={image => {
+      <AvatarSettings user={user} onCancel={() => { setOpen(false); }} onPendingChange={setPending} onSaved={image => {
         client.setQueriesData<AdminUser>({ queryKey: ["admin-users", "detail", user.id] }, current =>
           current ? { ...current, image } : current);
         void client.invalidateQueries({ queryKey: ["admin-users"] });
