@@ -9,14 +9,21 @@ import { rolesApi, RoleRequestError } from "../roles/api";
 import { usersApi, type AdminUser } from "./api";
 import { UserRoleAssignmentForm, useUserRoleAssignment } from "./UserRoleAssignmentForm";
 
-export const accountActions = {
-  role: { label: "Change role", icon: ShieldOutlined, success: "Application role updated." },
-  ban: { label: "Ban user", icon: BlockOutlined, success: "User banned." },
-  unban: { label: "Unban user", icon: VerifiedUserOutlined, success: "User unbanned." },
-  revoke: { label: "Revoke sessions", icon: LogoutOutlined, success: "All sessions revoked." },
-};
-export type AccountAction = keyof typeof accountActions;
+export type AccountAction = "role" | "ban" | "unban" | "revoke";
 export type AccountActionTarget = { action: AccountAction; user: AdminUser };
+
+export function getAccountAction(action: AccountAction) {
+  switch (action) {
+    case "role":
+      return { label: "Change role", icon: ShieldOutlined, success: "Application role updated.", description: "Choose the application role for this account." };
+    case "ban":
+      return { label: "Ban user", icon: BlockOutlined, success: "User banned.", description: "This blocks sign-in until the account is unbanned and revokes existing sessions." };
+    case "unban":
+      return { label: "Unban user", icon: VerifiedUserOutlined, success: "User unbanned.", description: "This removes the ban and lets the user sign in if other account requirements are met." };
+    case "revoke":
+      return { label: "Revoke sessions", icon: LogoutOutlined, success: "All sessions revoked.", description: "This signs the user out of all active sessions. They can sign in again." };
+  }
+}
 
 export function useAccountActionPermissions(actorId: string | number | undefined, allowed: boolean) {
   const enabled = allowed && actorId != null;
@@ -26,8 +33,8 @@ export function useAccountActionPermissions(actorId: string | number | undefined
     enabled,
     retry: false,
   });
-  const ban = useQuery({ queryKey: ["admin-users", "ban-permission", actorId], queryFn: usersApi.canBan, enabled, retry: false });
-  const revoke = useQuery({ queryKey: ["admin-users", "revoke-permission", actorId], queryFn: usersApi.canRevokeSessions, enabled, retry: false });
+  const ban = useQuery({ queryKey: ["admin-users", "ban-permission", actorId], queryFn: () => usersApi.canBan(), enabled, retry: false });
+  const revoke = useQuery({ queryKey: ["admin-users", "revoke-permission", actorId], queryFn: () => usersApi.canRevokeSessions(), enabled, retry: false });
   return { canChangeRole: enabled && role.data === true && !role.error, canBan: enabled && ban.data === true && !ban.error, canRevoke: enabled && revoke.data === true && !revoke.error };
 }
 
@@ -37,7 +44,7 @@ export function UserAccountActionDialog({ target, onClose, onSuccess }: {
   onSuccess: (message: string) => void;
 }) {
   const { action, user } = target;
-  const config = accountActions[action];
+  const config = getAccountAction(action);
   const client = useQueryClient();
   const role = useUserRoleAssignment(action === "role" ? user.id : undefined);
   const [reason, setReason] = useState("");
@@ -73,23 +80,17 @@ export function UserAccountActionDialog({ target, onClose, onSuccess }: {
       setSubmitting(false);
     }
   }
-  const description = {
-    role: "Choose the application role for this account.",
-    ban: "This blocks sign-in until the account is unbanned and revokes existing sessions.",
-    unban: "This removes the ban and lets the user sign in if other account requirements are met.",
-    revoke: "This signs the user out of all active sessions. They can sign in again.",
-  }[action];
   const Icon = config.icon;
   return <FormDialog open title={config.label} subtitle={user.name} icon={<Icon />} maxWidth="sm" pending={pending} onClose={onClose}>
-    <Stack component="form" spacing={2} onSubmit={submit}>
-      <Typography>{description}</Typography>
+    <Stack component="form" spacing={2} onSubmit={event => { void submit(event); }}>
+      <Typography>{config.description}</Typography>
       {action === "role" && <>
         {role.assignment.isLoading && <Typography role="status">Loading application role…</Typography>}
         {(role.assignment.data?.editable === false || (role.assignment.error instanceof RoleRequestError && role.assignment.error.status === 403)) &&
           <Alert severity="warning">You cannot change this account’s application role.</Alert>}
         <UserRoleAssignmentForm editor={role} pending={pending} />
       </>}
-      {action === "ban" && <TextField label="Ban reason (optional)" value={reason} onChange={event => setReason(event.target.value)} disabled={pending} fullWidth />}
+      {action === "ban" && <TextField label="Ban reason (optional)" value={reason} onChange={event => { setReason(event.target.value); }} disabled={pending} fullWidth />}
       {securityAction.error && <Alert severity="error">{securityAction.error.message}</Alert>}
       <DialogActions>
         <Button onClick={onClose} disabled={pending}>Cancel</Button>

@@ -7,7 +7,7 @@ import { ResourceRecordPage } from "@/components/Tables/ResourceRecordPage";
 import { useAdminAccess } from "../social/useAdminAccess";
 import { usersApi } from "./api";
 import { UserRecordContent } from "./UserRecordContent";
-import { accountActions, UserAccountActionDialog, useAccountActionPermissions, type AccountAction, type AccountActionTarget } from "./UserAccountActions";
+import { getAccountAction, UserAccountActionDialog, useAccountActionPermissions, type AccountAction, type AccountActionTarget } from "./UserAccountActions";
 export function UserRecordPage({ id }: { id: string }) {
   const access = useAdminAccess();
   const [target, setTarget] = useState<AccountActionTarget | null>(null);
@@ -28,13 +28,13 @@ export function UserRecordPage({ id }: { id: string }) {
   return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={`/admin/users/edit/${encodeURIComponent(id)}`} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) void query.refetch(); }}>
     {user && <UserRecordContent user={user} isSelf={isSelf} canManageRole={(access.data?.role ?? "").split(",").some(role => /^(super|sys|system)[_-]?admin$/i.test(role.trim()))}
       accountActions={<Stack spacing={1}>
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+        {notice && <Alert severity="success" onClose={() => { setNotice(""); }}>{notice}</Alert>}
         {actions.map(action => {
-          const { label, icon: Icon } = accountActions[action];
-          return <Button key={action} startIcon={<Icon />} onClick={() => setTarget({ action, user })}>{label}</Button>;
+          const { label, icon: Icon } = getAccountAction(action);
+          return <Button key={action} startIcon={<Icon />} onClick={() => { setTarget({ action, user }); }}>{label}</Button>;
         })}
       </Stack>} />}
-    {target && <UserAccountActionDialog target={target} onClose={() => setTarget(null)} onSuccess={message => {
+    {target && <UserAccountActionDialog target={target} onClose={() => { setTarget(null); }} onSuccess={message => {
       setTarget(null);
       setNotice(message);
     }} />}

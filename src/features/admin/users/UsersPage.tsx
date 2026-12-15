@@ -22,7 +22,7 @@ import { createActionsColumn } from "@/components/DataTable/mui/columns/actions"
 import { useAdminAccess } from "../social/useAdminAccess";
 import { usersApi, type AdminUser, type UserMode } from "./api";
 import { UserEditorForm } from "./UserEditorForm";
-import { accountActions, UserAccountActionDialog, useAccountActionPermissions, type AccountAction, type AccountActionTarget } from "./UserAccountActions";
+import { getAccountAction, UserAccountActionDialog, useAccountActionPermissions, type AccountAction, type AccountActionTarget } from "./UserAccountActions";
 import { adminTableStorage, adminUtilityColumnPinning } from "../adminTablePresentation";
 import * as S from "../social/styles";
 const helper = createMuiDataTableColumnHelper<AdminUser>();
@@ -58,10 +58,10 @@ export function UsersPage() {
     ...([
       ["role", (user: AdminUser) => canChangeRole && user.id !== String(actorId)],
       ["ban", (user: AdminUser) => canBan && !user.banned && user.id !== String(actorId)],
-      ["unban", (user: AdminUser) => canBan && !!user.banned && user.id !== String(actorId)],
+      ["unban", (user: AdminUser) => canBan && user.banned === true && user.id !== String(actorId)],
       ["revoke", (user: AdminUser) => canRevoke && user.id !== String(actorId)],
     ] satisfies [AccountAction, (user: AdminUser) => boolean][]).map(([action, allowed]): DataTableRowAction<AdminUser> => {
-      const { icon: Icon, label } = accountActions[action];
+      const { icon: Icon, label } = getAccountAction(action);
       return {
         id: action,
         label,
@@ -69,7 +69,7 @@ export function UsersPage() {
         renderIcon: () => <Icon />,
         isHidden: ({ row }) => !allowed(row.original),
         isDisabled: ({ row }) => !row.getIsSelected(),
-        onClick: ({ row }) => setAccountAction({ action, user: row.original }),
+        onClick: ({ row }) => { setAccountAction({ action, user: row.original }); },
       };
     }),
   ], [actorId, canChangeRole, canBan, canRevoke, router]);
@@ -111,7 +111,7 @@ export function UsersPage() {
           setPending(false); setEditor(null); setNotice(editor.mode === "delete" ? "User deleted successfully." : "User saved successfully.");
         }} />
       </FormDialog>}
-      {accountAction && <UserAccountActionDialog target={accountAction} onClose={() => setAccountAction(null)} onSuccess={message => {
+      {accountAction && <UserAccountActionDialog target={accountAction} onClose={() => { setAccountAction(null); }} onSuccess={message => {
         setAccountAction(null);
         setNotice(message);
       }} />}

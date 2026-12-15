@@ -128,8 +128,11 @@ it("requires row selection and confirmation before banning, then offers unban af
   jest.spyOn(usersApi, "canBan").mockResolvedValue(true);
   jest.spyOn(usersApi, "canRevokeSessions").mockResolvedValue(false);
   let banned = false;
-  jest.spyOn(usersApi, "list").mockImplementation(async () => ({ users: [{ ...record, banned }], total: 1 }));
-  const ban = jest.spyOn(usersApi, "ban").mockImplementation(async () => { banned = true; });
+  jest.spyOn(usersApi, "list").mockImplementation(() => Promise.resolve({ users: [{ ...record, banned }], total: 1 }));
+  const ban = jest.spyOn(usersApi, "ban").mockImplementation(() => {
+    banned = true;
+    return Promise.resolve();
+  });
   mount({ canBan: true });
   const more = await screen.findByRole("button", { name: "More actions for row 12" });
   expect(more).toBeDisabled();
@@ -139,7 +142,10 @@ it("requires row selection and confirmation before banning, then offers unban af
   expect(ban).not.toHaveBeenCalled();
   const dialog = within(screen.getByRole("dialog"));
   fireEvent.change(dialog.getByRole("textbox", { name: "Ban reason (optional)" }), { target: { value: "Policy violation" } });
-  await act(async () => { fireEvent.click(dialog.getByRole("button", { name: "Ban user" })); });
+  await act(() => {
+    fireEvent.click(dialog.getByRole("button", { name: "Ban user" }));
+    return Promise.resolve();
+  });
   expect(await screen.findByText("User banned.")).toBeInTheDocument();
   expect(ban).toHaveBeenCalledTimes(1);
   expect(ban).toHaveBeenCalledWith("12", "Policy violation");

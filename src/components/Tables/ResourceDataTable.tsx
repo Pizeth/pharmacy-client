@@ -23,7 +23,7 @@ function selectedRecordActions<TData extends RowData>(actions: readonly DataTabl
       },
       isHidden: context => {
         const row = selected(context);
-        return !!row && action.isHidden?.(row) === true;
+        return row ? action.isHidden?.(row) === true : false;
       },
       isDisabled: context => {
         const row = selected(context);
