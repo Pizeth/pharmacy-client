@@ -29,7 +29,7 @@ function parseImageUrl(value: string) {
 }
 
 async function fetchAvatar(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
+  const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !response.body || !allowedImageTypes.includes(type)) throw new Error(imageGuidance);
 
