@@ -4,20 +4,21 @@ import { useRef, useState, type FormEvent } from "react";
 import { Alert, Avatar, Button, Stack, Typography } from "@mui/material";
 import { useGetIdentity } from "@refinedev/core";
 import { RecordCard } from "@/components/Tables/ResourceRecordPage";
-import { type ClientUser } from "@/lib/auth-client";
 import { getGeneratedAvatarUrl } from "@/lib/auth/generatedAvatar";
 import { API_URL, TOKEN_KEY } from "@/types/constants";
 
 const maxAvatarBytes = 2 * 1024 * 1024;
 const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
 
-export function AvatarSettings({ user, afterSignup }: {
-  readonly user: ClientUser;
-  readonly afterSignup: boolean;
+export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange }: {
+  readonly user: { id: string | number; name: string; image?: string | null };
+  readonly afterSignup?: boolean;
+  readonly onSaved?: (image: string) => void;
+  readonly onPendingChange?: (pending: boolean) => void;
 }) {
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const [image, setImage] = useState(user.image);
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState(Boolean(onSaved));
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
@@ -27,6 +28,7 @@ export function AvatarSettings({ user, afterSignup }: {
     if (submitting.current) return;
     submitting.current = true;
     setPending(true);
+    onPendingChange?.(true);
     setMessage(null);
     try {
       const form = new FormData(event.currentTarget);
@@ -49,20 +51,21 @@ export function AvatarSettings({ user, afterSignup }: {
       setImage(uploadedImage);
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
+      onSaved?.(uploadedImage);
     } catch (error) {
       setMessage({ error: true, text: error instanceof Error ? error.message : "Could not upload your avatar." });
       return;
     } finally {
       submitting.current = false;
       setPending(false);
+      onPendingChange?.(false);
     }
     refreshIdentity({ throwOnError: false }).catch(() => undefined);
   }
 
-  return (
-    <RecordCard title="Avatar">
+  const content = (
       <Stack spacing={2}>
-        <Avatar src={image || getGeneratedAvatarUrl(user.id)} alt={user.name}>{user.name.slice(0, 1)}</Avatar>
+        <Avatar src={image || getGeneratedAvatarUrl(String(user.id))} alt={user.name}>{user.name.slice(0, 1)}</Avatar>
         {message && <Alert severity={message.error ? "error" : "success"}>{message.text}</Alert>}
         {image && !changing && <Button onClick={() => { setMessage(null); setChanging(true); }}>Change avatar</Button>}
         {(!image || changing) && (
@@ -74,11 +77,11 @@ export function AvatarSettings({ user, afterSignup }: {
             <Button type="submit" variant="contained" disabled={pending}>
               {pending ? "Uploading…" : image ? "Save avatar" : "Upload avatar"}
             </Button>
-            {image && <Button disabled={pending} onClick={() => { setChanging(false); setMessage(null); }}>Cancel</Button>}
+            {image && !onSaved && <Button disabled={pending} onClick={() => { setChanging(false); setMessage(null); }}>Cancel</Button>}
           </Stack>
         )}
         {afterSignup && <Button href="/verify-id" disabled={pending}>Continue to profile verification</Button>}
       </Stack>
-    </RecordCard>
   );
+  return onSaved ? content : <RecordCard title="Avatar">{content}</RecordCard>;
 }

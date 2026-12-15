@@ -10,6 +10,7 @@ import type { AdminUserDetail } from "./api";
 import * as S from "./styles";
 import { RecordPageActions } from "@/components/Tables/recordPageActions";
 import { Badges } from "@/components/Tables/resourceRecordStyles";
+import { OwnAvatarAction } from "./OwnAvatarAction";
 
 export function UserProfileHeader({ user, isSelf }: { readonly user: AdminUserDetail; readonly isSelf: boolean }) {
   const image = safeSocialUrl(user.image) ?? (user.image?.startsWith("/") && !user.image.startsWith("//") ? user.image : undefined);
@@ -20,7 +21,10 @@ export function UserProfileHeader({ user, isSelf }: { readonly user: AdminUserDe
     <S.ProfileCover><RecordPageActions /></S.ProfileCover>
     <S.ProfileBody>
       <S.ProfileIdentity>
-        <S.ProfileAvatar src={image} slotProps={{ img: { referrerPolicy: "no-referrer" } }} alt={`${user.name}'s profile photo`} role={!image ? "img" : undefined} aria-label={!image ? `${user.name}'s profile photo` : undefined}>{initials}</S.ProfileAvatar>
+        <S.ProfileAvatarFrame>
+          <S.ProfileAvatar src={image} slotProps={{ img: { referrerPolicy: "no-referrer" } }} alt={`${user.name}'s profile photo`} role={!image ? "img" : undefined} aria-label={!image ? `${user.name}'s profile photo` : undefined}>{initials}</S.ProfileAvatar>
+          {isSelf && user.emailVerified === true && <OwnAvatarAction user={user} compact />}
+        </S.ProfileAvatarFrame>
         <S.ProfileHeading>
           <Typography component="h1" variant="h4">{user.name}</Typography>
           {user.username && <Typography variant="body2" color="text.secondary">@{user.username}</Typography>}

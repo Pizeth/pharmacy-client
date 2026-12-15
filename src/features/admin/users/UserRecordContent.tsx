@@ -4,7 +4,7 @@ import { ResourceBadge as Chip } from "@/components/Tables/ResourceBadge";
 import { UserAccountStatus, UserEmailVerificationBadge } from "./UserAccountStatus";
 import NextLink from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Link, Typography } from "@mui/material";
+import { Alert, AlertTitle, Button, Divider, Link, Stack, Typography } from "@mui/material";
 import { PersonOutlined, AccountCircleOutlined, VpnKeyOutlined, LoginOutlined, Fingerprint, BadgeOutlined, ShareOutlined, DeleteOutlined, LinkOutlined, LinkOffOutlined } from "@mui/icons-material";
 import { RecordCard, RecordFacts } from "@/components/Tables/ResourceRecordPage";
 import * as S from "@/components/Tables/resourceRecordStyles";
@@ -15,15 +15,6 @@ import { SocialProfileLinks } from "./SocialProfileLinks";
 import { UserProfileHeader } from "./UserProfileHeader";
 import { usersApi, type AdminUserDetail } from "./api";
 
-function UserRecordInformation({ user }: { user: AdminUserDetail }) {
-  const metadata = useQuery({ queryKey: ["admin-users", "record-metadata", user.id], queryFn: () => usersApi.get(user.id), retry: false });
-  const createdAt = metadata.data?.createdAt ?? user.createdAt;
-  const updatedAt = metadata.data?.updatedAt ?? user.updatedAt;
-  const banReason = metadata.data?.banReason ?? user.banReason;
-  const banExpires = metadata.data?.banExpires ?? user.banExpires;
-  return <RecordCard title="Record information"><RecordFacts items={[{ label: "Created", value: createdAt ? formatAdminDate(createdAt) : "Date not provided" }, { label: "Last updated", value: updatedAt ? formatAdminDate(updatedAt) : "Date not provided" }]} />{metadata.isLoading && <Typography data-record-print-pending variant="caption" color="text.secondary">Loading account metadata...</Typography>}{metadata.error && <Alert severity="warning" action={<Button onClick={() => { metadata.refetch().catch(console.error); }}>Retry</Button>}>Additional account metadata could not be loaded.</Alert>}{user.banned && <RecordFacts items={[{ label: "Ban reason", value: banReason || "Not provided" }, { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : "No expiry recorded" }]} />}</RecordCard>;
-}
-
 function UserProfileContact({ user }: { user: AdminUserDetail }) {
   const name = user.profile ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : null;
   return <RecordCard title="Profile & contact" icon={<PersonOutlined />} description="Personal details attached to the account.">
@@ -31,12 +22,30 @@ function UserProfileContact({ user }: { user: AdminUserDetail }) {
       </RecordCard>;
 }
 
-export function UserRecordContent({ user, isSelf, canManageRole, accountActions }: { readonly user: AdminUserDetail; readonly isSelf: boolean; readonly canManageRole: boolean; readonly accountActions?: ReactNode }) {
+export function UserRecordContent({ user, isSelf, canManageRole, accountActions, securityActions }: {
+  readonly user: AdminUserDetail;
+  readonly isSelf: boolean;
+  readonly canManageRole: boolean;
+  readonly accountActions?: ReactNode;
+  readonly securityActions?: ReactNode;
+}) {
+  const metadata = useQuery({ queryKey: ["admin-users", "record-metadata", user.id], queryFn: () => usersApi.get(user.id), retry: false });
+  const createdAt = metadata.data?.createdAt ?? user.createdAt;
+  const updatedAt = metadata.data?.updatedAt ?? user.updatedAt;
+  const banReason = metadata.data?.banReason ?? user.banReason;
+  const banExpires = metadata.data?.banExpires ?? user.banExpires;
   const numericId = Number(user.id);
   const profiles = useQuery({ queryKey: ["admin-social", "user-profiles", user.id], queryFn: ({ signal }) => socialApi.profiles(numericId, signal), enabled: Number.isSafeInteger(numericId) && numericId > 0, retry: false });
   const verified = <UserEmailVerificationBadge verified={user.emailVerified} />;
   return <>
     <UserProfileHeader user={user} isSelf={isSelf} />
+    {user.banned && <Alert severity="error" variant="outlined">
+      <AlertTitle>Account banned</AlertTitle>
+      <RecordFacts items={[
+        { label: "Ban reason", value: banReason?.trim() || (metadata.isLoading ? "Loading reason…" : metadata.error ? "Reason unavailable" : "No reason provided") },
+        { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : metadata.isLoading ? "Loading expiry…" : metadata.error ? "Expiry unavailable" : "No expiry recorded" },
+      ]} />
+    </Alert>}
     <RecordCard title="Account overview" icon={<AccountCircleOutlined />}><RecordFacts inline items={[{ label: "Connected sign-in accounts", value: user.accounts.length }, { label: "Email verification", value: verified }, { label: "Profile", value: <Chip size="small" color={user.profile ? "info" : "default"} icon={user.profile ? <LinkOutlined /> : <LinkOffOutlined />} label={user.profile ? "Linked" : "Not linked"} /> }]} /></RecordCard>
     <S.Layout><S.Main>
       <RecordCard title="Account identity" icon={<Fingerprint />} description="Account identity and sign-in status."><RecordFacts items={[{ label: "Username", value: user.username || "Not set" }, { label: "Display name", value: user.name }, { label: "Email address", value: <Link href={`mailto:${encodeURIComponent(user.email)}`}>{user.email}</Link> }, { label: "Account status", value: <UserAccountStatus user={user} /> }]} /></RecordCard>
@@ -49,8 +58,20 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions 
       </RecordCard>
     </S.Main><S.Aside data-record-sidebar>
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
-      <RecordCard title="Account administration"><Typography variant="body2" color="text.secondary">{isSelf ? "You are viewing your own account. Self-deletion is unavailable here." : "Deleting an account requires a separate confirmation. Review its profile and connected accounts first."}</Typography>{accountActions}{!isSelf && <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>}</RecordCard>
-      <UserRecordInformation user={user} />
+      <RecordCard title="Account administration">
+        {accountActions}
+        {!isSelf && <Stack spacing={1} component="section" aria-label="Security actions">
+          <Divider />
+          <Typography component="h3" variant="subtitle2">Security actions</Typography>
+          {securityActions}
+          <Button component={NextLink} href={`/admin/users/delete/${encodeURIComponent(user.id)}`} variant="outlined" color="primary" startIcon={<DeleteOutlined />}>Delete user</Button>
+        </Stack>}
+      </RecordCard>
+      <RecordCard title="Record information">
+        <RecordFacts items={[{ label: "Created", value: createdAt ? formatAdminDate(createdAt) : "Date not provided" }, { label: "Last updated", value: updatedAt ? formatAdminDate(updatedAt) : "Date not provided" }]} />
+        {metadata.isLoading && <Typography data-record-print-pending variant="caption" color="text.secondary">Loading account metadata...</Typography>}
+        {metadata.error && <Alert severity="warning" action={<Button onClick={() => { void metadata.refetch(); }}>Retry</Button>}>Additional account metadata could not be loaded.</Alert>}
+      </RecordCard>
     </S.Aside></S.Layout>
   </>;
 }

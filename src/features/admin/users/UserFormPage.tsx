@@ -2,12 +2,13 @@
 import { ResourceFormLoading } from "@/components/forms/ResourceFormLoading";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button } from "@mui/material";
+import { Alert, Button, Stack } from "@mui/material";
 import { useBreadcrumbLabel } from "@/components/layouts/breadcrumbLabels";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { useAdminAccess } from "../social/useAdminAccess";
 import { usersApi, type UserMode } from "./api";
 import { UserForm } from "./UserForm";
+import { OwnAvatarAction } from "./OwnAvatarAction";
 
 export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
   const access = useAdminAccess(); const router = useRouter();
@@ -17,6 +18,10 @@ export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
   const back = () => router.push("/admin/users");
   const selfDelete = mode === "delete" && id === String(access.data?.id);
   return <ResourcePage surface="form" title={`${mode === "create" ? "Create" : mode === "edit" ? "Edit" : "Delete"} user`} maxWidth="xl">
-    {access.isLoading ? <ResourceFormLoading /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> : user.isLoading ? <ResourceFormLoading /> : user.error ? <Alert severity="error" action={<Button onClick={() => user.refetch()}>Retry</Button>}>{user.error.message}</Alert> : selfDelete ? <Alert severity="error">You cannot delete your own account here.</Alert> : mode !== "create" && !user.data ? <Alert severity="error">User not found.</Alert> : <UserForm key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} onCancel={back} onSuccess={back} />}
+    {access.isLoading ? <ResourceFormLoading /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> : user.isLoading ? <ResourceFormLoading /> : user.error ? <Alert severity="error" action={<Button onClick={() => user.refetch()}>Retry</Button>}>{user.error.message}</Alert> : selfDelete ? <Alert severity="error">You cannot delete your own account here.</Alert> : mode !== "create" && !user.data ? <Alert severity="error">User not found.</Alert> : <Stack spacing={2}>
+      {mode === "edit" && id === String(access.data?.id) && user.data?.emailVerified === true &&
+        <div><OwnAvatarAction user={user.data} /></div>}
+      <UserForm key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} onCancel={back} onSuccess={back} />
+    </Stack>}
   </ResourcePage>;
 }

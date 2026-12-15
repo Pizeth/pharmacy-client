@@ -1,7 +1,9 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Button, Stack, Typography } from "@mui/material";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import NextLink from "next/link";
 import { useBreadcrumbLabel } from "@/components/layouts/breadcrumbLabels";
 import { ResourceRecordPage } from "@/components/Tables/ResourceRecordPage";
 import { useAdminAccess } from "../social/useAdminAccess";
@@ -19,21 +21,27 @@ export function UserRecordPage({ id }: { id: string }) {
   const error = !valid ? "Invalid user ID." : !access.isLoading && !access.allowed ? "Administrator access is required." : query.error?.message;
   const user = query.data;
   const isSelf = String(access.data?.id) === id;
-  const actions: AccountAction[] = [];
+  const securityActions: AccountAction[] = [];
   if (user && !isSelf) {
-    if (canChangeRole) actions.push("role");
-    if (canBan) actions.push(user.banned ? "unban" : "ban");
-    if (canRevoke) actions.push("revoke");
+    if (canBan) securityActions.push(user.banned ? "unban" : "ban");
+    if (canRevoke) securityActions.push("revoke");
   }
-  return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={`/admin/users/edit/${encodeURIComponent(id)}`} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) void query.refetch(); }}>
+  const editHref = `/admin/users/edit/${encodeURIComponent(id)}`;
+  const actionButton = (action: AccountAction) => {
+    if (!user) return null;
+    const { label, icon: Icon } = getAccountAction(action);
+    return <Button key={action} variant="outlined" color={action === "ban" || action === "revoke" ? "primary" : "inherit"}
+      startIcon={<Icon />} onClick={() => { setTarget({ action, user }); }}>{label}</Button>;
+  };
+  return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={editHref} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) void query.refetch(); }}>
     {user && <UserRecordContent user={user} isSelf={isSelf} canManageRole={(access.data?.role ?? "").split(",").some(role => /^(super|sys|system)[_-]?admin$/i.test(role.trim()))}
-      accountActions={<Stack spacing={1}>
+      accountActions={<Stack spacing={1} component="section" aria-label="Profile and role">
+        <Typography component="h3" variant="subtitle2">Profile and role</Typography>
         {notice && <Alert severity="success" onClose={() => { setNotice(""); }}>{notice}</Alert>}
-        {actions.map(action => {
-          const { label, icon: Icon } = getAccountAction(action);
-          return <Button key={action} startIcon={<Icon />} onClick={() => { setTarget({ action, user }); }}>{label}</Button>;
-        })}
-      </Stack>} />}
+        <Button component={NextLink} href={editHref} variant="outlined" color="inherit" startIcon={<EditOutlined />}>Edit profile</Button>
+        {canChangeRole && !isSelf && actionButton("role")}
+      </Stack>}
+      securityActions={securityActions.map(actionButton)} />}
     {target && <UserAccountActionDialog target={target} onClose={() => { setTarget(null); }} onSuccess={message => {
       setTarget(null);
       setNotice(message);
