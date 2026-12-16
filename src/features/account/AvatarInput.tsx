@@ -92,7 +92,7 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
               {webError && <Alert severity="warning">{webError}</Alert>}
               {webAvatar && <OptionRow direction="row">
                 <Button type="button" variant={imageUrl === webAvatar ? "contained" : "outlined"} disabled={pending}
-                  aria-pressed={imageUrl === webAvatar} startIcon={<Avatar src={webAvatar} alt="" />}
+                  aria-pressed={imageUrl === webAvatar}
                   onClick={() => { onSelect(webAvatar); }}>Use GitHub avatar</Button>
               </OptionRow>}
   </>;

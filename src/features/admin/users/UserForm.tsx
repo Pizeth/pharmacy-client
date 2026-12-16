@@ -112,6 +112,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     mutation.reset();
     avatarUpload.reset();
     role.save.reset();
+    let avatarResult: Promise<boolean> | undefined;
     try {
       const values = form.getValues();
       if (blocksAvatarSubmission) return;
@@ -139,12 +140,12 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         await form.trigger();
         return;
       }
-      const avatarFailed = (canEditAvatar && Boolean(avatar.error)) ||
-        (saveAvatar && !await avatarUpload.mutateAsync().then(() => true, () => false));
+      const invalidAvatar = canEditAvatar && Boolean(avatar.error);
+      if (saveAvatar) avatarResult = avatarUpload.mutateAsync().then(() => true, () => false);
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
         invalidateEmail(); invalidateUsername();
-        if (mode === "edit" && (role.changed || avatarFailed)) {
+        if (mode === "edit" && (role.changed || invalidAvatar || avatarResult)) {
           setSavedIdentity({ previous: record, saved });
           form.reset(values);
           client.invalidateQueries({ queryKey: ["admin-users", "list"] }).catch(console.error);
@@ -153,6 +154,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       if (role.changed && role.draft && record) {
         await role.save.mutateAsync({ userId: record.id, ...role.draft });
       }
+      const avatarFailed = invalidAvatar || (await avatarResult) === false;
       await client.invalidateQueries({ queryKey: ["admin-users"] });
       if (avatarFailed) {
         setSavedWithAvatarError(saveIdentity || role.changed);
@@ -160,6 +162,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       }
       onSuccess();
     } catch { /* Keep the form open and present the API error. */ } finally {
+      await avatarResult;
       inFlight.current = false;
       setIdentitySubmitting(false);
     }
