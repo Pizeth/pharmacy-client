@@ -8,12 +8,12 @@ import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { useAdminAccess } from "../social/useAdminAccess";
 import { usersApi, type AdminUser, type UserMode } from "./api";
 import { UserForm } from "./UserForm";
-import { OwnAvatarAction } from "./OwnAvatarAction";
 
-function UserEditor({ mode, record, isSelf, error, retry, back }: {
+function UserEditor({ mode, record, isSelf, actorId, error, retry, back }: {
   mode: UserMode;
   record?: AdminUser;
   isSelf: boolean;
+  actorId?: string | number;
   error: Error | null;
   retry: () => void;
   back: () => void;
@@ -24,9 +24,7 @@ function UserEditor({ mode, record, isSelf, error, retry, back }: {
 
   return <Stack spacing={2}>
     {error && <Alert severity="warning" action={<Button onClick={retry}>Retry</Button>}>Could not refresh user details. Your unsaved changes are still in the form.</Alert>}
-    {mode === "edit" && isSelf && record?.emailVerified === true &&
-      <div><OwnAvatarAction user={record} /></div>}
-    <UserForm mode={mode} record={record} onCancel={back} onSuccess={back} />
+    <UserForm mode={mode} record={record} actorId={actorId} onCancel={back} onSuccess={back} />
   </Stack>;
 }
 
@@ -43,6 +41,6 @@ export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
     {access.isLoading || user.isLoading ? <ResourceFormLoading /> :
       !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> :
       mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> :
-      <UserEditor key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} isSelf={isSelf} error={user.error} retry={retry} back={back} />}
+      <UserEditor key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} isSelf={isSelf} actorId={access.data?.id} error={user.error} retry={retry} back={back} />}
   </ResourcePage>;
 }

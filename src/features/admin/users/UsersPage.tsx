@@ -106,7 +106,7 @@ export function UsersPage() {
         toolbar={{ searchPlaceholder: "Search users…", startContent: <S.Actions><ResourceTableCreateButton startIcon={<AddRounded />} onClick={() => setEditor({ mode: "create" })}>Create user</ResourceTableCreateButton></S.Actions> }} />}
       {editor && <FormDialog open title={`${editor.mode === "create" ? "Create" : editor.mode === "edit" ? "Edit" : "Delete"} user`} pending={pending} onClose={back} icon={editor.mode === "create" ? <PersonAddOutlined /> : editor.mode === "edit" ? <EditOutlined /> : <DeleteOutlined />}
         dedicatedPageHref={`/admin/users/${editor.mode}${editor.record ? `/${encodeURIComponent(editor.record.id)}` : ""}`} dedicatedPageLabel={`Open dedicated ${editor.mode} page`}>
-        <UserEditorForm key={`${editor.mode}-${editor.record?.id ?? "new"}`} {...editor} onCancel={back} onPendingChange={setPending} onSuccess={() => {
+        <UserEditorForm key={`${editor.mode}-${editor.record?.id ?? "new"}`} {...editor} actorId={actorId} onCancel={back} onPendingChange={setPending} onSuccess={() => {
           if (editor.mode === "delete" && editor.record) table.setRowSelection(previous => { const next = { ...previous }; delete next[editor.record!.id]; return next; });
           setPending(false); setEditor(null); setNotice(editor.mode === "delete" ? "User deleted successfully." : "User saved successfully.");
         }} />

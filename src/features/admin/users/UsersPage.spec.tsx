@@ -9,6 +9,10 @@ import { useAdminAccess } from "../social/useAdminAccess";
 jest.setTimeout(90_000);
 
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: {} } }));
+jest.mock("@refinedev/core", () => ({
+  ...jest.requireActual("@refinedev/core"),
+  useGetIdentity: () => ({ refetch: () => Promise.resolve() }),
+}));
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("../social/useAdminAccess", () => ({ useAdminAccess: jest.fn() }));
@@ -21,15 +25,15 @@ beforeEach(() => {
   jest.spyOn(usersApi, "roles").mockResolvedValue([]);
 });
 afterEach(() => jest.restoreAllMocks());
-function mount({ canBan = false } = {}) {
-  jest.mocked(useAdminAccess).mockReturnValue({ allowed: true, isLoading: false, data: { id: "1" } } as ReturnType<typeof useAdminAccess>);
+function mount({ canBan = false, actorId = "1" } = {}) {
+  jest.mocked(useAdminAccess).mockReturnValue({ allowed: true, isLoading: false, data: { id: actorId } } as ReturnType<typeof useAdminAccess>);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   // These tests exercise rendering with a known permission result. Avoid
   // remounting DataTable action columns while selecting and opening the menu.
   for (const [key, allowed] of [
-    [["admin-roles", "assignment-permission", "1"], false],
-    [["admin-users", "ban-permission", "1"], canBan],
-    [["admin-users", "revoke-permission", "1"], false],
+    [["admin-roles", "assignment-permission", actorId], false],
+    [["admin-users", "ban-permission", actorId], canBan],
+    [["admin-users", "revoke-permission", actorId], false],
   ] as const) {
     client.setQueryDefaults(key, { staleTime: Infinity });
     client.setQueryData(key, allowed);
@@ -52,6 +56,19 @@ it("loads live users and requires selection before editing", async () => {
   fireEvent.click(footerEdit);
   expect(await within(screen.getByRole("dialog")).findByRole("textbox", { name: /^Name/ })).toHaveValue("Fresh Jane");
   expect(screen.getByRole("textbox", { name: /Username/ })).toHaveValue("fresh.jane");
+  expect(screen.queryByRole("textbox", { name: "Profile image" })).not.toBeInTheDocument();
+});
+it("offers the shared avatar input when editing the verified owner's row", async () => {
+  jest.mocked(usersApi.get).mockResolvedValue({ ...record, emailVerified: true });
+  jest.spyOn(usersApi, "list").mockResolvedValue({ users: [record], total: 1 });
+  mount({ actorId: record.id });
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select row 12" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit user for row 12" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(await dialog.findByRole("textbox", { name: "Profile image" })).toBeInTheDocument();
+  expect(dialog.getByRole("button", { name: "Find from web" })).toBeEnabled();
+  expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  expect(dialog.queryByRole("button", { name: "Save avatar" })).not.toBeInTheDocument();
 });
 it("shows API failures with a retry control", async () => {
   const list = jest.spyOn(usersApi, "list").mockRejectedValueOnce(new Error("Permission denied")).mockResolvedValue({ users: [], total: 0 }); mount();

@@ -4,17 +4,25 @@ import { UserForm } from "./UserForm";
 import { usersApi } from "./api";
 import { rolesApi } from "../roles/api";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: {} } }));
+jest.mock("@refinedev/core", () => ({
+  ...jest.requireActual("@refinedev/core"),
+  useGetIdentity: () => ({ refetch: () => Promise.resolve() }),
+}));
 const mockEmail = jest.fn().mockResolvedValue(true);
 const mockUsername = jest.fn().mockResolvedValue(true);
 jest.mock("@/lib/hooks/useFieldValidation", () => ({ useAsyncFieldRule: (source: string) => ({ validate: source === "email" ? mockEmail : mockUsername, invalidate: jest.fn() }) }));
 const record = { id: "12", name: "Jane", username: "jane1", email: "jane@example.com", role: "user" };
 const revokePreviewUrl = jest.fn();
+const originalFetch = window.fetch;
 Object.defineProperties(URL, {
   createObjectURL: { configurable: true, value: jest.fn(() => "blob:avatar-preview") },
   revokeObjectURL: { configurable: true, value: revokePreviewUrl },
 });
 beforeEach(() => { mockEmail.mockReset().mockResolvedValue(true); mockUsername.mockReset().mockResolvedValue(true); });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  window.fetch = originalFetch;
+  jest.restoreAllMocks();
+});
 function mount(mode: "create" | "edit" | "delete") {
   const success = jest.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
@@ -107,7 +115,7 @@ it("retries the optional avatar without creating a second account", async () => 
   cleanup();
   expect(revokePreviewUrl).toHaveBeenCalledWith("blob:avatar-preview");
 });
-it("accepts an image URL in place of an uploaded avatar", async () => {
+it.each(["direct", "generated"])("accepts a %s image URL in place of an uploaded avatar", async (source) => {
   const save = jest.spyOn(usersApi, "save").mockResolvedValue(record);
   const upload = jest.spyOn(usersApi, "uploadInitialAvatar");
   const success = mount("create");
@@ -116,13 +124,18 @@ it("accepts an image URL in place of an uploaded avatar", async () => {
   await act(() => { fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "jane1" } }); return Promise.resolve(); });
   await act(() => { fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: "temporary-pass123" } }); return Promise.resolve(); });
   await waitFor(() => { expect(screen.getByRole("button", { name: "Create user" })).toBeEnabled(); });
-  fireEvent.mouseDown(screen.getByRole("combobox", { name: /Avatar source/ }));
-  fireEvent.click(await screen.findByRole("option", { name: "Image URL" }));
   const field = screen.getByRole("textbox", { name: "Image URL" });
   fireEvent.change(field, { target: { value: "http://images.example.com/avatar.png" } });
   expect(screen.getByRole("button", { name: "Create user" })).toBeDisabled();
-  const url = "https://images.example.com/avatar.png";
-  fireEvent.change(field, { target: { value: url } });
+  if (source === "generated") {
+    fireEvent.click(screen.getByRole("button", { name: "Find from web" }));
+    expect(screen.getByRole("textbox", { name: "GitHub username" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use bottts avatar" }));
+    expect(new URL((field as HTMLInputElement).value).pathname).toBe("/images/bottts/png");
+  } else {
+    fireEvent.change(field, { target: { value: "https://images.example.com/avatar.png" } });
+  }
+  const url = (field as HTMLInputElement).value;
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", url);
   fireEvent.click(screen.getByRole("button", { name: "Create user" }));
   await waitFor(() => { expect(success).toHaveBeenCalled(); });
@@ -138,6 +151,35 @@ it("keeps the edit form open when the API rejects an update", async () => {
   fireEvent.click(submit);
   expect(await screen.findByText("Email already exists")).toBeInTheDocument(); expect(success).not.toHaveBeenCalled();
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
+});
+
+it("saves the verified owner's avatar and profile through one submit", async () => {
+  const client = new QueryClient();
+  const save = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Updated name" });
+  const fetchAvatar = jest.fn().mockResolvedValue({
+    ok: true,
+    json: () => Promise.resolve({ data: { image: "https://storage.example.com/avatar.png" } }),
+  } as Response);
+  window.fetch = fetchAvatar;
+  const user = { ...record, emailVerified: true };
+  const edit = (actorId: string) => <QueryClientProvider client={client}>
+    <UserForm mode="edit" record={user} actorId={actorId} onCancel={jest.fn()} onSuccess={jest.fn()} />
+  </QueryClientProvider>;
+  const { rerender } = render(edit("99"));
+  expect(screen.queryByRole("textbox", { name: "Profile image" })).not.toBeInTheDocument();
+  rerender(edit(user.id));
+  const name = screen.getByLabelText(/^Name/);
+  await act(() => { fireEvent.change(name, { target: { value: "Updated name" } }); return Promise.resolve(); });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Profile image file"), { target: { files: [file] } });
+  expect(screen.queryByRole("button", { name: "Save avatar" })).not.toBeInTheDocument();
+  const submit = screen.getByRole("button", { name: "Save changes" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.click(submit);
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(fetchAvatar.mock.calls.filter(([url, options]) =>
+    String(url).endsWith("/api/account/settings/avatar") && options?.method === "PATCH")).toHaveLength(1);
+  expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);
 });
 function mockEditableRole() {
   jest.spyOn(rolesApi, "userAssignment").mockResolvedValue({ roleId: null, version: 2, editable: true });
