@@ -36,10 +36,10 @@ export const createUserInputSchema = userInputSchema.extend({
   password: z.string().min(8, "Use a password with at least 8 characters.").max(128),
 });
 export type AdminUserInput = z.infer<typeof userInputSchema>;
-export const avatarUrlSchema = z.url({ protocol: /^https$/ }).refine(value => {
+export const avatarUrlSchema = z.url({ protocol: /^https$/ }).pipe(z.string().refine(value => {
   const url = new URL(value);
   return !url.username && !url.password;
-}, "Enter a valid HTTPS image URL without credentials.");
+}, "Enter a valid HTTPS image URL without credentials."));
 function unwrap<T>(result: { data: T; error: null } | { data: null; error: { message?: string } }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message || "User request failed.");
   if (result.data == null) throw new Error("The server returned an empty response.");

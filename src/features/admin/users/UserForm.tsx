@@ -64,7 +64,7 @@ function useUserAvatarDraft(mode: UserMode, record?: AdminUser, actorId?: string
       client.invalidateQueries({ queryKey: ["admin-users"] }).catch(console.error);
     },
   });
-  return { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, saveAvatar: canEditAvatar && Boolean(avatar.file || sourceUrl) };
+  return { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, saveAvatar: canEditAvatar && !avatar.error && Boolean(avatar.file || sourceUrl) };
 }
 
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
@@ -96,6 +96,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
   const canSaveChanges = (saveIdentity || role.changed || saveAvatar) && (!role.changed || role.ready);
+  const blocksAvatarSubmission = mode === "create" && Boolean(avatar.error);
   const pending = identitySubmitting || (saveIdentity && isValidating);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +114,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     role.save.reset();
     try {
       const values = form.getValues();
-      if (avatar.error) return;
+      if (blocksAvatarSubmission) return;
       if (created) {
         await mutation.mutateAsync(values);
         await client.invalidateQueries({ queryKey: ["admin-users"] });
@@ -138,7 +139,8 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         await form.trigger();
         return;
       }
-      const avatarFailed = saveAvatar && !await avatarUpload.mutateAsync().then(() => true, () => false);
+      const avatarFailed = (canEditAvatar && Boolean(avatar.error)) ||
+        (saveAvatar && !await avatarUpload.mutateAsync().then(() => true, () => false));
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
         invalidateEmail(); invalidateUsername();
@@ -166,7 +168,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const identityDisabled = saving || Boolean(created);
   const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
   const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
-  const submitDisabled = pending || Boolean(avatar.error) || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
+  const submitDisabled = pending || blocksAvatarSubmission || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
   return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
@@ -195,7 +197,7 @@ export function UserForm(props: UserFormProps) {
     {submissionBlocked && <Alert severity="info">Another save is in progress. Try again when it finishes.</Alert>}
     {error && <Alert severity="error">{error.message}</Alert>}
     {avatarError && <Alert severity="error">{avatarError.message}</Alert>}
-    {savedWithAvatarError && <Alert severity="info">Your other changes were saved. Retry to save the avatar.</Alert>}
+    {savedWithAvatarError && <Alert severity="info">Your other changes were saved. Update the avatar and retry.</Alert>}
     {savedAvatar && (error || role.save.error) && <Alert severity="info">The avatar was saved. Retry to save the remaining changes.</Alert>}
     {avatar.error && avatar.url === undefined && <Alert severity="error">{avatar.error}</Alert>}
     {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}

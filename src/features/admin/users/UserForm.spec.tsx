@@ -153,14 +153,14 @@ it("keeps the edit form open when the API rejects an update", async () => {
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
 });
 
-it.each([false, true])("saves the verified owner's profile even if the avatar fails (%s)", async (failFirstUpload) => {
+it.each(["valid file", "upload failure", "invalid URL"])("saves the verified owner's profile with %s", async (avatarCase) => {
   const client = new QueryClient();
   const save = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Updated name" });
   const upload = jest.fn().mockResolvedValue({
     ok: true,
     json: () => Promise.resolve({ data: { image: "https://storage.example.com/avatar.png" } }),
   } as Response);
-  if (failFirstUpload) upload.mockResolvedValueOnce({ ok: false } as Response);
+  if (avatarCase === "upload failure") upload.mockResolvedValueOnce({ ok: false } as Response);
   const fetchAvatar = (input: RequestInfo | URL, options?: RequestInit) =>
     options?.method === "PATCH" ? upload(input, options) : Promise.resolve({ ok: false, status: 403 } as Response);
   window.fetch = fetchAvatar;
@@ -174,18 +174,25 @@ it.each([false, true])("saves the verified owner's profile even if the avatar fa
   const name = screen.getByLabelText(/^Name/);
   await act(() => { fireEvent.change(name, { target: { value: "Updated name" } }); return Promise.resolve(); });
   const file = new File(["image"], "avatar.png", { type: "image/png" });
-  fireEvent.change(screen.getByLabelText("Profile image file"), { target: { files: [file] } });
+  const fileInput = screen.getByLabelText("Profile image file");
+  if (avatarCase === "invalid URL") {
+    fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: "invalid-url" } });
+  } else {
+    fireEvent.change(fileInput, { target: { files: [file] } });
+  }
   expect(screen.queryByRole("button", { name: "Save avatar" })).not.toBeInTheDocument();
   const submit = screen.getByRole("button", { name: "Save changes" });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
-  expect(upload).toHaveBeenCalledTimes(1);
+  const initialUploads = avatarCase === "invalid URL" ? 0 : 1;
+  expect(upload).toHaveBeenCalledTimes(initialUploads);
   expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);
-  if (failFirstUpload) {
-    expect(await screen.findByText("Your other changes were saved. Retry to save the avatar.")).toBeInTheDocument();
+  if (avatarCase !== "valid file") {
+    expect(await screen.findByText("Your other changes were saved. Update the avatar and retry.")).toBeInTheDocument();
+    if (avatarCase === "invalid URL") fireEvent.change(fileInput, { target: { files: [file] } });
     fireEvent.click(submit);
-    await waitFor(() => { expect(upload).toHaveBeenCalledTimes(2); });
+    await waitFor(() => { expect(upload).toHaveBeenCalledTimes(initialUploads + 1); });
     expect(save).toHaveBeenCalledTimes(1);
   }
 });
