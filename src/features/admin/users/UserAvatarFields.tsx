@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AccountCircleOutlined } from "@mui/icons-material";
-import { Avatar, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Avatar, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { ResourceFileUploadButton } from "@/components/forms/ResourceFileUploadButton";
+import { AvatarInput } from "@/features/account/AvatarInput";
 import { resourceFormPalette } from "@/theme/resourceFormGlass";
 import { avatarUrlSchema } from "./api";
 
 export interface UserAvatarDraft {
   file?: File;
   url?: string;
+  generatedUrl?: string;
   error?: string;
 }
 
@@ -38,13 +39,15 @@ const Fields = styled("div", { name: "RazethUserForm", slot: "AvatarFields" })((
   "& > *": { minWidth: 0 },
 }));
 
-export function UserAvatarFields({ draft, pending, created, onChange }: {
+export function UserAvatarFields({ draft, pending, created, currentImage, editing = false, onChange }: {
   draft: UserAvatarDraft;
   pending: boolean;
   created: boolean;
+  currentImage?: string | null;
+  editing?: boolean;
   onChange: (draft: UserAvatarDraft) => void;
 }) {
-  const [source, setSource] = useState("upload");
+  const seed = useId();
   const [preview, setPreview] = useState("");
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -60,35 +63,28 @@ export function UserAvatarFields({ draft, pending, created, onChange }: {
 
   function updateUrl(url: string) {
     const trimmed = url.trim();
+    setPreview("");
     onChange(trimmed && !avatarUrlSchema.safeParse(trimmed).success ? { url, error: urlError } : { url });
   }
 
-  const image = source === "upload" ? preview : draft.url?.trim();
+  const image = (draft.file && preview) || draft.generatedUrl || draft.url?.trim() || currentImage;
   return <Fields>
     <Stack spacing={0.5}>
-      <Preview variant="rounded" src={draft.error ? undefined : image} alt="Avatar preview"
-        slotProps={{ img: { referrerPolicy: "no-referrer" } }}>
+      <Preview variant="rounded" src={draft.error ? undefined : image ?? undefined} alt="Avatar preview"
+        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: editing && draft.url ? "anonymous" : undefined } }}>
         <AccountCircleOutlined />
       </Preview>
       <Typography variant="caption">Avatar preview</Typography>
     </Stack>
-    <Stack spacing={1.5}>
-      <TextField select size="small" label="Avatar source (optional)" value={source} disabled={pending || created}
-        onChange={event => {
-          setSource(event.target.value);
-          setPreview("");
-          onChange({});
-        }}>
-        <MenuItem value="upload">Upload file</MenuItem>
-        <MenuItem value="link">Image URL</MenuItem>
-      </TextField>
-      {source === "upload" ? <Stack spacing={0.5}>
-        <ResourceFileUploadButton aria-label="Avatar file (optional)" accept={imageTypes.join(",")} disabled={pending}
-          onChange={event => { selectFile(event.currentTarget.files?.[0]); }} />
-        <Typography variant="caption" noWrap title={draft.file?.name}>{draft.file?.name ?? "No file selected"} · Maximum 2 MB</Typography>
-      </Stack> : <TextField size="small" label="Image URL" type="url" value={draft.url ?? ""} disabled={pending}
-        error={Boolean(draft.error)} helperText={draft.error ?? "Leave blank to use the generated avatar."}
-        onChange={event => { updateUrl(event.target.value); }} />}
-    </Stack>
+    <AvatarInput seed={seed} url={draft.url ?? ""} disabled={pending} disableUrl={created}
+      urlLabel={editing ? "Profile image" : "Image URL"} fileLabel={editing ? "Profile image file" : "Avatar file (optional)"}
+      selectedGeneratedUrl={draft.generatedUrl}
+      error={Boolean(draft.error && draft.url !== undefined)}
+      helperText={draft.error ?? draft.file?.name ?? (editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
+      onUrlChange={updateUrl} onFileChange={selectFile}
+      onGenerated={(_style, url) => {
+        if (editing) onChange({ generatedUrl: url });
+        else updateUrl(url);
+      }} />
   </Fields>;
 }

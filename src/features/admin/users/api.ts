@@ -36,16 +36,31 @@ export const createUserInputSchema = userInputSchema.extend({
   password: z.string().min(8, "Use a password with at least 8 characters.").max(128),
 });
 export type AdminUserInput = z.infer<typeof userInputSchema>;
-export const avatarUrlSchema = z.url({ protocol: /^https$/ }).refine(value => {
+export const avatarUrlSchema = z.url({ protocol: /^https$/ }).pipe(z.string().refine(value => {
   const url = new URL(value);
   return !url.username && !url.password;
-}, "Enter a valid HTTPS image URL without credentials.");
+}, "Enter a valid HTTPS image URL without credentials."));
 function unwrap<T>(result: { data: T; error: null } | { data: null; error: { message?: string } }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message || "User request failed.");
   if (result.data == null) throw new Error("The server returned an empty response.");
   return result.data as NonNullable<T>;
 }
 export const usersApi = {
+  async canBan() {
+    return unwrap(await authClient.admin.hasPermission({ permissions: { user: ["ban"] } })).success;
+  },
+  async canRevokeSessions() {
+    return unwrap(await authClient.admin.hasPermission({ permissions: { session: ["revoke"] } })).success;
+  },
+  async ban(id: string, reason: string) {
+    unwrap(await authClient.admin.banUser({ userId: id, banReason: reason.trim() || undefined }));
+  },
+  async unban(id: string) {
+    unwrap(await authClient.admin.unbanUser({ userId: id }));
+  },
+  async revokeSessions(id: string) {
+    unwrap(await authClient.admin.revokeUserSessions({ userId: id }));
+  },
   async uploadInitialAvatar(userId: string, file: File) {
     const id = Number(userId);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647 || String(id) !== userId) {

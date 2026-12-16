@@ -7,12 +7,40 @@ import { DarkModeOutlined, LightModeOutlined } from "@mui/icons-material";
 import { DataTable } from "@/components/DataTable";
 import { ResourceTableLoading } from "./ResourceTableLoading";
 import { CompactCardToggle } from "./CompactCardToggle";
-import type { DataTableProps } from "@/components/DataTable";
+import type { DataTableBulkAction, DataTableProps, DataTableRowAction, DataTableSelectionContext } from "@/components/DataTable";
+
+function selectedRecordActions<TData extends RowData>(actions: readonly DataTableRowAction<TData>[]): DataTableBulkAction<TData>[] {
+  return actions.filter(action => action.id === "edit" || action.id === "delete").map(action => {
+    const selected = ({ table, selectedCount, selectedRows }: DataTableSelectionContext<TData>) =>
+      selectedCount === 1 && selectedRows.length === 1 ? { table, row: selectedRows[0] } : undefined;
+    return {
+      id: `${action.id}-selected`,
+      label: action.id === "edit" ? "Edit selected" : "Delete selected",
+      color: action.color === "default" ? "inherit" : action.color ?? "inherit",
+      renderIcon: context => {
+        const row = selected(context);
+        return row && action.renderIcon?.(row);
+      },
+      isHidden: context => {
+        const row = selected(context);
+        return row ? action.isHidden?.(row) === true : false;
+      },
+      isDisabled: context => {
+        const row = selected(context);
+        return !row || action.isDisabled?.(row) === true;
+      },
+      onClick: context => {
+        const row = selected(context);
+        if (row && !action.isHidden?.(row) && !action.isDisabled?.(row)) action.onClick(row);
+      },
+    };
+  });
+}
 
 /** Application policy only. Queries, mutations and row content stay resource-owned. */
 export function ResourceDataTable<TData extends RowData>({
-  resourceId, onViewRecord, toolbar, card, tableProps, persistence, loading = false, loadingMessage, ...props
-}: DataTableProps<TData> & { readonly resourceId: string; readonly onViewRecord?: (record: TData) => void; readonly loading?: boolean; readonly loadingMessage?: string }) {
+  resourceId, onViewRecord, toolbar, card, tableProps, persistence, selectionBar, footerRowActions, loading = false, loadingMessage, ...props
+}: DataTableProps<TData> & { readonly resourceId: string; readonly onViewRecord?: (record: TData) => void; readonly loading?: boolean; readonly loadingMessage?: string; readonly footerRowActions?: readonly DataTableRowAction<TData>[] }) {
   const { mode, systemMode, setMode } = useColorScheme();
   const [compact, setCompact] = useState(card?.compactCard ?? false);
   const dark = (mode === "system" ? systemMode : mode) === "dark";
@@ -26,6 +54,12 @@ export function ResourceDataTable<TData extends RowData>({
     defaultShowColumnFilters={false}
     columnFilterDisplayMode="subheader"
     {...props}
+    selectionBar={selectionBar !== false && (selectionBar || footerRowActions) ? {
+      showCount: toolbar === false || config.showSelectionSummary === false,
+      buttonVariant: "outlined",
+      actions: footerRowActions && selectedRecordActions(footerRowActions),
+      ...selectionBar,
+    } : false}
     rowClickSelectedOnly={onViewRecord ? true : props.rowClickSelectedOnly}
     onRowClick={onViewRecord ? (row) => onViewRecord(row.original) : props.onRowClick}
     tableProps={{ stickyHeader: true, ...tableProps }}

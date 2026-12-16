@@ -9,7 +9,7 @@ import { RecordCard, RecordSection } from "@/components/Tables/ResourceRecordPag
 import { authClient, type ClientUser } from "@/lib/auth-client";
 import { API_URL } from "@/types/constants";
 import { ContactSettings } from "./ContactSettings";
-import { AvatarSettings } from "./AvatarSettings";
+import { AvatarSettings } from "@/features/account/AvatarSettings";
 
 export default function AccountSettingsPage() {
   const searchParams = useSearchParams();

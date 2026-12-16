@@ -3,6 +3,7 @@
 "use client";
 
 import { styled, Button, Tooltip, Typography } from "@mui/material";
+import type { ButtonProps } from "@mui/material";
 import { DATA_TABLE_COMPONENT_NAME, dataTableClasses } from "../../styles";
 import type { RowData } from "@tanstack/table-core";
 import type { DataTableBulkAction, DataTableSelectionContext } from "./types";
@@ -18,12 +19,13 @@ const BulkActionButtonRoot = styled(Button, {
 export interface DataTableBulkActionButtonProps<TData extends RowData> {
   readonly action: DataTableBulkAction<TData>;
   readonly context: DataTableSelectionContext<TData>;
+  readonly variant?: ButtonProps["variant"];
 }
 
 export function DataTableBulkActionButton<TData extends RowData>(
   props: DataTableBulkActionButtonProps<TData>,
 ) {
-  const { action, context } = props;
+  const { action, context, variant } = props;
 
   const hidden = action.isHidden?.(context) ?? false;
 
@@ -40,7 +42,7 @@ export function DataTableBulkActionButton<TData extends RowData>(
       className={dataTableClasses.bulkActionButton}
       size="small"
       color={action.color ?? "primary"}
-      variant={action.variant ?? "text"}
+      variant={action.variant ?? variant ?? "text"}
       disabled={disabled}
       aria-label={`${action.label} for ${context.selectedCount} selected ${
         context.selectedCount === 1 ? "row" : "rows"

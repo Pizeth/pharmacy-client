@@ -22,6 +22,7 @@ import { createActionsColumn } from "@/components/DataTable/mui/columns/actions"
 import { useAdminAccess } from "../social/useAdminAccess";
 import { usersApi, type AdminUser, type UserMode } from "./api";
 import { UserEditorForm } from "./UserEditorForm";
+import { getAccountAction, UserAccountActionDialog, useAccountActionPermissions, type AccountAction, type AccountActionTarget } from "./UserAccountActions";
 import { adminTableStorage, adminUtilityColumnPinning } from "../adminTablePresentation";
 import * as S from "../social/styles";
 const helper = createMuiDataTableColumnHelper<AdminUser>();
@@ -36,6 +37,9 @@ export function UsersPage() {
   const [editor, setEditor] = useState<{ mode: UserMode; record?: AdminUser } | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [accountAction, setAccountAction] = useState<AccountActionTarget | null>(null);
+  const actorId = access.data?.id;
+  const { canChangeRole, canBan, canRevoke } = useAccountActionPermissions(actorId, access.allowed);
   const roles = useQuery({ queryKey: ["admin-users", "roles"], queryFn: ({ signal }) => usersApi.roles(signal), enabled: access.allowed });
   const users = useQuery({ queryKey: ["admin-users", "list", pagination, search, columnFilters, sorting], queryFn: ({ signal }) => usersApi.list(pagination.pageIndex, pagination.pageSize, search, columnFilters, sorting, signal), enabled: access.allowed, placeholderData: keepPreviousData });
   if (users.data && !users.isPlaceholderData && pagination.pageIndex > 0 && pagination.pageIndex * pagination.pageSize >= users.data.total) {
@@ -51,7 +55,24 @@ export function UsersPage() {
       navigate: (path) => { router.push(path); },
       canDelete: record => String(record.id) !== String(access.data?.id),
     }),
-  ], [access.data?.id, router]);
+    ...([
+      ["role", (user: AdminUser) => canChangeRole && user.id !== String(actorId)],
+      ["ban", (user: AdminUser) => canBan && !user.banned && user.id !== String(actorId)],
+      ["unban", (user: AdminUser) => canBan && user.banned === true && user.id !== String(actorId)],
+      ["revoke", (user: AdminUser) => canRevoke && user.id !== String(actorId)],
+    ] satisfies [AccountAction, (user: AdminUser) => boolean][]).map(([action, allowed]): DataTableRowAction<AdminUser> => {
+      const { icon: Icon, label } = getAccountAction(action);
+      return {
+        id: action,
+        label,
+        inline: false,
+        renderIcon: () => <Icon />,
+        isHidden: ({ row }) => !allowed(row.original),
+        isDisabled: ({ row }) => !row.getIsSelected(),
+        onClick: ({ row }) => { setAccountAction({ action, user: row.original }); },
+      };
+    }),
+  ], [actorId, canChangeRole, canBan, canRevoke, router]);
   const columns = useMemo(() => helper.columns([
     createExpansionColumn<AdminUser>({ showExpandAll: false }),
     createSelectionColumn<AdminUser>(),
@@ -79,16 +100,21 @@ export function UsersPage() {
       {roles.error && <Alert severity="warning" action={<Button onClick={() => roles.refetch()}>Retry</Button>}>Role display metadata could not be loaded. Default badges are shown.</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
       {users.data && <ResourceDataTable onViewRecord={record => router.push(`/admin/users/${encodeURIComponent(String(record.id))}`)} resourceId="admin/users" persistence={{ storageId: "admin/users", storage: adminTableStorage }} table={table} refreshing={users.isFetching}
+        footerRowActions={actions}
         renderDetailPanel={({ row }) => <UserDetailPanel user={row.original} />}
         card={{ renderDetail: ({ row }) => <UserDetailPanel user={row.original} view="card" />, enableSelection: true, enableExpansion: true, maxInlineActions: 3, detailMode: "flip", flip: { flipOnHover: false }, actions, renderHeader: ({ row }) => <UserIdentity user={row.original} />, renderBody: ({ row }) => <Typography>{row.original.email}</Typography>, renderMetadata: ({ row }) => <S.Actions><RoleBadge role={findRole(roles.data, row.original.role, row.original.roleId)} fallback={row.original.role} /><UserAccountStatus user={row.original} /></S.Actions> }}
         toolbar={{ searchPlaceholder: "Search users…", startContent: <S.Actions><ResourceTableCreateButton startIcon={<AddRounded />} onClick={() => setEditor({ mode: "create" })}>Create user</ResourceTableCreateButton></S.Actions> }} />}
       {editor && <FormDialog open title={`${editor.mode === "create" ? "Create" : editor.mode === "edit" ? "Edit" : "Delete"} user`} pending={pending} onClose={back} icon={editor.mode === "create" ? <PersonAddOutlined /> : editor.mode === "edit" ? <EditOutlined /> : <DeleteOutlined />}
         dedicatedPageHref={`/admin/users/${editor.mode}${editor.record ? `/${encodeURIComponent(editor.record.id)}` : ""}`} dedicatedPageLabel={`Open dedicated ${editor.mode} page`}>
-        <UserEditorForm key={`${editor.mode}-${editor.record?.id ?? "new"}`} {...editor} onCancel={back} onPendingChange={setPending} onSuccess={() => {
+        <UserEditorForm key={`${editor.mode}-${editor.record?.id ?? "new"}`} {...editor} actorId={actorId} onCancel={back} onPendingChange={setPending} onSuccess={() => {
           if (editor.mode === "delete" && editor.record) table.setRowSelection(previous => { const next = { ...previous }; delete next[editor.record!.id]; return next; });
           setPending(false); setEditor(null); setNotice(editor.mode === "delete" ? "User deleted successfully." : "User saved successfully.");
         }} />
       </FormDialog>}
+      {accountAction && <UserAccountActionDialog target={accountAction} onClose={() => { setAccountAction(null); }} onSuccess={message => {
+        setAccountAction(null);
+        setNotice(message);
+      }} />}
     </>}
   </S.Root></ResourcePage>;
 }

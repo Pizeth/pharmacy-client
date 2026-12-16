@@ -849,6 +849,7 @@ const defaultThemeInvariants: ThemeOptions = {
 
         bulkActionButton: {
           minHeight: 28,
+          borderRadius: 999,
           alignItems: "center",
           lineHeight: 1,
 
@@ -862,6 +863,7 @@ const defaultThemeInvariants: ThemeOptions = {
 
         selectionClearButton: {
           minHeight: 28,
+          borderRadius: 999,
           alignItems: "center",
           lineHeight: 1,
 
