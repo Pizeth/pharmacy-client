@@ -47,6 +47,24 @@ function UserIdentityFields({ creating, disabled, emailFeedback, usernameFeedbac
 
 type UserFormProps = { mode: UserMode; record?: AdminUser; actorId?: string | number; onCancel: () => void; onSuccess: () => void; onPendingChange?: (pending: boolean) => void };
 
+function useUserAvatarDraft(mode: UserMode, record?: AdminUser, actorId?: string | number) {
+  const [avatar, setAvatar] = useState<UserAvatarDraft>({});
+  const [savedAvatar, setSavedAvatar] = useState<string>();
+  const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
+  const link = avatar.url?.trim();
+  const canEditAvatar = mode === "edit" && record?.emailVerified === true && record.id === String(actorId);
+  const sourceUrl = avatar.generatedUrl ?? link;
+  const avatarUpload = useMutation({
+    mutationFn: () => saveCurrentAvatar(avatar.file, sourceUrl, AbortSignal.timeout(30_000)),
+    onSuccess: image => {
+      setSavedAvatar(image);
+      setAvatar({});
+      refreshIdentity({ throwOnError: false }).catch(console.error);
+    },
+  });
+  return { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, saveAvatar: canEditAvatar && Boolean(avatar.file || sourceUrl) };
+}
+
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
@@ -55,18 +73,10 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const [saveInterrupted, setSaveInterrupted] = useState(false);
   const [identitySubmitting, setIdentitySubmitting] = useState(false);
   const [submissionBlocked, setSubmissionBlocked] = useState(false);
-  const [avatar, setAvatar] = useState<UserAvatarDraft>({});
-  const [savedAvatar, setSavedAvatar] = useState<string>();
+  const { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, saveAvatar } = useUserAvatarDraft(mode, record, actorId);
   const [created, setCreated] = useState<AdminUser>();
   const inFlight = useRef(false);
   const client = useQueryClient();
-  const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
-  const link = avatar.url?.trim();
-  const canEditAvatar = mode === "edit" && record?.emailVerified === true && record.id === String(actorId);
-  const saveAvatar = canEditAvatar && Boolean(avatar.file || avatar.generatedUrl || link);
-  const avatarUpload = useMutation({
-    mutationFn: () => saveCurrentAvatar(avatar.file, avatar.generatedUrl ?? link, AbortSignal.timeout(30_000)),
-  });
   const mutation = useMutation({
     mutationFn: async (values: AdminUserInput) => {
       const user = created ?? await (mode === "create" && link
@@ -121,12 +131,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         await form.trigger();
         return;
       }
-      if (saveAvatar) {
-        const image = await avatarUpload.mutateAsync();
-        setSavedAvatar(image);
-        setAvatar({});
-        refreshIdentity({ throwOnError: false }).catch(console.error);
-      }
+      if (saveAvatar) await avatarUpload.mutateAsync();
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
         invalidateEmail(); invalidateUsername();

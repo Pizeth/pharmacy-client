@@ -127,19 +127,19 @@ it.each(["direct", "generated"])("accepts a %s image URL in place of an uploaded
   const field = screen.getByRole("textbox", { name: "Image URL" });
   fireEvent.change(field, { target: { value: "http://images.example.com/avatar.png" } });
   expect(screen.getByRole("button", { name: "Create user" })).toBeDisabled();
+  const directUrl = "https://images.example.com/avatar.png";
+  const expectedUrl = source === "generated" ? expect.stringMatching(/\/images\/bottts\/png\?seed=/) : directUrl;
   if (source === "generated") {
     fireEvent.click(screen.getByRole("button", { name: "Find from web" }));
     expect(screen.getByRole("textbox", { name: "GitHub username" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Use bottts avatar" }));
-    expect(new URL((field as HTMLInputElement).value).pathname).toBe("/images/bottts/png");
   } else {
-    fireEvent.change(field, { target: { value: "https://images.example.com/avatar.png" } });
+    fireEvent.change(field, { target: { value: directUrl } });
   }
-  const url = (field as HTMLInputElement).value;
-  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", url);
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", expectedUrl);
   fireEvent.click(screen.getByRole("button", { name: "Create user" }));
   await waitFor(() => { expect(success).toHaveBeenCalled(); });
-  expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane" }), undefined, url);
+  expect(save).toHaveBeenCalledWith("create", expect.objectContaining({ name: "Jane" }), undefined, expectedUrl);
   expect(upload).not.toHaveBeenCalled();
 });
 it("keeps the edit form open when the API rejects an update", async () => {
@@ -174,9 +174,9 @@ it("saves the verified owner's avatar and profile through one submit", async () 
   fireEvent.change(screen.getByLabelText("Profile image file"), { target: { files: [file] } });
   expect(screen.queryByRole("button", { name: "Save avatar" })).not.toBeInTheDocument();
   const submit = screen.getByRole("button", { name: "Save changes" });
-  await waitFor(() => expect(submit).toBeEnabled());
+  await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
   expect(fetchAvatar.mock.calls.filter(([url, options]) =>
     String(url).endsWith("/api/account/settings/avatar") && options?.method === "PATCH")).toHaveLength(1);
   expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);

@@ -38,7 +38,8 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
   const [webError, setWebError] = useState("");
   const [searching, setSearching] = useState(false);
   const githubHandle = githubUsername.trim();
-  const validGitHubHandle = /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(githubHandle);
+  const validGitHubHandle = /^[a-z\d-]{1,39}$/i.test(githubHandle) &&
+    !githubHandle.startsWith("-") && !githubHandle.endsWith("-");
 
   const canSearch = validGitHubHandle && !pending && !searching;
 
@@ -79,12 +80,12 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
                 onKeyDown={event => {
                   if (event.key !== "Enter") return;
                   event.preventDefault();
-                  if (canSearch) findGitHubAvatar().catch(() => setWebError("Could not load the GitHub avatar."));
+                  if (canSearch) findGitHubAvatar().catch(() => { setWebError("Could not load the GitHub avatar."); });
                 }}
                 slotProps={{ input: { endAdornment: <InputAdornment position="end">
                   <Tooltip title="Find GitHub avatar">
                     <span><IconButton type="button" aria-label="Find GitHub avatar" disabled={!canSearch}
-                      onClick={() => { findGitHubAvatar().catch(() => setWebError("Could not load the GitHub avatar.")); }}><SearchOutlined /></IconButton></span>
+                      onClick={() => { findGitHubAvatar().catch(() => { setWebError("Could not load the GitHub avatar."); }); }}><SearchOutlined /></IconButton></span>
                   </Tooltip>
                 </InputAdornment> } }} />
               {searching && <Typography variant="body2" role="status">Looking up GitHub avatar…</Typography>}
@@ -144,7 +145,7 @@ export function AvatarInput({ seed, url, selectedGeneratedUrl, disabled, disable
       <Typography variant="subtitle2">Generated avatars</Typography>
       <OptionRow direction="row" spacing={1} useFlexGap>
         {avatarStyles.map(style => {
-          const suggestion = generatedAvatar(style, seed + "-" + batch);
+          const suggestion = generatedAvatar(style, `${seed}-${batch}`);
           const selected = (selectedGeneratedUrl ?? url) === suggestion;
           return <Button key={style} type="button" variant={selected ? "contained" : "outlined"} aria-label={`Use ${style} avatar`}
             aria-pressed={selected} disabled={disabled} onClick={() => { onGenerated(style, suggestion); }}>

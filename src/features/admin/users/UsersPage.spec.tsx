@@ -59,7 +59,7 @@ it("loads live users and requires selection before editing", async () => {
   expect(screen.queryByRole("textbox", { name: "Profile image" })).not.toBeInTheDocument();
 });
 it("offers the shared avatar input when editing the verified owner's row", async () => {
-  jest.mocked(usersApi.get).mockResolvedValue({ ...record, emailVerified: true });
+  jest.spyOn(usersApi, "get").mockResolvedValue({ ...record, emailVerified: true });
   jest.spyOn(usersApi, "list").mockResolvedValue({ users: [record], total: 1 });
   mount({ actorId: record.id });
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select row 12" }));
