@@ -153,13 +153,16 @@ it("keeps the edit form open when the API rejects an update", async () => {
   expect(mockEmail).not.toHaveBeenCalled(); expect(mockUsername).not.toHaveBeenCalled();
 });
 
-it("saves the verified owner's avatar and profile through one submit", async () => {
+it.each([false, true])("saves the verified owner's profile even if the avatar fails (%s)", async (failFirstUpload) => {
   const client = new QueryClient();
   const save = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Updated name" });
-  const fetchAvatar = jest.fn().mockResolvedValue({
+  const upload = jest.fn().mockResolvedValue({
     ok: true,
     json: () => Promise.resolve({ data: { image: "https://storage.example.com/avatar.png" } }),
   } as Response);
+  if (failFirstUpload) upload.mockResolvedValueOnce({ ok: false } as Response);
+  const fetchAvatar = (input: RequestInfo | URL, options?: RequestInit) =>
+    options?.method === "PATCH" ? upload(input, options) : Promise.resolve({ ok: false, status: 403 } as Response);
   window.fetch = fetchAvatar;
   const user = { ...record, emailVerified: true };
   const edit = (actorId: string) => <QueryClientProvider client={client}>
@@ -177,9 +180,14 @@ it("saves the verified owner's avatar and profile through one submit", async () 
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
-  expect(fetchAvatar.mock.calls.filter(([url, options]) =>
-    String(url).endsWith("/api/account/settings/avatar") && options?.method === "PATCH")).toHaveLength(1);
+  expect(upload).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);
+  if (failFirstUpload) {
+    expect(await screen.findByText("Your other changes were saved. Retry to save the avatar.")).toBeInTheDocument();
+    fireEvent.click(submit);
+    await waitFor(() => { expect(upload).toHaveBeenCalledTimes(2); });
+    expect(save).toHaveBeenCalledTimes(1);
+  }
 });
 function mockEditableRole() {
   jest.spyOn(rolesApi, "userAssignment").mockResolvedValue({ roleId: null, version: 2, editable: true });

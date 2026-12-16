@@ -136,7 +136,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const content = (
       <Stack spacing={2}>
         <AvatarPreview src={generated?.url || imageUrl || preview || image || getGeneratedAvatarUrl(String(user.id))}
-          slotProps={{ img: { referrerPolicy: "no-referrer" } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
+          slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: imageUrl ? "anonymous" : undefined } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
         {message && <Alert severity={message.error ? "error" : "success"}>{message.text}</Alert>}
         {image && !changing && <Button onClick={() => { setMessage(null); setChanging(true); }}>Change avatar</Button>}
         {(!image || changing) && (

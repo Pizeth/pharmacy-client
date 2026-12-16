@@ -88,7 +88,7 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
                       onClick={() => { findGitHubAvatar().catch(() => { setWebError("Could not load the GitHub avatar."); }); }}><SearchOutlined /></IconButton></span>
                   </Tooltip>
                 </InputAdornment> } }} />
-              {searching && <Typography variant="body2" role="status">Looking up GitHub avatar…</Typography>}
+              {searching && <Typography component="output" variant="body2">Looking up GitHub avatar…</Typography>}
               {webError && <Alert severity="warning">{webError}</Alert>}
               {webAvatar && <OptionRow direction="row">
                 <Button type="button" variant={imageUrl === webAvatar ? "contained" : "outlined"} disabled={pending}

@@ -71,7 +71,7 @@ export function UserAvatarFields({ draft, pending, created, currentImage, editin
   return <Fields>
     <Stack spacing={0.5}>
       <Preview variant="rounded" src={draft.error ? undefined : image ?? undefined} alt="Avatar preview"
-        slotProps={{ img: { referrerPolicy: "no-referrer" } }}>
+        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: editing && draft.url ? "anonymous" : undefined } }}>
         <AccountCircleOutlined />
       </Preview>
       <Typography variant="caption">Avatar preview</Typography>
