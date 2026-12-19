@@ -38,7 +38,8 @@ async function fetchAvatar(url: string, signal: AbortSignal) {
   return new File(chunks, "avatar", { type });
 }
 
-export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal) {
+export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal, userId: string | number) {
+  const token = sessionStorage.getItem(TOKEN_KEY);
   let avatar = file;
   if (sourceUrl) {
     try {
@@ -51,11 +52,19 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
   if (!avatar || !isValidAvatar(avatar)) throw new Error(imageGuidance);
   const form = new FormData();
   form.append("avatar", avatar);
-  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (token !== sessionStorage.getItem(TOKEN_KEY)) throw new Error("Your session changed. Sign in again before saving your avatar.");
+  if (sourceUrl && !token) {
+    const response = await fetch(new URL("/api/auth/get-session", API_URL), { credentials: "include", cache: "no-store", redirect: "error", signal });
+    const session: { user?: { id?: unknown } } | null = response.ok ? await response.json() : null;
+    if (String(session?.user?.id) !== String(userId) || sessionStorage.getItem(TOKEN_KEY)) {
+      throw new Error("Your session changed. Sign in again before saving your avatar.");
+    }
+  }
+  signal.throwIfAborted();
   const response = await fetch(new URL("/api/account/settings/avatar", API_URL), {
     method: "PATCH",
     redirect: "error",
-    credentials: "include",
+    credentials: token ? "omit" : "include",
     signal,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: form,
@@ -111,7 +120,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     setMessage(null);
     const signal = AbortSignal.timeout(30_000);
     try {
-      const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal);
+      const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       setImage(uploadedImage);
       setFile(null);
       setGenerated(null);

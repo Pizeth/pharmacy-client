@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { TOKEN_KEY } from "@/types/constants";
 import { AvatarSettings } from "./AvatarSettings";
 
 jest.mock("@refinedev/core", () => ({
@@ -13,11 +14,13 @@ const fetchMock = jest.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();
+  sessionStorage.setItem(TOKEN_KEY, "initiating-session");
   globalThis.fetch = fetchMock;
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  sessionStorage.removeItem(TOKEN_KEY);
 });
 
 function mount() {
@@ -52,6 +55,8 @@ it("downloads a linked image anonymously and saves it as a multipart avatar uplo
   const [endpoint, request] = fetchMock.mock.calls[1];
   expect(endpoint.pathname).toBe("/api/account/settings/avatar");
   expect(request.method).toBe("PATCH");
+  expect(request.credentials).toBe("omit");
+  expect(request.headers).toEqual({ Authorization: "Bearer initiating-session" });
   expect(request.body.get("avatar")).toMatchObject({ type: "image/png", size: bytes.length });
   expect(onSaved).toHaveBeenCalledWith(savedImage);
 });
@@ -83,4 +88,26 @@ it("lets the owner select a public GitHub avatar before saving", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("textbox", { name: "Profile image" })).toHaveValue(avatar);
   expect(screen.getByRole("button", { name: "Save avatar" })).toBeEnabled();
+});
+
+it("does not upload a remote avatar after the initiating session changes", async () => {
+  const onSaved = mount();
+  fetchMock.mockImplementationOnce(async () => {
+    sessionStorage.setItem(TOKEN_KEY, "successor-session");
+    return {
+      ok: true,
+      headers: { get: () => "image/png" },
+      body: {
+        getReader: () => ({
+          read: jest.fn().mockResolvedValueOnce({ done: false, value: new Uint8Array([1]) }).mockResolvedValueOnce({ done: true }),
+          releaseLock: jest.fn(),
+        }),
+      },
+    };
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
+  fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Your session changed.");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(onSaved).not.toHaveBeenCalled();
 });

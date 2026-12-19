@@ -56,7 +56,7 @@ function useUserAvatarDraft(mode: UserMode, record?: AdminUser, actorId?: string
   const canEditAvatar = mode === "edit" && record?.emailVerified === true && record.id === String(actorId);
   const sourceUrl = avatar.generatedUrl ?? link;
   const avatarUpload = useMutation({
-    mutationFn: () => saveCurrentAvatar(avatar.file, sourceUrl, AbortSignal.timeout(30_000)),
+    mutationFn: (signal: AbortSignal) => saveCurrentAvatar(avatar.file, sourceUrl, signal, String(actorId)),
     onSuccess: image => {
       setSavedAvatar(image);
       setAvatar({});
@@ -112,6 +112,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     mutation.reset();
     avatarUpload.reset();
     role.save.reset();
+    const avatarController = new AbortController();
     let avatarResult: Promise<boolean> | undefined;
     try {
       const values = form.getValues();
@@ -141,7 +142,10 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         return;
       }
       const invalidAvatar = canEditAvatar && Boolean(avatar.error);
-      if (saveAvatar) avatarResult = avatarUpload.mutateAsync().then(() => true, () => false);
+      if (saveAvatar) {
+        const signal = AbortSignal.any([avatarController.signal, AbortSignal.timeout(30_000)]);
+        avatarResult = avatarUpload.mutateAsync(signal).then(() => true, () => false);
+      }
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
         invalidateEmail(); invalidateUsername();
@@ -154,14 +158,16 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       if (role.changed && role.draft && record) {
         await role.save.mutateAsync({ userId: record.id, ...role.draft });
       }
-      const avatarFailed = invalidAvatar || (await avatarResult) === false;
       await client.invalidateQueries({ queryKey: ["admin-users"] });
+      const avatarFailed = invalidAvatar || (await avatarResult) === false;
       if (avatarFailed) {
         setSavedWithAvatarError(saveIdentity || role.changed);
         return;
       }
       onSuccess();
-    } catch { /* Keep the form open and present the API error. */ } finally {
+    } catch {
+      avatarController.abort();
+    } finally {
       await avatarResult;
       inFlight.current = false;
       setIdentitySubmitting(false);
@@ -172,12 +178,13 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
   const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
   const submitDisabled = pending || blocksAvatarSubmission || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  const continueWithoutAvatar = savedWithAvatarError && !saveIdentity && !role.changed;
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, continueWithoutAvatar, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 export function UserForm(props: UserFormProps) {
   const { mode, record, onSuccess, onPendingChange } = props;
-  const { form, emailFeedback, usernameFeedback, role, submit, cancel, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error, avatarError } = useUserFormSubmission(props);
+  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error, avatarError } = useUserFormSubmission(props);
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
   const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
     {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending} created={false}
@@ -206,7 +213,7 @@ export function UserForm(props: UserFormProps) {
     {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
     <FormActions>
-      <Button disabled={pending} onClick={created ? onSuccess : cancel}>{created ? "Continue without avatar" : "Cancel"}</Button>
+      <Button disabled={pending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
       <Button type="submit" variant="contained" color={mode === "delete" ? "error" : "primary"}
         disabled={submitDisabled}>
         {label}

@@ -190,6 +190,7 @@ it.each(["valid file", "upload failure", "invalid URL"])("saves the verified own
   expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);
   if (avatarCase !== "valid file") {
     expect(await screen.findByText("Your other changes were saved. Update the avatar and retry.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue without avatar" })).toBeEnabled();
     if (avatarCase === "invalid URL") fireEvent.change(fileInput, { target: { files: [file] } });
     fireEvent.click(submit);
     await waitFor(() => { expect(upload).toHaveBeenCalledTimes(initialUploads + 1); });
