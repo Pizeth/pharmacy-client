@@ -45,14 +45,15 @@ it("downloads a linked image anonymously and saves it as a multipart avatar uplo
         releaseLock: jest.fn(),
       }),
     },
-  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 42 } }) })
+    .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
 
   fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
   fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
 
   expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
   expect(fetchMock).toHaveBeenNthCalledWith(1, imageUrl, expect.objectContaining({ credentials: "omit" }));
-  const [endpoint, request] = fetchMock.mock.calls[1];
+  const [endpoint, request] = fetchMock.mock.calls[2];
   expect(endpoint.pathname).toBe("/api/account/settings/avatar");
   expect(request.method).toBe("PATCH");
   expect(request.credentials).toBe("omit");
@@ -92,9 +93,9 @@ it("lets the owner select a public GitHub avatar before saving", async () => {
 
 it("does not upload a remote avatar after the initiating session changes", async () => {
   const onSaved = mount();
-  fetchMock.mockImplementationOnce(async () => {
+  fetchMock.mockImplementationOnce(() => {
     sessionStorage.setItem(TOKEN_KEY, "successor-session");
-    return {
+    return Promise.resolve({
       ok: true,
       headers: { get: () => "image/png" },
       body: {
@@ -103,11 +104,11 @@ it("does not upload a remote avatar after the initiating session changes", async
           releaseLock: jest.fn(),
         }),
       },
-    };
-  });
+    });
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 99 } }) });
   fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
   fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Your session changed.");
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(onSaved).not.toHaveBeenCalled();
 });

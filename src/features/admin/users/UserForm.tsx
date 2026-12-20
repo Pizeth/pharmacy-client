@@ -67,6 +67,23 @@ function useUserAvatarDraft(mode: UserMode, record?: AdminUser, actorId?: string
   return { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, saveAvatar: canEditAvatar && !avatar.error && Boolean(avatar.file || sourceUrl) };
 }
 
+function useSaveUser(mode: UserMode, identity: AdminUser | undefined, created: AdminUser | undefined, setCreated: (user: AdminUser) => void, avatar: UserAvatarDraft, link: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: AdminUserInput) => {
+      const user = created ?? await (mode === "create" && link
+        ? usersApi.save(mode, values, identity, link)
+        : usersApi.save(mode, values, identity));
+      if (mode === "create" && avatar.file) {
+        setCreated(user);
+        await client.invalidateQueries({ queryKey: ["admin-users"] });
+        await usersApi.uploadInitialAvatar(user.id, avatar.file);
+      }
+      return user;
+    },
+  });
+}
+
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
@@ -80,19 +97,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const [created, setCreated] = useState<AdminUser>();
   const inFlight = useRef(false);
   const client = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: async (values: AdminUserInput) => {
-      const user = created ?? await (mode === "create" && link
-        ? usersApi.save(mode, values, identity, link)
-        : usersApi.save(mode, values, identity));
-      if (mode === "create" && avatar.file) {
-        setCreated(user);
-        await client.invalidateQueries({ queryKey: ["admin-users"] });
-        await usersApi.uploadInitialAvatar(user.id, avatar.file);
-      }
-      return user;
-    },
-  });
+  const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link);
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
   const canSaveChanges = (saveIdentity || role.changed || saveAvatar) && (!role.changed || role.ready);

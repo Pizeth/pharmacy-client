@@ -52,11 +52,15 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
   if (!avatar || !isValidAvatar(avatar)) throw new Error(imageGuidance);
   const form = new FormData();
   form.append("avatar", avatar);
-  if (token !== sessionStorage.getItem(TOKEN_KEY)) throw new Error("Your session changed. Sign in again before saving your avatar.");
-  if (sourceUrl && !token) {
-    const response = await fetch(new URL("/api/auth/get-session", API_URL), { credentials: "include", cache: "no-store", redirect: "error", signal });
+  if (sourceUrl) {
+    const currentToken = sessionStorage.getItem(TOKEN_KEY);
+    const response = await fetch(new URL("/api/auth/get-session", API_URL), {
+      credentials: currentToken ? "omit" : "include",
+      headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : undefined,
+      cache: "no-store", redirect: "error", signal,
+    });
     const session: { user?: { id?: unknown } } | null = response.ok ? await response.json() : null;
-    if (String(session?.user?.id) !== String(userId) || sessionStorage.getItem(TOKEN_KEY)) {
+    if (String(session?.user?.id) !== String(userId)) {
       throw new Error("Your session changed. Sign in again before saving your avatar.");
     }
   }
@@ -81,7 +85,8 @@ const AvatarPreview = styled(Avatar, { name: "RazethAvatarSettings", slot: "Prev
   width: 136,
   height: 136,
   fontSize: theme.typography.h3.fontSize,
-  border: `1px solid ${(theme.vars ?? theme).palette.divider}`,
+  border: "1px solid",
+  borderColor: theme.palette.divider,
   [theme.breakpoints.down("sm")]: { width: 112, height: 112 },
 }));
 export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange, onCancel }: {
