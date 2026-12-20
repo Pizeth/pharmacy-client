@@ -106,6 +106,28 @@ async function validateIdentitySubmission(editor: ReturnType<typeof useUserIdent
   return true;
 }
 
+function getSubmissionControls({ mode, created, saving, pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission, hasAvatarFile, savedWithAvatarError, roleChanged }: {
+  mode: UserMode;
+  created?: AdminUser;
+  saving: boolean;
+  pending: boolean;
+  isValidating: boolean;
+  isValid: boolean;
+  saveIdentity: boolean;
+  canSaveChanges: boolean;
+  blocksAvatarSubmission: boolean;
+  hasAvatarFile: boolean;
+  savedWithAvatarError: boolean;
+  roleChanged: boolean;
+}) {
+  const identityDisabled = saving || Boolean(created);
+  const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
+  const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
+  const submitDisabled = pending || blocksAvatarSubmission || (created ? !hasAvatarFile : invalidIdentity || !canSaveChanges);
+  const continueWithoutAvatar = savedWithAvatarError && !saveIdentity && !roleChanged;
+  return { saving, identityDisabled, label, submitDisabled, continueWithoutAvatar };
+}
+
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
@@ -185,13 +207,12 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       setIdentitySubmitting(false);
     }
   }
-  const saving = mutation.isPending || role.save.isPending || avatarUpload.isPending;
-  const identityDisabled = saving || Boolean(created);
-  const label = saving ? "Saving…" : isValidating ? "Checking…" : created ? "Retry avatar upload" : submitLabel(mode);
-  const invalidIdentity = saveIdentity && mode !== "delete" && !isValid;
-  const submitDisabled = pending || blocksAvatarSubmission || (created ? !avatar.file : invalidIdentity || !canSaveChanges);
-  const continueWithoutAvatar = savedWithAvatarError && !saveIdentity && !role.changed;
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, continueWithoutAvatar, pending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  const controls = getSubmissionControls({
+    mode, created, saving: mutation.isPending || role.save.isPending || avatarUpload.isPending,
+    pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission,
+    hasAvatarFile: Boolean(avatar.file), savedWithAvatarError, roleChanged: role.changed,
+  });
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 export function UserForm(props: UserFormProps) {
