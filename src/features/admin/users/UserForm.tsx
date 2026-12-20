@@ -84,10 +84,33 @@ function useSaveUser(mode: UserMode, identity: AdminUser | undefined, created: A
   });
 }
 
+async function validateIdentitySubmission(editor: ReturnType<typeof useUserIdentityForm>, values: AdminUserInput, validate: boolean, setSaveInterrupted: (value: boolean) => void) {
+  const { form, invalidateEmail, invalidateUsername } = editor;
+  if (validate) {
+    invalidateEmail(); invalidateUsername();
+    if (!await form.trigger()) return false;
+  }
+  const current = form.getValues();
+  const changed = ([
+    ["name", values.name !== current.name],
+    ["username", values.username !== current.username],
+    ["email", values.email !== current.email],
+    ["password", values.password !== current.password],
+  ] as const).find(([, differs]) => differs)?.[0];
+  if (changed) {
+    setSaveInterrupted(true);
+    form.setFocus(changed);
+    await form.trigger();
+    return false;
+  }
+  return true;
+}
+
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
-  const { form, invalidateEmail, invalidateUsername, emailFeedback, usernameFeedback } = useUserIdentityForm(mode, identity);
+  const identityForm = useUserIdentityForm(mode, identity);
+  const { form, invalidateEmail, invalidateUsername, emailFeedback, usernameFeedback } = identityForm;
   const role = useUserRoleAssignment(mode === "edit" ? record?.id : undefined);
   const [saveInterrupted, setSaveInterrupted] = useState(false);
   const [identitySubmitting, setIdentitySubmitting] = useState(false);
@@ -129,23 +152,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         return;
       }
       if (!canSaveChanges) return;
-      if (saveIdentity && mode !== "delete") {
-        invalidateEmail(); invalidateUsername();
-        if (!await form.trigger()) return;
-      }
-      const current = form.getValues();
-      const changed = ([
-        ["name", values.name !== current.name],
-        ["username", values.username !== current.username],
-        ["email", values.email !== current.email],
-        ["password", values.password !== current.password],
-      ] as const).find(([, differs]) => differs)?.[0];
-      if (changed) {
-        setSaveInterrupted(true);
-        form.setFocus(changed);
-        await form.trigger();
-        return;
-      }
+      if (!await validateIdentitySubmission(identityForm, values, saveIdentity && mode !== "delete", setSaveInterrupted)) return;
       const invalidAvatar = canEditAvatar && Boolean(avatar.error);
       if (saveAvatar) {
         const signal = AbortSignal.any([avatarController.signal, AbortSignal.timeout(30_000)]);
