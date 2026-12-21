@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Avatar, Button, DialogActions, Stack } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useGetIdentity } from "@refinedev/core";
@@ -36,6 +36,57 @@ async function fetchAvatar(url: string, signal: AbortSignal) {
     reader.releaseLock();
   }
   return new File(chunks, "avatar", { type });
+}
+
+async function fetchGravatar(email: string, signal: AbortSignal) {
+  const normalized = email.trim().toLowerCase();
+  const bytes = new TextEncoder().encode(normalized);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const url = new URL(`https://www.gravatar.com/avatar/${hash}`);
+  url.searchParams.set("s", "256");
+  url.searchParams.set("d", "404");
+  url.searchParams.set("r", "g");
+  if (signal.aborted) return null;
+  const file = await fetchAvatar(url.href, signal);
+  return isValidAvatar(file) ? new File([file], "Gravatar", { type: file.type }) : null;
+}
+
+function useSignupGravatar(email: string | undefined, chosen: { current: boolean }, select: (file: File) => void) {
+  useEffect(() => {
+    if (!email || chosen.current || typeof AbortController === "undefined") return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => { controller.abort(); }, 8_000);
+    fetchGravatar(email, controller.signal).then(file => {
+      if (file && !controller.signal.aborted && !chosen.current) select(file);
+    }).catch(() => undefined).finally(() => { clearTimeout(timeout); });
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [email, chosen, select]);
+}
+
+function useAvatarFile() {
+  const [selection, setSelection] = useState<{ file: File; preview: string } | null>(null);
+  const previewRef = useRef<string | null>(null);
+  const setFile = useCallback((file: File | null) => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    if (!file) {
+      previewRef.current = null;
+      setSelection(null);
+      return;
+    }
+    const preview = URL.createObjectURL(file);
+    previewRef.current = preview;
+    setSelection({ file, preview });
+  }, []);
+
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
+
+  return { file: selection?.file ?? null, preview: selection?.preview ?? null, setFile };
 }
 
 async function resolveAvatarUploadCredential(userId: string | number, signal: AbortSignal) {
@@ -94,7 +145,7 @@ const AvatarPreview = styled(Avatar, { name: "RazethAvatarSettings", slot: "Prev
   [theme.breakpoints.down("sm")]: { width: 112, height: 112 },
 }));
 export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange, onCancel }: {
-  readonly user: { id: string | number; name: string; image?: string | null };
+  readonly user: { id: string | number; name: string; email?: string; image?: string | null };
   readonly afterSignup?: boolean;
   readonly onSaved?: (image: string) => void;
   readonly onPendingChange?: (pending: boolean) => void;
@@ -106,19 +157,12 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const avatarChosen = useRef(false);
+  const { file, preview, setFile } = useAvatarFile();
   const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const imageUrl = parseImageUrl(urlInput);
-
-  useEffect(() => {
-    const url = file ? URL.createObjectURL(file) : null;
-    setPreview(url);
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [file]);
+  useSignupGravatar(afterSignup && !image ? user.email : undefined, avatarChosen, setFile);
 
   async function saveAvatar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,6 +171,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setMessage({ error: true, text: "Avatar upload requires a browser that supports request cancellation." });
       return;
     }
+    avatarChosen.current = true;
     submitting.current = true;
     setPending(true);
     onPendingChange?.(true);
@@ -171,12 +216,14 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
               selectedGeneratedUrl={generated?.url} error={Boolean(urlInput && !imageUrl)}
               helperText={urlInput && !imageUrl ? "Enter a direct HTTPS image URL." : file?.name ?? (generated ? `Selected: ${generated.style}` : imageGuidance)}
               onUrlChange={url => {
+                avatarChosen.current = true;
                 setUrlInput(url);
                 setFile(null);
                 setGenerated(null);
                 setMessage(null);
               }}
               onFileChange={selected => {
+                avatarChosen.current = true;
                 const valid = isValidAvatar(selected);
                 setUrlInput("");
                 setGenerated(null);
@@ -184,6 +231,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
                 setMessage(valid ? null : { error: true, text: imageGuidance });
               }}
               onGenerated={(style, url) => {
+                avatarChosen.current = true;
                 setFile(null);
                 setUrlInput("");
                 setGenerated({ style, url });
@@ -191,6 +239,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
               }} />
             <DialogActions>
               {(onCancel || image) && <Button disabled={pending} onClick={() => {
+                avatarChosen.current = true;
                 setFile(null);
                 setUrlInput("");
                 setGenerated(null);
