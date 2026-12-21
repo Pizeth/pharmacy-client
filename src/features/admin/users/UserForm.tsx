@@ -180,7 +180,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       if (!await validateIdentitySubmission(identityForm, values, saveIdentity && mode !== "delete", setSaveInterrupted)) return;
       const invalidAvatar = canEditAvatar && Boolean(avatar.error);
       if (saveAvatar) {
-        avatarTimeout = setTimeout(() => avatarController.abort(), 30_000);
+        avatarTimeout = setTimeout(() => { avatarController.abort(); }, 30_000);
         avatarResult = avatarUpload.mutateAsync(avatarController.signal).then(() => true, () => false);
       }
       if (saveIdentity) {

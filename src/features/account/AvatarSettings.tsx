@@ -129,7 +129,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     setMessage(null);
     const controller = new AbortController();
     const signal = controller.signal;
-    const timeout = setTimeout(() => controller.abort(), 30_000);
+    const timeout = setTimeout(() => { controller.abort(); }, 30_000);
     try {
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       setImage(uploadedImage);
