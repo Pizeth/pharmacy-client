@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { TOKEN_KEY } from "@/types/constants";
-import { AvatarSettings } from "./AvatarSettings";
+import { AvatarSettings, saveCurrentAvatar } from "./AvatarSettings";
 
 jest.mock("@refinedev/core", () => ({
   useGetIdentity: () => ({ refetch: () => Promise.resolve() }),
@@ -111,4 +111,23 @@ it("does not upload a remote avatar after the initiating session changes", async
   expect(await screen.findByRole("alert")).toHaveTextContent("Your session changed.");
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(onSaved).not.toHaveBeenCalled();
+});
+it("rejects a local file when the authenticated account differs from the editor", async () => {
+  fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 99 } }) });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  await expect(saveCurrentAvatar(file, null, new AbortController().signal, 42)).rejects.toThrow("Your session changed.");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("pins cookie-only uploads to the verified session credential", async () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  fetchMock.mockResolvedValueOnce({
+    ok: true, json: () => Promise.resolve({ user: { id: 42 }, session: { token: "verified-session" } }),
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  await expect(saveCurrentAvatar(file, null, new AbortController().signal, 42)).resolves.toBe(savedImage);
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: "include" });
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({
+    method: "PATCH", credentials: "omit", headers: { Authorization: "Bearer verified-session" },
+  });
 });

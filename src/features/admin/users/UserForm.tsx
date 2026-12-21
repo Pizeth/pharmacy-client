@@ -56,10 +56,13 @@ function useUserAvatarDraft(mode: UserMode, record?: AdminUser, actorId?: string
   const canEditAvatar = mode === "edit" && record?.emailVerified === true && record.id === String(actorId);
   const sourceUrl = avatar.generatedUrl ?? link;
   const avatarUpload = useMutation({
+    networkMode: "always",
     mutationFn: (signal: AbortSignal) => saveCurrentAvatar(avatar.file, sourceUrl, signal, String(actorId)),
     onSuccess: image => {
       setSavedAvatar(image);
       setAvatar({});
+    },
+    onSettled: () => {
       refreshIdentity({ throwOnError: false }).catch(console.error);
       client.invalidateQueries({ queryKey: ["admin-users"] }).catch(console.error);
     },
@@ -158,12 +161,12 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     setSubmissionBlocked(false);
     setIdentitySubmitting(true);
     setSaveInterrupted(false);
-    setSavedWithAvatarError(false);
     mutation.reset();
     avatarUpload.reset();
     role.save.reset();
     const avatarController = new AbortController();
     let avatarResult: Promise<boolean> | undefined;
+    let avatarTimeout: ReturnType<typeof setTimeout> | undefined;
     try {
       const values = form.getValues();
       if (blocksAvatarSubmission) return;
@@ -177,8 +180,8 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       if (!await validateIdentitySubmission(identityForm, values, saveIdentity && mode !== "delete", setSaveInterrupted)) return;
       const invalidAvatar = canEditAvatar && Boolean(avatar.error);
       if (saveAvatar) {
-        const signal = AbortSignal.any([avatarController.signal, AbortSignal.timeout(30_000)]);
-        avatarResult = avatarUpload.mutateAsync(signal).then(() => true, () => false);
+        avatarTimeout = setTimeout(() => avatarController.abort(), 30_000);
+        avatarResult = avatarUpload.mutateAsync(avatarController.signal).then(() => true, () => false);
       }
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
@@ -186,7 +189,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         if (mode === "edit" && (role.changed || invalidAvatar || avatarResult)) {
           setSavedIdentity({ previous: record, saved });
           form.reset(values);
-          client.invalidateQueries({ queryKey: ["admin-users", "list"] }).catch(console.error);
+          await client.invalidateQueries({ queryKey: ["admin-users"] });
         }
       }
       if (role.changed && role.draft && record) {
@@ -195,7 +198,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       await client.invalidateQueries({ queryKey: ["admin-users"] });
       const avatarFailed = invalidAvatar || (await avatarResult) === false;
       if (avatarFailed) {
-        setSavedWithAvatarError(saveIdentity || role.changed);
+        setSavedWithAvatarError(previous => previous || saveIdentity || role.changed);
         return;
       }
       onSuccess();
@@ -203,6 +206,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       avatarController.abort();
     } finally {
       await avatarResult;
+      clearTimeout(avatarTimeout);
       inFlight.current = false;
       setIdentitySubmitting(false);
     }

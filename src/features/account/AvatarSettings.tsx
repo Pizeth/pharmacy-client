@@ -38,8 +38,23 @@ async function fetchAvatar(url: string, signal: AbortSignal) {
   return new File(chunks, "avatar", { type });
 }
 
-export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal, userId: string | number) {
+async function resolveAvatarUploadCredential(userId: string | number, signal: AbortSignal) {
   const token = sessionStorage.getItem(TOKEN_KEY);
+  const response = await fetch(new URL("/api/auth/get-session", API_URL), {
+    credentials: token ? "omit" : "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    cache: "no-store", redirect: "error", signal,
+  });
+  const session: { user?: { id?: string | number }; session?: { token?: string } } | null =
+    response.ok ? await response.json() : null;
+  const verifiedToken = token || session?.session?.token;
+  if (String(session?.user?.id) !== String(userId) || !verifiedToken) {
+    throw new Error("Your session changed. Sign in again before saving your avatar.");
+  }
+  return verifiedToken;
+}
+
+export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal, userId: string | number) {
   let avatar = file;
   if (sourceUrl) {
     try {
@@ -52,25 +67,14 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
   if (!avatar || !isValidAvatar(avatar)) throw new Error(imageGuidance);
   const form = new FormData();
   form.append("avatar", avatar);
-  if (sourceUrl) {
-    const currentToken = sessionStorage.getItem(TOKEN_KEY);
-    const response = await fetch(new URL("/api/auth/get-session", API_URL), {
-      credentials: currentToken ? "omit" : "include",
-      headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : undefined,
-      cache: "no-store", redirect: "error", signal,
-    });
-    const session: { user?: { id?: unknown } } | null = response.ok ? await response.json() : null;
-    if (String(session?.user?.id) !== String(userId)) {
-      throw new Error("Your session changed. Sign in again before saving your avatar.");
-    }
-  }
-  signal.throwIfAborted();
+  const token = await resolveAvatarUploadCredential(userId, signal);
+  if (signal.aborted) throw new DOMException("Avatar save aborted.", "AbortError");
   const response = await fetch(new URL("/api/account/settings/avatar", API_URL), {
     method: "PATCH",
     redirect: "error",
-    credentials: token ? "omit" : "include",
+    credentials: "omit",
     signal,
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    headers: { Authorization: `Bearer ${token}` },
     body: form,
   });
   if (!response.ok) throw new Error("Could not save your avatar. Try again or choose another image.");
@@ -123,7 +127,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     setPending(true);
     onPendingChange?.(true);
     setMessage(null);
-    const signal = AbortSignal.timeout(30_000);
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const timeout = setTimeout(() => controller.abort(), 30_000);
     try {
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       setImage(uploadedImage);
@@ -140,6 +146,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setMessage({ error: true, text });
       return;
     } finally {
+      clearTimeout(timeout);
       submitting.current = false;
       setPending(false);
       onPendingChange?.(false);

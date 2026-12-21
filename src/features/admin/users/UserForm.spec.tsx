@@ -160,9 +160,11 @@ it.each(["valid file", "upload failure", "invalid URL"])("saves the verified own
     ok: true,
     json: () => Promise.resolve({ data: { image: "https://storage.example.com/avatar.png" } }),
   } as Response);
-  if (avatarCase === "upload failure") upload.mockResolvedValueOnce({ ok: false } as Response);
+  if (avatarCase === "upload failure") upload.mockResolvedValueOnce({ ok: false } as Response).mockResolvedValueOnce({ ok: false } as Response);
   const fetchAvatar = (input: RequestInfo | URL, options?: RequestInit) =>
-    options?.method === "PATCH" ? upload(input, options) : Promise.resolve({ ok: false, status: 403 } as Response);
+    options?.method === "PATCH" ? upload(input, options) : Promise.resolve({
+      ok: true, json: () => Promise.resolve({ user: { id: record.id }, session: { token: "test-session" } }),
+    } as Response);
   window.fetch = fetchAvatar;
   const user = { ...record, emailVerified: true };
   const edit = (actorId: string) => <QueryClientProvider client={client}>
@@ -195,6 +197,9 @@ it.each(["valid file", "upload failure", "invalid URL"])("saves the verified own
     fireEvent.click(submit);
     await waitFor(() => { expect(upload).toHaveBeenCalledTimes(initialUploads + 1); });
     expect(save).toHaveBeenCalledTimes(1);
+    if (avatarCase === "upload failure") {
+      await waitFor(() => { expect(screen.getByRole("button", { name: "Continue without avatar" })).toBeEnabled(); });
+    }
   }
 });
 function mockEditableRole() {
@@ -260,7 +265,7 @@ it("retries only the role when identity was already saved", async () => {
   expect(await screen.findByText("User details were saved. The application role was not saved.")).toBeInTheDocument();
   expect(success).not.toHaveBeenCalled();
   expect(invalidateQueries).toHaveBeenCalledTimes(1);
-  expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["admin-users", "list"] });
+  expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["admin-users"] });
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });
