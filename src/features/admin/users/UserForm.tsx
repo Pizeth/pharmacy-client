@@ -50,7 +50,7 @@ type UserFormProps = { mode: UserMode; record?: AdminUser; actorId?: string | nu
 function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actorId: string | number | undefined, onSaved: () => void) {
   const [avatar, setAvatar] = useState<UserAvatarDraft>({});
   const [savedAvatar, setSavedAvatar] = useState<string>();
-  const activeUpload = useRef<Promise<boolean> | undefined>(undefined);
+  const activeUpload = useRef<Promise<boolean> | null>(null);
   const client = useQueryClient();
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const link = avatar.url?.trim();
@@ -84,7 +84,7 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
   function startAvatarUpload() {
     if (!activeUpload.current) {
       activeUpload.current = avatarUpload.mutateAsync().then(() => true, () => false).finally(() => {
-        activeUpload.current = undefined;
+        activeUpload.current = null;
       });
     }
     return activeUpload.current;
@@ -233,9 +233,25 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
+function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserFormSubmission> }) {
+  const { saveInterrupted, submissionBlocked, error, avatarPending, pending, avatarError, savedWithAvatarError, savedAvatar, role, avatar, savedIdentity } = submission;
+  return <>
+    {saveInterrupted && <Alert severity="info">Your changes were not saved because a field changed during validation. Review the form and submit again.</Alert>}
+    {submissionBlocked && <Alert severity="info">Another save is in progress. Try again when it finishes.</Alert>}
+    {error && <Alert severity="error">{error.message}</Alert>}
+    {avatarPending && !pending && <Alert severity="info">The avatar upload is continuing. You can retry the other changes.</Alert>}
+    {avatarError && <Alert severity="error">{avatarError.message}</Alert>}
+    {savedWithAvatarError && <Alert severity="info">Your other changes were saved.</Alert>}
+    {savedAvatar && (error || role.save.error) && <Alert severity="info">The avatar was saved. Retry to save the remaining changes.</Alert>}
+    {avatar.error && avatar.url === undefined && <Alert severity="error">{avatar.error}</Alert>}
+    {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}
+  </>;
+}
+
 export function UserForm(props: UserFormProps) {
   const { mode, record, onSuccess, onPendingChange } = props;
-  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, avatarPending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error, avatarError } = useUserFormSubmission(props);
+  const submission = useUserFormSubmission(props);
+  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, avatarPending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
   const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
     {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending || avatarPending} created={false}
@@ -254,15 +270,7 @@ export function UserForm(props: UserFormProps) {
       />}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} onChange={setAvatar} />}
     </>}
-    {saveInterrupted && <Alert severity="info">Your changes were not saved because a field changed during validation. Review the form and submit again.</Alert>}
-    {submissionBlocked && <Alert severity="info">Another save is in progress. Try again when it finishes.</Alert>}
-    {error && <Alert severity="error">{error.message}</Alert>}
-    {avatarPending && !pending && <Alert severity="info">The avatar upload is continuing. You can retry the other changes.</Alert>}
-    {avatarError && <Alert severity="error">{avatarError.message}</Alert>}
-    {savedWithAvatarError && <Alert severity="info">Your other changes were saved.</Alert>}
-    {savedAvatar && (error || role.save.error) && <Alert severity="info">The avatar was saved. Retry to save the remaining changes.</Alert>}
-    {avatar.error && avatar.url === undefined && <Alert severity="error">{avatar.error}</Alert>}
-    {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}
+    <UserFormStatus submission={submission} />
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
     <FormActions>
       <Button disabled={pending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
