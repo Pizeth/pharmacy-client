@@ -191,7 +191,7 @@ it.each(["valid file", "upload failure", "invalid URL"])("saves the verified own
   expect(upload).toHaveBeenCalledTimes(initialUploads);
   expect(save).toHaveBeenCalledWith("edit", expect.objectContaining({ name: "Updated name" }), user);
   if (avatarCase !== "valid file") {
-    expect(await screen.findByText("Your other changes were saved. Update the avatar and retry.")).toBeInTheDocument();
+    expect(await screen.findByText("Your other changes were saved.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue without avatar" })).toBeEnabled();
     if (avatarCase === "invalid URL") fireEvent.change(fileInput, { target: { files: [file] } });
     fireEvent.click(submit);
@@ -297,4 +297,34 @@ it("only deletes after confirmation and blocks repeated submissions", async () =
   expect(pending).toBeDisabled();
   fireEvent.click(pending);
   await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); }); resolve(record); await waitFor(() => { expect(success).toHaveBeenCalled(); });
+});
+
+it("retries the profile while the original avatar upload continues", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const user = { ...record, emailVerified: true };
+  const save = jest.spyOn(usersApi, "save")
+    .mockRejectedValueOnce(new Error("Profile unavailable")).mockResolvedValue({ ...user, name: "Updated name" });
+  let completeUpload!: (response: Response) => void;
+  const upload = jest.fn(() => new Promise<Response>(resolve => { completeUpload = resolve; }));
+  window.fetch = (_input, options) => options?.method === "PATCH" ? upload() : Promise.resolve({
+    ok: true, json: () => Promise.resolve({ user: { id: user.id }, session: { token: "test-session" } }),
+  } as Response);
+  const onSuccess = jest.fn();
+  render(<QueryClientProvider client={client}>
+    <UserForm mode="edit" record={user} actorId={user.id} onCancel={jest.fn()} onSuccess={onSuccess} />
+  </QueryClientProvider>);
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Updated name" } });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Profile image file"), { target: { files: [file] } });
+  const submit = await screen.findByRole("button", { name: "Save changes" });
+  await waitFor(() => { expect(submit).toBeEnabled(); });
+  fireEvent.click(submit);
+  expect(await screen.findByText("Profile unavailable")).toBeInTheDocument();
+  await waitFor(() => { expect(upload).toHaveBeenCalledTimes(1); expect(submit).toBeEnabled(); });
+  fireEvent.click(submit);
+  await waitFor(() => { expect(save).toHaveBeenCalledTimes(2); });
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(onSuccess).not.toHaveBeenCalled();
+  completeUpload({ ok: true, json: () => Promise.resolve({ data: { image: "https://storage.example.com/avatar.png" } }) } as Response);
+  await waitFor(() => { expect(onSuccess).toHaveBeenCalledTimes(1); });
 });
