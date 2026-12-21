@@ -123,6 +123,10 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   async function saveAvatar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
+    if (typeof AbortController === "undefined") {
+      setMessage({ error: true, text: "Avatar upload requires a browser that supports request cancellation." });
+      return;
+    }
     submitting.current = true;
     setPending(true);
     onPendingChange?.(true);
@@ -140,8 +144,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setMessage({ error: false, text: "Avatar saved." });
       onSaved?.(uploadedImage);
     } catch (error) {
+      if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
       const text = signal.aborted
-        ? "Saving the avatar took too long. Try again."
+        ? "Avatar saving timed out. The upload may have completed. Reload and check your avatar before retrying."
         : error instanceof Error ? error.message : "Could not upload your avatar.";
       setMessage({ error: true, text });
       return;

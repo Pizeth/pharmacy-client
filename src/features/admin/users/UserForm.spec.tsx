@@ -248,7 +248,9 @@ it("refreshes untouched identity fields while keeping unsaved edits", async () =
 });
 it("retries only the role when identity was already saved", async () => {
   mockEditableRole();
-  const invalidateQueries = jest.spyOn(QueryClient.prototype, "invalidateQueries");
+  let finishRefresh!: () => void;
+  const refresh = new Promise<void>(resolve => { finishRefresh = resolve; });
+  const invalidateQueries = jest.spyOn(QueryClient.prototype, "invalidateQueries").mockReturnValueOnce(refresh);
   const saveUser = jest.spyOn(usersApi, "save").mockResolvedValue({ ...record, name: "Jane Doe" });
   const assign = jest.spyOn(rolesApi, "assignUserRole")
     .mockRejectedValueOnce(new Error("Role service unavailable"))
@@ -266,6 +268,7 @@ it("retries only the role when identity was already saved", async () => {
   expect(success).not.toHaveBeenCalled();
   expect(invalidateQueries).toHaveBeenCalledTimes(1);
   expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["admin-users"] });
+  finishRefresh();
   await waitFor(() => { expect(submit).toBeEnabled(); });
   fireEvent.click(submit);
   await waitFor(() => { expect(success).toHaveBeenCalledTimes(1); });

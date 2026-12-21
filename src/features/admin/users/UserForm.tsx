@@ -164,7 +164,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     mutation.reset();
     avatarUpload.reset();
     role.save.reset();
-    const avatarController = new AbortController();
+    let avatarController: AbortController | undefined;
     let avatarResult: Promise<boolean> | undefined;
     let avatarTimeout: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -178,10 +178,20 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       }
       if (!canSaveChanges) return;
       if (!await validateIdentitySubmission(identityForm, values, saveIdentity && mode !== "delete", setSaveInterrupted)) return;
-      const invalidAvatar = canEditAvatar && Boolean(avatar.error);
+      let invalidAvatar = canEditAvatar && Boolean(avatar.error);
       if (saveAvatar) {
-        avatarTimeout = setTimeout(() => { avatarController.abort(); }, 30_000);
-        avatarResult = avatarUpload.mutateAsync(avatarController.signal).then(() => true, () => false);
+        if (typeof AbortController === "undefined") {
+          invalidAvatar = true;
+          setAvatar(draft => ({ ...draft, error: "Avatar upload requires a browser that supports request cancellation." }));
+        } else {
+          const controller = new AbortController();
+          avatarController = controller;
+          avatarTimeout = setTimeout(() => { controller.abort(); }, 30_000);
+          avatarResult = avatarUpload.mutateAsync(controller.signal).then(() => {
+            setSavedWithAvatarError(false);
+            return true;
+          }, () => false);
+        }
       }
       if (saveIdentity) {
         const saved = await mutation.mutateAsync(values);
@@ -189,7 +199,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
         if (mode === "edit" && (role.changed || invalidAvatar || avatarResult)) {
           setSavedIdentity({ previous: record, saved });
           form.reset(values);
-          await client.invalidateQueries({ queryKey: ["admin-users"] });
+          client.invalidateQueries({ queryKey: ["admin-users"] }).catch(console.error);
         }
       }
       if (role.changed && role.draft && record) {
@@ -203,7 +213,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
       }
       onSuccess();
     } catch {
-      avatarController.abort();
+      avatarController?.abort();
     } finally {
       await avatarResult;
       clearTimeout(avatarTimeout);
