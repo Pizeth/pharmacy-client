@@ -24,22 +24,25 @@ export function useGravatarLookup(email: string | undefined) {
   const [match, setMatch] = useState<{ email: string; url: string } | null>(null);
 
   useEffect(() => {
-    if (!validEmail || typeof AbortController === "undefined") return () => {};
-    const controller = new AbortController();
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const debounce = setTimeout(() => {
-      timeout = setTimeout(() => { controller.abort(); }, 8_000);
-      fetchGravatar(validEmail, controller.signal).then(result => {
-        if (!controller.signal.aborted) setMatch(result ? { email: validEmail, url: result.url } : null);
-      }).catch(() => {
-        if (!controller.signal.aborted) setMatch(null);
-      }).finally(() => { clearTimeout(timeout); });
-    }, 450);
-    return () => {
-      clearTimeout(debounce);
-      clearTimeout(timeout);
-      controller.abort();
-    };
+    return validEmail && typeof AbortController !== "undefined" ? startLookup() : undefined;
+
+    function startLookup() {
+      const controller = new AbortController();
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const debounce = setTimeout(() => {
+        timeout = setTimeout(() => { controller.abort(); }, 8_000);
+        fetchGravatar(validEmail, controller.signal).then(result => {
+          if (!controller.signal.aborted) setMatch(result ? { email: validEmail, url: result.url } : null);
+        }).catch(() => {
+          if (!controller.signal.aborted) setMatch(null);
+        }).finally(() => { clearTimeout(timeout); });
+      }, 450);
+      return () => {
+        clearTimeout(debounce);
+        clearTimeout(timeout);
+        controller.abort();
+      };
+    }
   }, [validEmail]);
 
   return match?.email === validEmail ? match : null;

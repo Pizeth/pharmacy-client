@@ -16,16 +16,19 @@ import { clearSignupAvatar, readSignupAvatar } from "./signupAvatarDraft";
 
 function useSignupGravatar(email: string | undefined, chosen: { current: boolean }, select: (file: File) => void) {
   useEffect(() => {
-    if (!email || chosen.current || typeof AbortController === "undefined") return () => {};
-    const controller = new AbortController();
-    const timeout = setTimeout(() => { controller.abort(); }, 8_000);
-    fetchGravatar(email, controller.signal).then(result => {
-      if (result && !controller.signal.aborted && !chosen.current) select(result.file);
-    }).catch(() => undefined).finally(() => { clearTimeout(timeout); });
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
+    return email && !chosen.current && typeof AbortController !== "undefined" ? startLookup(email) : undefined;
+
+    function startLookup(email: string) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => { controller.abort(); }, 8_000);
+      fetchGravatar(email, controller.signal).then(result => {
+        if (result && !controller.signal.aborted && !chosen.current) select(result.file);
+      }).catch(() => undefined).finally(() => { clearTimeout(timeout); });
+      return () => {
+        clearTimeout(timeout);
+        controller.abort();
+      };
+    }
   }, [email, chosen, select]);
 }
 

@@ -69,10 +69,11 @@ export function UserAvatarFields({ draft, pending, created, currentImage, gravat
   }
 
   const image = (draft.file && preview) || draft.generatedUrl || draft.url?.trim() || gravatarUrl || currentImage;
+  const showingGravatar = Boolean(gravatarUrl && image === gravatarUrl && !draft.error);
   return <Fields>
     <Stack spacing={0.5}>
       <Preview variant="rounded" src={draft.error ? undefined : image ?? undefined} alt="Avatar preview"
-        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl || (editing && draft.url) ? "anonymous" : undefined } }}>
+        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: showingGravatar || (editing && draft.url) ? "anonymous" : undefined } }}>
         <AccountCircleOutlined />
       </Preview>
       <Typography variant="caption">Avatar preview</Typography>
@@ -81,7 +82,7 @@ export function UserAvatarFields({ draft, pending, created, currentImage, gravat
       urlLabel={editing ? "Profile image" : "Image URL"} fileLabel={editing ? "Profile image file" : "Avatar file (optional)"}
       selectedGeneratedUrl={draft.generatedUrl}
       error={Boolean(draft.error && draft.url !== undefined)}
-      helperText={draft.error ?? draft.file?.name ?? (gravatarUrl ? "Gravatar" : editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
+      helperText={draft.error ?? draft.file?.name ?? (showingGravatar ? "Gravatar" : editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
       onUrlChange={updateUrl} onFileChange={selectFile}
       onGenerated={(_style, url) => {
         if (editing) onChange({ generatedUrl: url });

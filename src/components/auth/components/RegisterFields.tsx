@@ -97,6 +97,18 @@ function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onCl
   );
 }
 
+function RegistrationAvatarSection({ gravatarUrl, avatar, pending }: { gravatarUrl?: string; avatar: RegistrationAvatarDraft; pending: boolean }) {
+  const [open, setOpen] = useState(false);
+  const image = avatar.error ? undefined : avatar.preview || avatar.image || gravatarUrl;
+  return <AvatarSection>
+    <AvatarFrame>
+      <RegistrationAvatarPreview image={image} gravatarUrl={gravatarUrl} />
+      <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
+    </AvatarFrame>
+    {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
+  </AvatarSection>;
+}
+
 export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, avatar, pending }: {
   emailFeedback?: FieldSuccessFeedback;
   usernameFeedback?: FieldSuccessFeedback;
@@ -104,16 +116,8 @@ export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, a
   avatar: RegistrationAvatarDraft;
   pending: boolean;
 }) => {
-  const [open, setOpen] = useState(false);
-  const image = avatar.error ? undefined : avatar.preview || avatar.image || gravatarUrl;
   return <>
-  <AvatarSection>
-    <AvatarFrame>
-      <RegistrationAvatarPreview image={image} gravatarUrl={gravatarUrl} />
-      <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
-    </AvatarFrame>
-    {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
-  </AvatarSection>
+  <RegistrationAvatarSection gravatarUrl={gravatarUrl} avatar={avatar} pending={pending} />
   <TextField name="name" label="Full Name" required iconStart={<FullName />} fullWidth />
   <TextField name="email" successFeedback={emailFeedback} label="Email Address" type="email" required iconStart={<Email />} fullWidth />
   <TextField name="username" successFeedback={usernameFeedback} label="Username" required iconStart={<Person />} fullWidth />

@@ -171,7 +171,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const inFlight = useRef(false);
   const client = useQueryClient();
   const email = useWatch({ control: form.control, name: "email" });
-  const gravatar = useGravatarLookup(mode === "create" && !created && Object.keys(avatar).length === 0 ? email : undefined);
+  const gravatar = useGravatarLookup(mode === "create" && !created && !avatar.file && !avatar.generatedUrl && !avatar.url?.trim() && !avatar.error ? email : undefined);
   const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link, gravatar);
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
