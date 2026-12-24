@@ -15,6 +15,11 @@ import { normalizeIconSize } from "@/utils/themeUtils";
 
 const PREFIX = "RazethSocialButton";
 
+// Plain MUI themes do not define the application's custom shadows.
+function socialButtonShadow(palette: Partial<Theme["palette"]>) {
+  return palette.customShadows?.neumorphic;
+}
+
 // The main button component
 const SocialButtonRoot = styled(Box, {
   name: PREFIX,
@@ -35,7 +40,7 @@ const SocialButtonRoot = styled(Box, {
     color: theme.palette.text.primary,
     border: `1px solid ${theme.palette.divider}`,
     backgroundColor: "transparent",
-    boxShadow: theme.palette.customShadows?.neumorphic,
+    boxShadow: socialButtonShadow(theme.palette),
     "&:hover": { backgroundColor: theme.palette.action.hover, borderColor: theme.palette.divider, boxShadow: theme.shadows[3] },
     // color: theme.vars.palette.text.primary,
     // borderColor: theme.alpha(theme.vars.palette.text.primary, 0.15),
