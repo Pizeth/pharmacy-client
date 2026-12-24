@@ -34,7 +34,7 @@ jobs:
           reasoning-effort: 'off'
           use-json-response-mode: 'false'
           llm-temperature: 1
-          max-output-tokens: 32768
+          max-output-tokens: ${{ vars.ROBIN_MAX_OUTPUT_TOKENS || 32768 }}
           agent-mode: 'off'
           fail-on-high: 'true'
           request-changes: 'false'
