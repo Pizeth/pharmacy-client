@@ -107,15 +107,17 @@ jobs:
               const codacyName = 'Codacy Static Code Analysis';
               const codacy = latestChecks.get('56611:' + codacyName);
               if (codacy?.conclusion !== 'success') {
-                waiting.push(codacyName + ' (' + (codacy?.conclusion ?? codacy?.status ?? 'missing') + ')');
+                core.info(codacyName + ' status: ' + (codacy?.conclusion ?? codacy?.status ?? 'missing'));
+                waiting.push(codacyName);
               }
               const ci = [...latestChecks.values()].find(check =>
                 check.name === 'Typecheck and tests' && check.app?.slug === 'github-actions');
               if (ci?.conclusion !== 'success') waiting.push('Typecheck and tests');
               const isFinalReviewer = name => /coderabbit|qodex|qodo/i.test(name ?? '');
               for (const check of latestChecks.values()) {
+                if (check === codacy) continue;
                 if (isFinalReviewer(check.app?.slug) || isFinalReviewer(check.name) ||
-                    (check.app?.slug === 'github-actions' && check.name === 'Stage 1 review gate') || check === codacy) continue;
+                    (check.app?.slug === 'github-actions' && check.name === 'Stage 1 review gate')) continue;
                 if (!['success', 'neutral', 'skipped'].includes(check.conclusion)) waiting.push(check.name);
               }
               for (const status of latestStatuses.values()) {
