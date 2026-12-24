@@ -30,17 +30,19 @@ function UserEditor({ mode, record, isSelf, actorId, error, retry, back }: {
 
 export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
   const access = useAdminAccess(); const router = useRouter();
-  const validId = !!id && /^[a-zA-Z0-9_-]+$/.test(id);
+  const validId = Boolean(id) && /^[a-zA-Z0-9_-]+$/.test(id ?? "");
   const user = useQuery({ queryKey: ["admin-users", "page-editor", mode, id], queryFn: () => usersApi.get(id!), enabled: access.allowed && mode !== "create" && validId, retry: false, gcTime: 0, refetchOnWindowFocus: false });
   const modeTitle = mode.charAt(0).toUpperCase() + mode.slice(1);
   useBreadcrumbLabel(`/admin/users/${mode}/${encodeURIComponent(id ?? "")}`, access.allowed && user.data ? `${modeTitle} ${user.data.name}` : undefined);
   const back = () => router.push("/admin/users");
   const isSelf = user.data != null && String(user.data.id) === String(access.data?.id);
   const retry = () => { user.refetch().catch(console.error); };
+  let content;
+  if (access.isLoading || user.isLoading) content = <ResourceFormLoading />;
+  else if (!access.allowed) content = <Alert severity="error">Administrator access is required.</Alert>;
+  else if (mode !== "create" && !validId) content = <Alert severity="error">Invalid user ID.</Alert>;
+  else content = <UserEditor key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} isSelf={isSelf} actorId={access.data?.id} error={user.error} retry={retry} back={back} />;
   return <ResourcePage surface="form" title={`${modeTitle} user`} maxWidth="xl">
-    {access.isLoading || user.isLoading ? <ResourceFormLoading /> :
-      !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> :
-      mode !== "create" && !validId ? <Alert severity="error">Invalid user ID.</Alert> :
-      <UserEditor key={`${mode}-${id ?? "new"}`} mode={mode} record={user.data} isSelf={isSelf} actorId={access.data?.id} error={user.error} retry={retry} back={back} />}
+    {content}
   </ResourcePage>;
 }

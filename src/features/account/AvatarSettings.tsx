@@ -93,6 +93,19 @@ const AvatarPreview = styled(Avatar, { name: "RazethAvatarSettings", slot: "Prev
   borderColor: theme.palette.divider,
   [theme.breakpoints.down("sm")]: { width: 112, height: 112 },
 }));
+function AccountAvatarPreview({ user, image, preview, generated, imageUrl }: {
+  user: { id: string | number; name: string };
+  image?: string | null;
+  preview?: string | null;
+  generated: { url: string } | null;
+  imageUrl?: string | null;
+}) {
+  return (
+        <AvatarPreview src={generated?.url || imageUrl || preview || image || getGeneratedAvatarUrl(String(user.id))}
+          slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: imageUrl ? "anonymous" : undefined } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
+  );
+}
+
 export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingChange, onCancel }: {
   readonly user: { id: string | number; name: string; email?: string; image?: string | null };
   readonly afterSignup?: boolean;
@@ -163,8 +176,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
 
   const content = (
       <Stack spacing={2}>
-        <AvatarPreview src={generated?.url || imageUrl || preview || image || getGeneratedAvatarUrl(String(user.id))}
-          slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: imageUrl ? "anonymous" : undefined } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
+        <AccountAvatarPreview user={user} image={image} preview={preview} generated={generated} imageUrl={imageUrl} />
         {message && <Alert severity={message.error ? "error" : "success"}>{message.text}</Alert>}
         {image && !changing && <Button onClick={() => { setMessage(null); setChanging(true); }}>Change avatar</Button>}
         {(!image || changing) && (

@@ -156,6 +156,10 @@ function getSubmissionControls({ mode, created, saving, pending, isValidating, i
   return { saving, identityDisabled, label, submitDisabled, continueWithoutAvatar };
 }
 
+function canUseGravatar(avatar: UserAvatarDraft) {
+  return !avatar.file && !avatar.generatedUrl && !avatar.url?.trim() && !avatar.error;
+}
+
 function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: UserFormProps) {
   const [savedIdentity, setSavedIdentity] = useState<{ previous?: AdminUser; saved: AdminUser }>();
   const identity = savedIdentity && savedIdentity.previous === record ? savedIdentity.saved : record;
@@ -171,7 +175,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const inFlight = useRef(false);
   const client = useQueryClient();
   const email = useWatch({ control: form.control, name: "email" });
-  const gravatar = useGravatarLookup(mode === "create" && !created && !avatar.file && !avatar.generatedUrl && !avatar.url?.trim() && !avatar.error ? email : undefined);
+  const gravatar = useGravatarLookup(mode === "create" && !created && canUseGravatar(avatar) ? email : undefined);
   const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link, gravatar);
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
@@ -252,15 +256,14 @@ function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserF
   </>;
 }
 
-export function UserForm(props: UserFormProps) {
-  const { mode, record, onSuccess, onPendingChange } = props;
-  const submission = useUserFormSubmission(props);
-  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, gravatarUrl, avatarPending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
-  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
-  const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
-    {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending || avatarPending} created={false}
-      currentImage={savedAvatar ?? record?.image} editing onChange={setAvatar} />}
-    {mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
+function UserFormFields({ mode, record, submission }: {
+  mode: UserFormProps["mode"];
+  record: UserFormProps["record"];
+  submission: ReturnType<typeof useUserFormSubmission>;
+}) {
+  const { emailFeedback, usernameFeedback, identityDisabled, created, saving, avatar, pending, gravatarUrl, setAvatar } = submission;
+  return (
+    mode === "delete" ? <><Typography>Delete user <strong>{record?.name}</strong> ({record?.email})?</Typography><Alert severity="warning">This permanently removes the account. This cannot be undone.</Alert></> : <>
       <UserIdentityFields emailFeedback={emailFeedback} usernameFeedback={usernameFeedback} creating={mode === "create"} disabled={identityDisabled} />
       {mode === "create" && !created && <PasswordField
         name="password"
@@ -273,7 +276,19 @@ export function UserForm(props: UserFormProps) {
         disabled={saving}
       />}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} gravatarUrl={gravatarUrl} onChange={setAvatar} />}
-    </>}
+    </>
+  );
+}
+
+export function UserForm(props: UserFormProps) {
+  const { mode, record, onSuccess, onPendingChange } = props;
+  const submission = useUserFormSubmission(props);
+  const { form, role, submit, cancel, continueWithoutAvatar, pending, avatarPending, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
+  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
+  const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
+    {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending || avatarPending} created={false}
+      currentImage={savedAvatar ?? record?.image} editing onChange={setAvatar} />}
+    <UserFormFields mode={mode} record={record} submission={submission} />
     <UserFormStatus submission={submission} />
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
     <FormActions>

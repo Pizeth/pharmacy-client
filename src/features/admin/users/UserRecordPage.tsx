@@ -30,7 +30,7 @@ export function UserRecordPage({ id }: { id: string }) {
   const actionButton = (action: AccountAction) => {
     if (!user) return null;
     const { label, icon: Icon } = getAccountAction(action);
-    return <Button key={action} variant="outlined" color={action === "ban" || action === "revoke" ? "primary" : "inherit"}
+    return <Button key={action} variant="outlined" color={action === "ban" || action === "revoke" ? "error" : "inherit"}
       startIcon={<Icon />} onClick={() => { setTarget({ action, user }); }}>{label}</Button>;
   };
   return <ResourceRecordPage title="User profile" subtitle="Personal information, account details and connected services." backHref="/admin/users" editHref={editHref} loading={access.isLoading || query.isLoading} error={error} onRetry={() => { if (valid && access.allowed) query.refetch().catch(console.error); }}>

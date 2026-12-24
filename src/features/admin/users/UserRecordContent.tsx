@@ -51,6 +51,38 @@ function UserSecurityActions({ userId, children }: { userId: string; children?: 
         </Stack>;
 }
 
+function useRecordMetadata(id: string) {
+  return useQuery({ queryKey: ["admin-users", "record-metadata", id], queryFn: () => usersApi.get(id), retry: false });
+}
+
+type MetadataProps = { user: AdminUserDetail; metadata: ReturnType<typeof useRecordMetadata> };
+
+function UserRecordInformation({ metadata, user }: MetadataProps) {
+  const createdAt = metadata.data?.createdAt ?? user.createdAt;
+  const updatedAt = metadata.data?.updatedAt ?? user.updatedAt;
+  return (
+      <RecordCard title="Record information">
+        <RecordFacts items={[{ label: "Created", value: createdAt ? formatAdminDate(createdAt) : "Date not provided" }, { label: "Last updated", value: updatedAt ? formatAdminDate(updatedAt) : "Date not provided" }]} />
+        {metadata.isLoading && <Typography data-record-print-pending variant="caption" color="text.secondary">Loading account metadata...</Typography>}
+        {metadata.error && <Alert severity="warning" action={<Button onClick={() => { metadata.refetch().catch(console.error); }}>Retry</Button>}>Additional account metadata could not be loaded.</Alert>}
+      </RecordCard>
+  );
+}
+
+function UserBanDetails({ metadata, user }: MetadataProps) {
+  const banReason = metadata.data?.banReason ?? user.banReason;
+  const banExpires = metadata.data?.banExpires ?? user.banExpires;
+  return (
+    <Alert severity="error" variant="outlined" aria-label="Account banned">
+      <AlertTitle>Account banned</AlertTitle>
+      <RecordFacts items={[
+        { label: "Ban reason", value: banReason?.trim() || (metadata.isLoading ? "Loading reason…" : metadata.error ? "Reason unavailable" : "No reason provided") },
+        { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : metadata.isLoading ? "Loading expiry…" : metadata.error ? "Expiry unavailable" : "No expiry recorded" },
+      ]} />
+    </Alert>
+  );
+}
+
 export function UserRecordContent({ user, isSelf, canManageRole, accountActions, securityActions }: {
   readonly user: AdminUserDetail;
   readonly isSelf: boolean;
@@ -58,11 +90,7 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
   readonly accountActions?: ReactNode;
   readonly securityActions?: ReactNode;
 }) {
-  const metadata = useQuery({ queryKey: ["admin-users", "record-metadata", user.id], queryFn: () => usersApi.get(user.id), retry: false });
-  const createdAt = metadata.data?.createdAt ?? user.createdAt;
-  const updatedAt = metadata.data?.updatedAt ?? user.updatedAt;
-  const banReason = metadata.data?.banReason ?? user.banReason;
-  const banExpires = metadata.data?.banExpires ?? user.banExpires;
+  const metadata = useRecordMetadata(user.id);
   const verified = <UserEmailVerificationBadge verified={user.emailVerified} />;
   const profileStatus = <Chip size="small" color={user.profile ? "info" : "default"} icon={user.profile ? <LinkOutlined /> : <LinkOffOutlined />} label={user.profile ? "Linked" : "Not linked"} />;
   const main = <S.Main>
@@ -76,21 +104,11 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
         {accountActions}
         {!isSelf && <UserSecurityActions userId={user.id}>{securityActions}</UserSecurityActions>}
       </RecordCard>
-      <RecordCard title="Record information">
-        <RecordFacts items={[{ label: "Created", value: createdAt ? formatAdminDate(createdAt) : "Date not provided" }, { label: "Last updated", value: updatedAt ? formatAdminDate(updatedAt) : "Date not provided" }]} />
-        {metadata.isLoading && <Typography data-record-print-pending variant="caption" color="text.secondary">Loading account metadata...</Typography>}
-        {metadata.error && <Alert severity="warning" action={<Button onClick={() => { metadata.refetch().catch(console.error); }}>Retry</Button>}>Additional account metadata could not be loaded.</Alert>}
-      </RecordCard>
+      <UserRecordInformation metadata={metadata} user={user} />
     </S.Aside>;
   return <>
     <UserProfileHeader user={user} isSelf={isSelf} />
-    {user.banned && <Alert severity="error" variant="outlined" aria-label="Account banned">
-      <AlertTitle>Account banned</AlertTitle>
-      <RecordFacts items={[
-        { label: "Ban reason", value: banReason?.trim() || (metadata.isLoading ? "Loading reason…" : metadata.error ? "Reason unavailable" : "No reason provided") },
-        { label: "Ban expires", value: banExpires ? formatAdminDate(banExpires) : metadata.isLoading ? "Loading expiry…" : metadata.error ? "Expiry unavailable" : "No expiry recorded" },
-      ]} />
-    </Alert>}
+    {user.banned && <UserBanDetails metadata={metadata} user={user} />}
     <RecordCard title="Account overview" icon={<AccountCircleOutlined />}><RecordFacts inline items={[{ label: "Connected sign-in accounts", value: user.accounts.length }, { label: "Email verification", value: verified }, { label: "Profile", value: profileStatus }]} /></RecordCard>
     <S.Layout>{main}{aside}</S.Layout>
   </>;

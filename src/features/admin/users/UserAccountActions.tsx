@@ -12,19 +12,16 @@ import { UserRoleAssignmentForm, useUserRoleAssignment } from "./UserRoleAssignm
 export type AccountAction = "role" | "ban" | "unban" | "revoke";
 export type AccountActionTarget = { action: AccountAction; user: AdminUser };
 
+const accountActions = {
+  role: { label: "Change role", icon: ShieldOutlined, success: "Application role updated.", description: "Choose the application role for this account." },
+  ban: { label: "Ban user", icon: BlockOutlined, success: "User banned.", description: "This blocks sign-in until the account is unbanned and revokes existing sessions." },
+  unban: { label: "Unban user", icon: VerifiedUserOutlined, success: "User unbanned.", description: "This removes the ban and lets the user sign in if other account requirements are met." },
+  revoke: { label: "Revoke sessions", icon: LogoutOutlined, success: "All sessions revoked.", description: "This signs the user out of all active sessions. They can sign in again." },
+} satisfies Record<AccountAction, object>;
+
 export function getAccountAction(action: AccountAction) {
-  switch (action) {
-    case "role":
-      return { label: "Change role", icon: ShieldOutlined, success: "Application role updated.", description: "Choose the application role for this account." };
-    case "ban":
-      return { label: "Ban user", icon: BlockOutlined, success: "User banned.", description: "This blocks sign-in until the account is unbanned and revokes existing sessions." };
-    case "unban":
-      return { label: "Unban user", icon: VerifiedUserOutlined, success: "User unbanned.", description: "This removes the ban and lets the user sign in if other account requirements are met." };
-    case "revoke":
-      return { label: "Revoke sessions", icon: LogoutOutlined, success: "All sessions revoked.", description: "This signs the user out of all active sessions. They can sign in again." };
-    default:
-      throw new Error("Unsupported account action.");
-  }
+  if (!Object.hasOwn(accountActions, action)) throw new Error("Unsupported account action.");
+  return accountActions[action];
 }
 
 export function useAccountActionPermissions(actorId: string | number | undefined, allowed: boolean) {
