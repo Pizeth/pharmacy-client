@@ -2,6 +2,8 @@
 "use client";
 
 import { AuthActionResponse, AuthProvider } from "@refinedev/core";
+import { activationPath, signupCallback } from "@/lib/auth/activation";
+import { storeSignupAvatar } from "@/features/account/signupAvatarDraft";
 import { authClient } from "@/lib/auth-client";
 import { getGeneratedAvatarUrl } from "@/lib/auth/generatedAvatar";
 import {
@@ -12,8 +14,6 @@ import {
 import type { ClientUser } from "@/lib/auth-client";
 import { SignInResult } from "@/types/auth";
 import {
-  API_URL,
-  COOKIE_TOKEN_KEY,
   LANDING_PAGE,
   TOKEN_KEY,
 } from "@/types/constants";
@@ -52,7 +52,7 @@ export const authProvider: AuthProvider = {
      */
     const redirectTo = getBrowserAuthRedirectTarget(LANDING_PAGE);
 
-    const credentials = { password, fetchOptions: { headers }, callbackURL: redirectTo, rememberMe: false };
+    const credentials = { password, fetchOptions: { headers }, callbackURL: window.location.origin + redirectTo, rememberMe: false };
     const result: SignInResult = identifier.includes("@")
       ? await authClient.signIn.email({ ...credentials, email: identifier })
       : await authClient.signIn.username({ ...credentials, username: identifier });
@@ -162,12 +162,14 @@ export const authProvider: AuthProvider = {
     //   redirectPath?: string,
     // ) => {
     // Refine passes whatever you call register() with — cast to your shape
-    const { email, username, password, name, captchaToken } = params as {
+    const { email, username, password, name, captchaToken, image, avatarFile } = params as {
       email: string;
       username: string;
       password: string;
       name: string;
       captchaToken?: string;
+      image?: string;
+      avatarFile?: File;
     };
 
     // Build headers if captcha token is provided (matching your login flow)
@@ -180,7 +182,8 @@ export const authProvider: AuthProvider = {
       username,
       password,
       name,
-      callbackURL: new URL("/settings?flow=signup", window.location.origin).href,
+      ...(image ? { image } : {}),
+      callbackURL: signupCallback(),
       fetchOptions: { headers }, // 👈 Attach captcha headers here
     });
 
@@ -191,17 +194,18 @@ export const authProvider: AuthProvider = {
         success: false,
         error: {
           name: "RegisterError",
-          message: error.message || error.statusText || "Registration failed",
+          message: error?.message || error?.statusText || "Registration failed",
           statusCode: error?.status ?? 400,
         },
       };
 
+    const avatarStored = !avatarFile || await storeSignupAvatar(data.user.id, avatarFile);
     return {
       success: true,
-      redirectTo: "/login",
+      redirectTo: activationPath(email),
       successNotification: {
         message: "Registration Successful",
-        description: `Welcome, ${data.user.name}! Please check your email to verify your account.`,
+        description: `Welcome, ${data.user.name}! Please check your email to verify your account.${avatarStored ? "" : " Your selected avatar could not be retained; please choose it again in account settings."}`,
       },
     };
   },
@@ -230,7 +234,7 @@ export const authProvider: AuthProvider = {
       }
 
       return { authenticated: true };
-    } catch (error) {
+    } catch {
       return {
         authenticated: false,
         redirectTo: getUnauthenticatedLoginRedirect(LANDING_PAGE),

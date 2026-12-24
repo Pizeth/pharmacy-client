@@ -1,0 +1,26 @@
+import { clearSignupAvatar, readSignupAvatar, storeSignupAvatar } from "./signupAvatarDraft";
+
+beforeEach(() => { localStorage.clear(); });
+
+it("retains an uploaded registration avatar only for the created account", async () => {
+  const file = new File(["sample image"], "avatar.png", { type: "image/png" });
+  expect(await storeSignupAvatar("42", file)).toBe(true);
+  expect(readSignupAvatar("43")).toBeNull();
+  expect(readSignupAvatar("42")).toMatchObject({ type: "image/png", size: file.size });
+  clearSignupAvatar("43");
+  expect(readSignupAvatar("42")).not.toBeNull();
+  clearSignupAvatar("42");
+  expect(readSignupAvatar("42")).toBeNull();
+});
+
+it("rejects unsupported files and expires stored drafts", async () => {
+  expect(await storeSignupAvatar("42", new File(["text"], "avatar.txt", { type: "text/plain" }))).toBe(false);
+  const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+  try {
+    expect(await storeSignupAvatar("42", new File(["image"], "avatar.webp", { type: "image/webp" }))).toBe(true);
+    clock.mockReturnValue(24 * 60 * 60 * 1000);
+    expect(readSignupAvatar("42")).toBeNull();
+  } finally {
+    clock.mockRestore();
+  }
+});

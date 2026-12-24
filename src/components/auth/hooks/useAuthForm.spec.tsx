@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { useAuthForm } from "./useAuthForm";
 import type { AuthAction } from "@/types/auth";
 
+jest.mock("@/features/account/gravatar", () => ({ useGravatarLookup: () => ({ email: "match@example.org", url: "https://gravatar.com/avatar/test" }) }));
 const mockLogin = jest.fn();
 const mockRegister = jest.fn();
 const mockReplace = jest.fn();
@@ -126,4 +127,44 @@ it("disables submission while the authentication mutation is pending", () => {
   const {result}=renderHook(()=>useAuthForm("signin","/forgot-password"));
   expect(result.current.isSubmitting).toBe(true);
   expect(result.current.isReady).toBe(false);
+});
+
+it("exposes registration failures and allows another attempt", () => {
+  const { result } = renderHook(() => useAuthForm("signup", "/forgot-password"));
+  const values = { name: "Test User", username: "test-user", email: "test@example.com", password: "test-only", confirmPassword: "test-only" };
+  act(() => result.current.setCaptchaToken("first-token"));
+  act(() => result.current.onSubmit(values));
+  act(() => {
+    mockRegister.mock.calls[0][1].onSuccess({ success: false, error: { message: "Registration rejected" } });
+    mockRegister.mock.calls[0][1].onSettled();
+  });
+  expect(result.current.registrationError).toBe("Registration rejected");
+  act(() => result.current.setCaptchaToken("second-token"));
+  act(() => result.current.onSubmit(values));
+  expect(result.current.registrationError).toBe("");
+  act(() => {
+    mockRegister.mock.calls[1][1].onError(new Error("Network unavailable"));
+    mockRegister.mock.calls[1][1].onSettled();
+  });
+  expect(result.current.registrationError).toBe("Network unavailable");
+});
+
+it("prefers a manually chosen file even if a Gravatar result remains available", () => {
+  const original = URL.createObjectURL;
+  const revoke = URL.revokeObjectURL;
+  URL.createObjectURL = jest.fn(() => "blob:preview");
+  URL.revokeObjectURL = jest.fn();
+  try {
+    const { result, unmount } = renderHook(() => useAuthForm("signup", "/forgot-password"));
+    const file = new File(["avatar"], "avatar.png", { type: "image/png" });
+    act(() => { result.current.avatar.chooseFile(file); result.current.setCaptchaToken("test"); });
+    act(() => result.current.onSubmit({ email: "match@example.org", name: "Test", username: "member", password: "test", confirmPassword: "test" }));
+    expect(mockRegister.mock.calls[0][0].avatarFile).toBe(file);
+    expect(mockRegister.mock.calls[0][0]).not.toHaveProperty("image");
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+  } finally {
+    URL.createObjectURL = original;
+    URL.revokeObjectURL = revoke;
+  }
 });

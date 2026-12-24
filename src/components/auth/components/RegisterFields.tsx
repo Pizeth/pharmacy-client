@@ -1,11 +1,17 @@
 "use client";
 
 import type { FieldSuccessFeedback } from "@/interfaces/component-props.interface";
+import { useId, useState } from "react";
+import { AvatarInput } from "@/features/account/AvatarInput";
+import { useRegistrationAvatar } from "../hooks/useRegistrationAvatar";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Password, Email, Person } from "@mui/icons-material";
+import { Avatar, Button, DialogActions, IconButton, Stack, Tooltip } from "@mui/material";
+import { styled } from "@mui/material/styles";
+import { AccountCircleOutlined, CameraAltOutlined, Password, Email, Person } from "@mui/icons-material";
 import TextField from "@/components/inputs/textfield";
 import PasswordField from "@/components/inputs/passwordfield";
 import FullName from "@/components/icons/fullName";
+import { FormDialog } from "@/components/forms/FormDialog";
 import { PasswordArea } from "../styles/authForm.style";
 
 const ConfirmPasswordField = () => {
@@ -13,7 +19,82 @@ const ConfirmPasswordField = () => {
   const passwordValue: string = useWatch({ control, name: "password" }) ?? "";
   return (<PasswordField name="confirmPassword" label="Confirm Password" iconStart={<Password />} required matchPassword={passwordValue} />);
 };
-export const RegisterFields = ({ emailFeedback, usernameFeedback }: { emailFeedback?: FieldSuccessFeedback; usernameFeedback?: FieldSuccessFeedback }) => (<>
+const AvatarSection = styled(Stack, { name: "RazethAuthForm", slot: "AvatarSection" })(({ theme }) => ({
+  alignItems: "center",
+  paddingTop: theme.spacing(2),
+  paddingBottom: theme.spacing(1),
+}));
+const RegistrationAvatar = styled(Avatar, { name: "RazethAuthForm", slot: "AvatarPreview" })(({ theme }) => ({
+  width: 96,
+  height: 96,
+  fontSize: theme.typography.h4.fontSize,
+  color: theme.vars.palette.text.secondary,
+  backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.36),
+  backdropFilter: "blur(8px)",
+  border: `1px solid ${theme.alpha(theme.vars.palette.text.primary, 0.08)}`,
+  boxShadow: theme.vars.palette.customShadows.neumorphic,
+}));
+
+const AvatarFrame = styled("div", { name: "RazethAuthForm", slot: "AvatarFrame" })({ position: "relative", width: "fit-content" });
+const CameraButton = styled(IconButton, { name: "RazethAuthForm", slot: "AvatarCamera" })(({ theme }) => ({
+  position: "absolute", insetInlineEnd: 0, insetBlockEnd: 0,
+  width: 36, height: 36,
+  backgroundColor: theme.vars.palette.background.paper,
+  boxShadow: theme.vars.palette.customShadows.neumorphic,
+  border: `1px solid ${theme.vars.palette.divider}`,
+  "&:hover": { backgroundColor: theme.vars.palette.background.default },
+}));
+const DraftPreview = styled(RegistrationAvatar, { name: "RazethAuthForm", slot: "AvatarDialogPreview" })({
+  alignSelf: "center", width: 136, height: 136,
+});
+
+type RegistrationAvatarDraft = ReturnType<typeof useRegistrationAvatar>;
+function RegistrationAvatarDialog({ avatar, gravatarUrl, onClose }: {
+  avatar: RegistrationAvatarDraft; gravatarUrl?: string; onClose: () => void;
+}) {
+  const seed = useId();
+  const draft = useRegistrationAvatar(false, avatar);
+  const image = draft.error ? undefined : draft.preview || draft.image || gravatarUrl;
+  const apply = () => {
+    if (draft.error) return;
+    if (draft.file) avatar.chooseFile(draft.file);
+    else if (draft.generated) avatar.chooseGenerated(draft.generated);
+    else avatar.chooseUrl(draft.url);
+    onClose();
+  };
+  return <FormDialog open title="Change avatar" icon={<CameraAltOutlined />} maxWidth="xs" onClose={onClose}>
+    <Stack spacing={2} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }}>
+      <DraftPreview src={image} alt="Selected avatar preview" slotProps={{ img: { referrerPolicy: "no-referrer" } }}><AccountCircleOutlined fontSize="large" /></DraftPreview>
+      <AvatarInput seed={seed} url={draft.url} disabled={false} error={Boolean(draft.error)}
+        helperText={draft.error || (draft.file ? "Available to save after email verification" : "Choose a JPEG, PNG, or WebP image up to 2 MB.")}
+        fileLabel="Registration avatar file" urlLabel="Profile image"
+        selectedGeneratedUrl={draft.generated} onUrlChange={draft.chooseUrl} onFileChange={draft.chooseFile}
+        onGenerated={(_style, url) => { draft.chooseGenerated(url); }} />
+      <DialogActions>
+        <Button type="button" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="contained" onClick={apply} disabled={Boolean(draft.error)}>Use avatar</Button>
+      </DialogActions>
+    </Stack>
+  </FormDialog>;
+}
+
+export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, avatar, pending }: {
+  emailFeedback?: FieldSuccessFeedback;
+  usernameFeedback?: FieldSuccessFeedback;
+  gravatarUrl?: string;
+  avatar: RegistrationAvatarDraft;
+  pending: boolean;
+}) => {
+  const [open, setOpen] = useState(false);
+  const image = avatar.error ? undefined : avatar.preview || avatar.image || gravatarUrl;
+  return <>
+  <AvatarSection>
+    <AvatarFrame>
+      <RegistrationAvatar src={image} alt="Avatar preview" slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl && image === gravatarUrl ? "anonymous" : undefined } }}><AccountCircleOutlined fontSize="large" /></RegistrationAvatar>
+      <Tooltip title="Change avatar"><CameraButton type="button" aria-label="Change avatar" disabled={pending} onClick={() => { setOpen(true); }}><CameraAltOutlined fontSize="small" /></CameraButton></Tooltip>
+    </AvatarFrame>
+    {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
+  </AvatarSection>
   <TextField name="name" label="Full Name" required iconStart={<FullName />} fullWidth />
   <TextField name="email" successFeedback={emailFeedback} label="Email Address" type="email" required iconStart={<Email />} fullWidth />
   <TextField name="username" successFeedback={usernameFeedback} label="Username" required iconStart={<Person />} fullWidth />
@@ -21,4 +102,5 @@ export const RegisterFields = ({ emailFeedback, usernameFeedback }: { emailFeedb
     <PasswordField name="password" label="Password" iconStart={<Password />} required strengthMeter />
     <ConfirmPasswordField />
   </PasswordArea>
-</>);
+</>;
+};

@@ -117,20 +117,21 @@ export function AvatarInput({ seed, url, selectedGeneratedUrl, disabled, disable
   const [showWeb, setShowWeb] = useState(false);
   const [batch, setBatch] = useState(0);
   const urlDisabled = disabled || disableUrl;
+  const webButton = <Tooltip title="Find from web">
+    <IconButton type="button" aria-label="Find from web" aria-expanded={showWeb} disabled={urlDisabled}
+      onClick={() => { setShowWeb(current => !current); }}><PublicOutlined /></IconButton>
+  </Tooltip>;
+  const uploadButton = <Tooltip title="Upload image">
+    <IconButton type="button" aria-label="Upload image" disabled={disabled}
+      onClick={() => { picker.current?.click(); }}><CloudUploadOutlined /></IconButton>
+  </Tooltip>;
   return <Stack spacing={1.5} useFlexGap>
     <TextField label={urlLabel} type="url" value={url} disabled={urlDisabled}
       placeholder="Enter an image URL or choose an image"
       error={error} helperText={helperText}
       onChange={event => { onUrlChange(event.target.value); }}
       slotProps={{ input: { endAdornment: <InputAdornment position="end">
-        <Tooltip title="Find from web">
-          <IconButton type="button" aria-label="Find from web" aria-expanded={showWeb} disabled={urlDisabled}
-            onClick={() => { setShowWeb(current => !current); }}><PublicOutlined /></IconButton>
-        </Tooltip>
-        <Tooltip title="Upload image">
-          <IconButton type="button" aria-label="Upload image" disabled={disabled}
-            onClick={() => { picker.current?.click(); }}><CloudUploadOutlined /></IconButton>
-        </Tooltip>
+        {webButton}{uploadButton}
       </InputAdornment> } }} />
     <input ref={picker} aria-label={fileLabel} name="avatar" type="file" hidden accept="image/jpeg,image/png,image/webp" disabled={disabled}
       onChange={event => {

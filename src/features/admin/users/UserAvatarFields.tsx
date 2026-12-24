@@ -39,11 +39,12 @@ const Fields = styled("div", { name: "RazethUserForm", slot: "AvatarFields" })((
   "& > *": { minWidth: 0 },
 }));
 
-export function UserAvatarFields({ draft, pending, created, currentImage, editing = false, onChange }: {
+export function UserAvatarFields({ draft, pending, created, currentImage, gravatarUrl, editing = false, onChange }: {
   draft: UserAvatarDraft;
   pending: boolean;
   created: boolean;
   currentImage?: string | null;
+  gravatarUrl?: string;
   editing?: boolean;
   onChange: (draft: UserAvatarDraft) => void;
 }) {
@@ -67,11 +68,11 @@ export function UserAvatarFields({ draft, pending, created, currentImage, editin
     onChange(trimmed && !avatarUrlSchema.safeParse(trimmed).success ? { url, error: urlError } : { url });
   }
 
-  const image = (draft.file && preview) || draft.generatedUrl || draft.url?.trim() || currentImage;
+  const image = (draft.file && preview) || draft.generatedUrl || draft.url?.trim() || gravatarUrl || currentImage;
   return <Fields>
     <Stack spacing={0.5}>
       <Preview variant="rounded" src={draft.error ? undefined : image ?? undefined} alt="Avatar preview"
-        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: editing && draft.url ? "anonymous" : undefined } }}>
+        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl || (editing && draft.url) ? "anonymous" : undefined } }}>
         <AccountCircleOutlined />
       </Preview>
       <Typography variant="caption">Avatar preview</Typography>
@@ -80,7 +81,7 @@ export function UserAvatarFields({ draft, pending, created, currentImage, editin
       urlLabel={editing ? "Profile image" : "Image URL"} fileLabel={editing ? "Profile image file" : "Avatar file (optional)"}
       selectedGeneratedUrl={draft.generatedUrl}
       error={Boolean(draft.error && draft.url !== undefined)}
-      helperText={draft.error ?? draft.file?.name ?? (editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
+      helperText={draft.error ?? draft.file?.name ?? (gravatarUrl ? "Gravatar" : editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
       onUrlChange={updateUrl} onFileChange={selectFile}
       onGenerated={(_style, url) => {
         if (editing) onChange({ generatedUrl: url });

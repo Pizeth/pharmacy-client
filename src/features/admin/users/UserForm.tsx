@@ -3,7 +3,8 @@ import type { FieldSuccessFeedback } from "@/interfaces/component-props.interfac
 import { FormActions } from "@/components/forms/FormActions";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormProvider, useForm } from "react-hook-form";
+import { useGravatarLookup } from "@/features/account/gravatar";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { Alert, Button, Typography } from "@mui/material";
 import { PersonOutlined as UserRound, MailOutlined as Mail, LockOutlined, AccountCircleOutlined } from "@mui/icons-material";
 import { TextField, PasswordField } from "@/components/inputs";
@@ -93,12 +94,13 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
     saveAvatar: canEditAvatar && !avatar.error && Boolean(avatar.file || sourceUrl) };
 }
 
-function useSaveUser(mode: UserMode, identity: AdminUser | undefined, created: AdminUser | undefined, setCreated: (user: AdminUser) => void, avatar: UserAvatarDraft, link: string | undefined) {
+function useSaveUser(mode: UserMode, identity: AdminUser | undefined, created: AdminUser | undefined, setCreated: (user: AdminUser) => void, avatar: UserAvatarDraft, link: string | undefined, gravatar: ReturnType<typeof useGravatarLookup>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (values: AdminUserInput) => {
-      const user = created ?? await (mode === "create" && link
-        ? usersApi.save(mode, values, identity, link)
+      const avatarUrl = link || (gravatar?.email === values.email.trim().toLowerCase() ? gravatar.url : undefined);
+      const user = created ?? await (mode === "create" && avatarUrl
+        ? usersApi.save(mode, values, identity, avatarUrl)
         : usersApi.save(mode, values, identity));
       if (mode === "create" && avatar.file) {
         setCreated(user);
@@ -168,7 +170,9 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const [created, setCreated] = useState<AdminUser>();
   const inFlight = useRef(false);
   const client = useQueryClient();
-  const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link);
+  const email = useWatch({ control: form.control, name: "email" });
+  const gravatar = useGravatarLookup(mode === "create" && !created && Object.keys(avatar).length === 0 ? email : undefined);
+  const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link, gravatar);
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
   const canSaveChanges = (saveIdentity || role.changed || (saveAvatar && !avatarUpload.isPending)) && (!role.changed || role.ready);
@@ -230,7 +234,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission,
     hasAvatarFile: Boolean(avatar.file), savedWithAvatarError, roleChanged: role.changed,
   });
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserFormSubmission> }) {
@@ -251,7 +255,7 @@ function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserF
 export function UserForm(props: UserFormProps) {
   const { mode, record, onSuccess, onPendingChange } = props;
   const submission = useUserFormSubmission(props);
-  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, avatarPending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
+  const { form, emailFeedback, usernameFeedback, role, submit, cancel, continueWithoutAvatar, pending, gravatarUrl, avatarPending, saving, identityDisabled, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
   useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
   const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
     {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending || avatarPending} created={false}
@@ -268,7 +272,7 @@ export function UserForm(props: UserFormProps) {
         helperText="At least 8 characters. Share securely with the account owner."
         disabled={saving}
       />}
-      {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} onChange={setAvatar} />}
+      {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} gravatarUrl={gravatarUrl} onChange={setAvatar} />}
     </>}
     <UserFormStatus submission={submission} />
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}

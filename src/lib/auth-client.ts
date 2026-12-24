@@ -11,7 +11,7 @@ import {
 import { createSentinelClientPlugin } from "@/lib/auth/sentinelClient";
 
 import { passkeyClient } from "@better-auth/passkey/client";
-import { API_URL, COOKIE_TOKEN_KEY, TOKEN_KEY } from "@/types/constants";
+import { API_URL, TOKEN_KEY } from "@/types/constants";
 import { beginLoginAttempt, isLoginRequest, reportLoginFailure, reportLoginResponse, shouldReportLoginError } from "@/lib/auth/loginFeedback";
 
 export const authClient = createAuthClient({
@@ -36,9 +36,7 @@ export const authClient = createAuthClient({
     },
     // 👇 Auto-capture token from every response
     onSuccess: (ctx) => {
-      const authToken =
-        ctx.response.headers.get(COOKIE_TOKEN_KEY) ||
-        ctx.response.headers.get("set-auth-token");
+      const authToken = ctx.response.headers.get("set-auth-token");
       if (authToken) {
         sessionStorage.setItem(TOKEN_KEY, authToken);
       }

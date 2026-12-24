@@ -6,59 +6,21 @@ import { styled } from "@mui/material/styles";
 import { useGetIdentity } from "@refinedev/core";
 import { RecordCard } from "@/components/Tables/ResourceRecordPage";
 import { getGeneratedAvatarUrl } from "@/lib/auth/generatedAvatar";
-import { API_URL, TOKEN_KEY } from "@/types/constants";
+import { resolveAccountCredential } from "./accountCredential";
+import { API_URL } from "@/types/constants";
 import { AvatarInput, parseImageUrl, type AvatarStyle } from "./AvatarInput";
 
-const maxAvatarBytes = 2 * 1024 * 1024;
-const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
-const imageGuidance = "Choose a JPEG, PNG, or WebP image up to 2 MB.";
-const isValidAvatar = (file: File) => allowedImageTypes.includes(file.type) && file.size > 0 && file.size <= maxAvatarBytes;
-async function fetchAvatar(url: string, signal: AbortSignal) {
-  const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
-  const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-  if (!response.ok || !response.body || !allowedImageTypes.includes(type)) throw new Error(imageGuidance);
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let length = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > maxAvatarBytes) {
-        await reader.cancel();
-        throw new Error(imageGuidance);
-      }
-      chunks.push(new Uint8Array(value));
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return new File(chunks, "avatar", { type });
-}
-
-async function fetchGravatar(email: string, signal: AbortSignal) {
-  const normalized = email.trim().toLowerCase();
-  const bytes = new TextEncoder().encode(normalized);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  const url = new URL(`https://www.gravatar.com/avatar/${hash}`);
-  url.searchParams.set("s", "256");
-  url.searchParams.set("d", "404");
-  url.searchParams.set("r", "g");
-  if (signal.aborted) return null;
-  const file = await fetchAvatar(url.href, signal);
-  return isValidAvatar(file) ? new File([file], "Gravatar", { type: file.type }) : null;
-}
+import { fetchAvatar, imageGuidance, isValidAvatar } from "./avatarImage";
+import { fetchGravatar } from "./gravatar";
+import { clearSignupAvatar, readSignupAvatar } from "./signupAvatarDraft";
 
 function useSignupGravatar(email: string | undefined, chosen: { current: boolean }, select: (file: File) => void) {
   useEffect(() => {
     if (!email || chosen.current || typeof AbortController === "undefined") return;
     const controller = new AbortController();
     const timeout = setTimeout(() => { controller.abort(); }, 8_000);
-    fetchGravatar(email, controller.signal).then(file => {
-      if (file && !controller.signal.aborted && !chosen.current) select(file);
+    fetchGravatar(email, controller.signal).then(result => {
+      if (result && !controller.signal.aborted && !chosen.current) select(result.file);
     }).catch(() => undefined).finally(() => { clearTimeout(timeout); });
     return () => {
       clearTimeout(timeout);
@@ -89,22 +51,6 @@ function useAvatarFile() {
   return { file: selection?.file ?? null, preview: selection?.preview ?? null, setFile };
 }
 
-async function resolveAvatarUploadCredential(userId: string | number, signal: AbortSignal) {
-  const token = sessionStorage.getItem(TOKEN_KEY);
-  const response = await fetch(new URL("/api/auth/get-session", API_URL), {
-    credentials: token ? "omit" : "include",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    cache: "no-store", redirect: "error", signal,
-  });
-  const session: { user?: { id?: string | number }; session?: { token?: string } } | null =
-    response.ok ? await response.json() : null;
-  const verifiedToken = token || session?.session?.token;
-  if (String(session?.user?.id) !== String(userId) || !verifiedToken) {
-    throw new Error("Your session changed. Sign in again before saving your avatar.");
-  }
-  return verifiedToken;
-}
-
 export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal, userId: string | number) {
   let avatar = file;
   if (sourceUrl) {
@@ -118,7 +64,7 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
   if (!avatar || !isValidAvatar(avatar)) throw new Error(imageGuidance);
   const form = new FormData();
   form.append("avatar", avatar);
-  const token = await resolveAvatarUploadCredential(userId, signal);
+  const token = await resolveAccountCredential(userId, signal);
   if (signal.aborted) throw new DOMException("Avatar save aborted.", "AbortError");
   const response = await fetch(new URL("/api/account/settings/avatar", API_URL), {
     method: "PATCH",
@@ -162,6 +108,13 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const imageUrl = parseImageUrl(urlInput);
+  useEffect(() => {
+    if (!afterSignup || image || avatarChosen.current) return;
+    const draft = readSignupAvatar(user.id);
+    if (!draft) return;
+    avatarChosen.current = true;
+    setFile(draft);
+  }, [afterSignup, image, user.id, setFile]);
   useSignupGravatar(afterSignup && !image ? user.email : undefined, avatarChosen, setFile);
 
   async function saveAvatar(event: FormEvent<HTMLFormElement>) {
@@ -181,6 +134,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     const timeout = setTimeout(() => { controller.abort(); }, 30_000);
     try {
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
+      clearSignupAvatar(user.id);
       setImage(uploadedImage);
       setFile(null);
       setGenerated(null);
