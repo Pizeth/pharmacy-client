@@ -192,7 +192,7 @@ export default function VerifyIdPage() {
     if (!user) return;
     setLinkError("");
     try {
-      await linkEmployee(user.id, officialId, activationCode);
+      await linkEmployee(user.id, officialId, activationCode.trim());
     } catch (error) {
       setLinkError(error instanceof Error && error.constructor === Error
         ? error.message : "Could not confirm the link. Refresh to check your account before trying again.");
@@ -201,7 +201,7 @@ export default function VerifyIdPage() {
     const destination = normalizeInternalRedirectTarget(searchParams.get("callbackUrl"), "/dashboard");
     try {
       const result = await refreshIdentity();
-      if (result.isError) {
+      if (result.isError || !result.data) {
         window.location.replace(destination);
         return;
       }

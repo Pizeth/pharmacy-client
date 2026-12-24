@@ -27,7 +27,7 @@ const SocialButtonRoot = styled(Box, {
   overridesResolver: (_props, styles) => styles.root,
 })(({ theme }) => ({
   /* ─── FULL ROW BUTTON VARIANT (Desktop + Mobile) ─── */
-  "& .MuiButton-root": {
+  "& .MuiButton-root:not(.Mui-disabled)": {
     borderRadius: "50px",
     display: "flex",
     alignItems: "center",

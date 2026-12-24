@@ -71,7 +71,7 @@ it("redirects signup to activation and sends an absolute onboarding callback", a
   (authClient.signUp.email as jest.Mock).mockResolvedValueOnce({ data: { user: { id: "1", name: "Member" } } });
   if (!authProvider.register) throw new Error("Registration is unavailable.");
   const result = await authProvider.register({ email, image: "https://example.org/avatar.png" });
-  expect(result.redirectTo).toBe("/activate?email=new%2Bmember%40example.org");
+  expect(result.redirectTo).toBe("/activate");
   expect(authClient.signUp.email).toHaveBeenCalledWith(expect.objectContaining({
     image: "https://example.org/avatar.png", callbackURL: `${window.location.origin}/activate?flow=signup`,
   }));

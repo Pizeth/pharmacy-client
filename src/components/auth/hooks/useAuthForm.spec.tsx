@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { useAuthForm } from "./useAuthForm";
 import type { AuthAction } from "@/types/auth";
 
-jest.mock("@/features/account/gravatar", () => ({ useGravatarLookup: () => ({ email: "match@example.org", url: "https://gravatar.com/avatar/test" }) }));
 const mockLogin = jest.fn();
 const mockRegister = jest.fn();
 const mockReplace = jest.fn();
@@ -95,7 +94,7 @@ it("preserves email activation and mutation failure feedback", () => {
   act(() => { result.current.onSubmit({identifier:"test+auth@example.com",password:"test-only"}); });
   const callbacks=mockLogin.mock.calls[0][1];
   act(() => callbacks.onSuccess({success:false,error:{name:"EMAIL_NOT_VERIFIED"}}));
-  expect(mockReplace).toHaveBeenCalledWith("/activate?email=test%2Bauth%40example.com");
+  expect(mockReplace).toHaveBeenCalledWith("/activate");
   act(() => callbacks.onError());
   expect(mockFailure).toHaveBeenCalledTimes(1);
 });
@@ -149,7 +148,7 @@ it("exposes registration failures and allows another attempt", () => {
   expect(result.current.registrationError).toBe("Network unavailable");
 });
 
-it("prefers a manually chosen file even if a Gravatar result remains available", () => {
+it("preserves a manually chosen file for the verified account", () => {
   const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
   const revoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
   URL.createObjectURL = jest.fn(() => "blob:preview");

@@ -35,6 +35,12 @@ export const createUserInputSchema = userInputSchema.extend({
   username: registerSchema.shape.username,
   password: z.string().min(8, "Use a password with at least 8 characters.").max(128),
 });
+export function editUserInputSchema(record?: AdminUser) {
+  const storedUsername = record?.displayUsername ?? record?.username;
+  return storedUsername
+    ? userInputSchema.extend({ username: z.union([z.literal(storedUsername), userInputSchema.shape.username]) })
+    : userInputSchema;
+}
 export type AdminUserInput = z.infer<typeof userInputSchema>;
 export const avatarUrlSchema = z.url({ protocol: /^https$/ }).pipe(z.string().refine(value => {
   const url = new URL(value);
@@ -111,7 +117,7 @@ export const usersApi = {
       if (!record) throw new Error("User not found.");
       unwrap(await authClient.admin.removeUser({ userId: record.id })); return record;
     }
-    const fields = (mode === "create" ? createUserInputSchema : userInputSchema).parse(input);
+    const fields = (mode === "create" ? createUserInputSchema : editUserInputSchema(record)).parse(input);
     if (mode === "create") {
       const { username, ...identity } = fields;
       const image = avatarUrl ? avatarUrlSchema.parse(avatarUrl) : undefined;

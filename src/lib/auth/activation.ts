@@ -8,7 +8,21 @@ export function activationEmail(value: string) {
 
 export function activationPath(identifier: string) {
   const email = activationEmail(identifier);
-  return email ? `/activate?email=${encodeURIComponent(email)}` : "/activate";
+  try {
+    if (email) sessionStorage.setItem("razeth.activationEmail", email);
+    else sessionStorage.removeItem("razeth.activationEmail");
+  } catch {
+    // The form can still accept an address when storage is blocked.
+  }
+  return "/activate";
+}
+
+export function readActivationEmail() {
+  try {
+    return activationEmail(sessionStorage.getItem("razeth.activationEmail") ?? "");
+  } catch {
+    return "";
+  }
 }
 
 export function signupCallback() {

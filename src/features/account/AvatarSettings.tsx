@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Avatar, Button, DialogActions, Stack } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useGetIdentity } from "@refinedev/core";
@@ -33,25 +33,20 @@ function useSignupGravatar(email: string | undefined, chosen: { current: boolean
 }
 
 function useAvatarFile() {
-  const [selection, setSelection] = useState<{ file: File; preview: string } | null>(null);
-  const previewRef = useRef<string | null>(null);
-  const setFile = useCallback((file: File | null) => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
     if (!file) {
-      previewRef.current = null;
-      setSelection(null);
+      setPreview(null);
       return;
     }
-    const preview = URL.createObjectURL(file);
-    previewRef.current = preview;
-    setSelection({ file, preview });
-  }, []);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => { URL.revokeObjectURL(url); };
+  }, [file]);
 
-  useEffect(() => () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-  }, []);
-
-  return { file: selection?.file ?? null, preview: selection?.preview ?? null, setFile };
+  return { file, preview, setFile };
 }
 
 export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl: string | null | undefined, signal: AbortSignal, userId: string | number) {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useRegistrationAvatar } from "./useRegistrationAvatar";
-import { useGravatarLookup } from "@/features/account/gravatar";
+
 import { useLogin, useRegister, type RefineError } from "@refinedev/core";
 import { useRouter } from "next/navigation";
 import { useSetAtom } from "jotai";
@@ -72,9 +72,9 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
     form.reset(getDefaults(mode));
     resetAllValidations();
   }, [mode, form, resetAllValidations]);
-  const email = useWatch({ control: form.control, name: "email" });
+
   const avatar = useRegistrationAvatar(isLogin);
-  const gravatar = useGravatarLookup(isLogin || avatar.url || avatar.file ? undefined : email);
+
   const { mutate: login, isPending } = useLogin();
   const { mutate: register, isPending: isRegisterPending } = useRegister<RegisterValues & {
     captchaToken?: string | null;
@@ -125,7 +125,7 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
       }
       else {
         const registration = values as RegisterValues;
-        const image = avatar.file ? undefined : avatar.image ?? (gravatar?.email === registration.email.trim().toLowerCase() ? gravatar.url : undefined);
+        const image = avatar.file ? undefined : avatar.image;
         register({ ...registration, captchaToken, ...(image ? { image } : {}), ...(avatar.file ? { avatarFile: avatar.file } : {}) }, {
           onSettled,
           onError: (error) => {
@@ -153,5 +153,5 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   }, [forgotPasswordUrl]);
   const isSubmitting = captchaSubmitting || isPending || isRegisterPending;
   const isReady = hasCaptchaToken && form.formState.isValid && !form.formState.isValidating && !isSubmitting && (isLogin || !avatar.error);
-  return { form, avatar, gravatar, registrationError, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting };
+  return { form, avatar, registrationError, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting };
 }

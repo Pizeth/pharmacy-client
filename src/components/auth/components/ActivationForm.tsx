@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Stack, TextField, Typography } from "@mui/material";
 import MarkEmailUnreadOutlined from "@mui/icons-material/MarkEmailUnreadOutlined";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
-import { activationEmail, signupCallback } from "@/lib/auth/activation";
+import { activationEmail, readActivationEmail, signupCallback } from "@/lib/auth/activation";
 import { authClient } from "@/lib/auth-client";
 import { ToastSurface } from "../LoginFeedback.styles";
 
 export function ActivationForm({ initialEmail, failed }: { initialEmail: string; failed: boolean }) {
   const [email, setEmail] = useState(() => activationEmail(initialEmail));
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "verified" | "error">("idle");
+  useEffect(() => {
+    if (!initialEmail) setEmail(readActivationEmail());
+  }, [initialEmail]);
   const sending = status === "sending";
   const valid = activationEmail(email);
 

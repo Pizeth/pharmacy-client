@@ -8,7 +8,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { Alert, Button, Typography } from "@mui/material";
 import { PersonOutlined as UserRound, MailOutlined as Mail, LockOutlined, AccountCircleOutlined } from "@mui/icons-material";
 import { TextField, PasswordField } from "@/components/inputs";
-import { usersApi, userInputSchema, createUserInputSchema, type AdminUser, type AdminUserInput, type UserMode } from "./api";
+import { usersApi, editUserInputSchema, createUserInputSchema, type AdminUser, type AdminUserInput, type UserMode } from "./api";
 import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
 import hybridResolver from "@/lib/validations/hybridResolver";
 import { Form } from "../social/styles";
@@ -27,7 +27,7 @@ function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
   const form = useForm({
     values: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
     resetOptions: { keepDirtyValues: true },
-    resolver: hybridResolver(mode === "create" ? createUserInputSchema : userInputSchema, asyncMap),
+    resolver: hybridResolver(mode === "create" ? createUserInputSchema : editUserInputSchema(record), asyncMap),
     mode: "onChange",
   });
   return { form, invalidateEmail, invalidateUsername, emailFeedback, usernameFeedback };
@@ -175,7 +175,13 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const inFlight = useRef(false);
   const client = useQueryClient();
   const email = useWatch({ control: form.control, name: "email" });
-  const gravatar = useGravatarLookup(mode === "create" && !created && canUseGravatar(avatar) ? email : undefined);
+  const [lookupEmail, setLookupEmail] = useState("");
+  const canLookup = mode === "create" && !created && canUseGravatar(avatar);
+  const gravatar = useGravatarLookup(canLookup && email === lookupEmail ? email : undefined);
+  const requestGravatar = () => { setLookupEmail(email); };
+  useEffect(() => {
+    if (!canLookup || email !== lookupEmail) setLookupEmail("");
+  }, [canLookup, email, lookupEmail]);
   const mutation = useSaveUser(mode, identity, created, setCreated, avatar, link, gravatar);
   const { isDirty, isValid, isValidating } = form.formState;
   const saveIdentity = mode !== "edit" || isDirty;
@@ -238,7 +244,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission,
     hasAvatarFile: Boolean(avatar.file), savedWithAvatarError, roleChanged: role.changed,
   });
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, requestGravatar, canLookup, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserFormSubmission> }) {
@@ -250,7 +256,7 @@ function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserF
     {avatarPending && !pending && <Alert severity="info">The avatar upload is continuing. You can retry the other changes.</Alert>}
     {avatarError && <Alert severity="error">{avatarError.message}</Alert>}
     {savedWithAvatarError && <Alert severity="info">Your other changes were saved.</Alert>}
-    {savedAvatar && (error || role.save.error) && <Alert severity="info">The avatar was saved. Retry to save the remaining changes.</Alert>}
+    {savedAvatar && !avatarError && !avatarPending && (error || role.save.error) && <Alert severity="info">The avatar was saved. Retry to save the remaining changes.</Alert>}
     {avatar.error && avatar.url === undefined && <Alert severity="error">{avatar.error}</Alert>}
     {savedIdentity && role.save.error && <Alert severity="info">User details were saved. The application role was not saved.</Alert>}
   </>;
@@ -275,6 +281,7 @@ function UserFormFields({ mode, record, submission }: {
         helperText="At least 8 characters. Share securely with the account owner."
         disabled={saving}
       />}
+      {submission.canLookup && <Button type="button" disabled={pending} onClick={submission.requestGravatar}>Check Gravatar for this email</Button>}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} gravatarUrl={gravatarUrl} onChange={setAvatar} />}
     </>
   );
@@ -284,7 +291,7 @@ export function UserForm(props: UserFormProps) {
   const { mode, record, onSuccess, onPendingChange } = props;
   const submission = useUserFormSubmission(props);
   const { form, role, submit, cancel, continueWithoutAvatar, pending, avatarPending, submitDisabled, label, created, avatar, setAvatar, canEditAvatar, savedAvatar } = submission;
-  useEffect(() => { onPendingChange?.(pending); }, [pending, onPendingChange]);
+  useEffect(() => { onPendingChange?.(pending || avatarPending); }, [pending, avatarPending, onPendingChange]);
   const editor = <Form noValidate aria-busy={pending} onSubmit={event => { submit(event).catch(console.error); }}>
     {canEditAvatar && <UserAvatarFields draft={avatar} pending={pending || avatarPending} created={false}
       currentImage={savedAvatar ?? record?.image} editing onChange={setAvatar} />}
@@ -292,7 +299,7 @@ export function UserForm(props: UserFormProps) {
     <UserFormStatus submission={submission} />
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
     <FormActions>
-      <Button disabled={pending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
+      <Button disabled={pending || avatarPending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
       <Button type="submit" variant="contained" color={mode === "delete" ? "error" : "primary"}
         disabled={submitDisabled}>
         {label}

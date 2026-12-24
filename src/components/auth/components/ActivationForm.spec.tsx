@@ -8,7 +8,9 @@ jest.mock("@/components/layouts/ResourcePage", () => ({ ResourcePage: ({ childre
 
 it("requires a valid mailbox and never uses a query-provided destination", async () => {
   expect(activationPath("someone")).toBe("/activate");
-  expect(activationPath("a+b@example.org")).toBe("/activate?email=a%2Bb%40example.org");
+  expect(activationPath("a+b@example.org")).toBe("/activate");
+  expect(sessionStorage.getItem("razeth.activationEmail")).toBe("a+b@example.org");
+  sessionStorage.clear();
   render(<ActivationForm initialEmail="bad" failed />);
   const button = screen.getByRole("button", { name: /resend/i });
   expect(button).toBeDisabled();

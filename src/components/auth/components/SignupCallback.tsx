@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { Button, Stack } from "@mui/material";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ToastSurface } from "../LoginFeedback.styles";
-import { TOKEN_KEY } from "@/types/constants";
-import { authClient } from "@/lib/auth-client";
+import { API_URL, TOKEN_KEY } from "@/types/constants";
+
 
 export function SignupCallback() {
   const [checking, setChecking] = useState(true);
@@ -21,10 +21,12 @@ export function SignupCallback() {
 
     async function checkSession(attempt: number) {
       try {
-        const { data: session, error } = await authClient.getSession({
-          fetchOptions: { cache: "no-store", signal },
+        const response = await fetch(new URL("/api/auth/get-session", API_URL), {
+          credentials: "include", cache: "no-store", redirect: "error", signal,
         });
-        if (!signal.aborted && !error && session?.user?.emailVerified === true) {
+        const session = response.ok ? await response.json() : null;
+        if (!signal.aborted && session?.user?.emailVerified === true) {
+          sessionStorage.removeItem(TOKEN_KEY);
           clearTimeout(timeout);
           window.location.replace("/settings?flow=signup");
           return;
@@ -41,8 +43,7 @@ export function SignupCallback() {
       }
     }
 
-    // Let the verification cookie establish the session through the shared client.
-    sessionStorage.removeItem(TOKEN_KEY);
+
     checkSession(0).catch(() => { if (!signal.aborted) setChecking(false); });
     return () => {
       controller.abort();

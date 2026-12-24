@@ -1,6 +1,6 @@
 import { isValidAvatar } from "./avatarImage";
 
-const draftKey = "razeth.signupAvatar";
+const draftKey = (userId: string | number) => `razeth.signupAvatar:${userId}`;
 const lifetime = 24 * 60 * 60 * 1000;
 
 export async function storeSignupAvatar(userId: string | number, file: File): Promise<boolean> {
@@ -12,7 +12,7 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
       reader.onerror = () => { reject(new Error("Could not read avatar", { cause: reader.error })); };
       reader.readAsDataURL(file);
     });
-    localStorage.setItem(draftKey, JSON.stringify({ userId: String(userId), data, expires: Date.now() + lifetime }));
+    localStorage.setItem(draftKey(userId), JSON.stringify({ userId: String(userId), data, expires: Date.now() + lifetime }));
     return true;
   } catch {
     return false;
@@ -21,11 +21,11 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
 
 export function readSignupAvatar(userId: string | number): File | null {
   try {
-    const raw = localStorage.getItem(draftKey);
+    const raw = localStorage.getItem(draftKey(userId));
     if (!raw) return null;
     const draft = JSON.parse(raw) as { userId?: string; data?: string; expires?: number };
     if (typeof draft.expires !== "number" || draft.expires <= Date.now()) {
-      localStorage.removeItem(draftKey);
+      localStorage.removeItem(draftKey(userId));
       return null;
     }
     if (draft.userId !== String(userId) || typeof draft.data !== "string") return null;
@@ -41,8 +41,8 @@ export function readSignupAvatar(userId: string | number): File | null {
 
 export function clearSignupAvatar(userId: string | number) {
   try {
-    const raw = localStorage.getItem(draftKey);
-    if (raw && JSON.parse(raw).userId === String(userId)) localStorage.removeItem(draftKey);
+    const raw = localStorage.getItem(draftKey(userId));
+    if (raw && JSON.parse(raw).userId === String(userId)) localStorage.removeItem(draftKey(userId));
   } catch {
     // Storage may be unavailable in private browsing.
   }

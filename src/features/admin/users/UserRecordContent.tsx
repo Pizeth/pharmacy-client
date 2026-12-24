@@ -71,7 +71,7 @@ function UserRecordInformation({ metadata, user }: MetadataProps) {
 
 function UserBanDetails({ metadata, user }: MetadataProps) {
   const banReason = metadata.data?.banReason ?? user.banReason;
-  const banExpires = metadata.data?.banExpires ?? user.banExpires;
+  const banExpires = metadata.data?.banExpires === undefined ? user.banExpires : metadata.data.banExpires;
   return (
     <Alert severity="error" variant="outlined" aria-label="Account banned">
       <AlertTitle>Account banned</AlertTitle>

@@ -5,7 +5,10 @@ export const isValidAvatar = (file: File) => allowedImageTypes.includes(file.typ
 export async function fetchAvatar(url: string, signal: AbortSignal) {
   const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-  if (!response.ok || !response.body || !allowedImageTypes.includes(type)) throw new Error(imageGuidance);
+  if (!response.ok || !response.body || !allowedImageTypes.includes(type)) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error(imageGuidance);
+  }
 
   const reader = response.body.getReader();
   const chunks: Uint8Array<ArrayBuffer>[] = [];

@@ -24,3 +24,11 @@ it("rejects unsupported files and expires stored drafts", async () => {
     clock.mockRestore();
   }
 });
+it("keeps pending uploads separate across accounts", async () => {
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  await storeSignupAvatar("42", file);
+  await storeSignupAvatar("43", file);
+  clearSignupAvatar("43");
+  expect(readSignupAvatar("42")).toMatchObject({ size: file.size });
+  expect(readSignupAvatar("43")).toBeNull();
+});
