@@ -16,7 +16,7 @@ it("requires a valid mailbox and never uses a query-provided destination", async
   (authClient.sendVerificationEmail as jest.Mock).mockResolvedValueOnce({ error: null });
   fireEvent.click(button);
   expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({
-    email: "a+b@example.org", callbackURL: window.location.origin + "/activate?flow=signup",
+    email: "a+b@example.org", callbackURL: `${window.location.origin}/activate?flow=signup`,
   });
   expect(await screen.findByRole("status")).toHaveTextContent("If this account needs verification");
 });

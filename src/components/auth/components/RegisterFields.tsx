@@ -78,6 +78,16 @@ function RegistrationAvatarDialog({ avatar, gravatarUrl, onClose }: {
   </FormDialog>;
 }
 
+function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
+  return (
+    <Tooltip title="Change avatar">
+      <CameraButton type="button" aria-label="Change avatar" disabled={pending} onClick={onClick}>
+        <CameraAltOutlined fontSize="small" />
+      </CameraButton>
+    </Tooltip>
+  );
+}
+
 export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, avatar, pending }: {
   emailFeedback?: FieldSuccessFeedback;
   usernameFeedback?: FieldSuccessFeedback;
@@ -91,7 +101,7 @@ export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, a
   <AvatarSection>
     <AvatarFrame>
       <RegistrationAvatar src={image} alt="Avatar preview" slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl && image === gravatarUrl ? "anonymous" : undefined } }}><AccountCircleOutlined fontSize="large" /></RegistrationAvatar>
-      <Tooltip title="Change avatar"><CameraButton type="button" aria-label="Change avatar" disabled={pending} onClick={() => { setOpen(true); }}><CameraAltOutlined fontSize="small" /></CameraButton></Tooltip>
+      <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
     </AvatarFrame>
     {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
   </AvatarSection>

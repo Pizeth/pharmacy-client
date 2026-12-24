@@ -16,7 +16,7 @@ import { clearSignupAvatar, readSignupAvatar } from "./signupAvatarDraft";
 
 function useSignupGravatar(email: string | undefined, chosen: { current: boolean }, select: (file: File) => void) {
   useEffect(() => {
-    if (!email || chosen.current || typeof AbortController === "undefined") return;
+    if (!email || chosen.current || typeof AbortController === "undefined") return undefined;
     const controller = new AbortController();
     const timeout = setTimeout(() => { controller.abort(); }, 8_000);
     fetchGravatar(email, controller.signal).then(result => {

@@ -5,7 +5,7 @@ const request = jest.fn();
 beforeEach(() => {
   globalThis.fetch = request.mockReset();
   sessionStorage.clear();
-  request.mockResolvedValueOnce({ ok: true, json: async () => ({
+  request.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({
     user: { id: 42 }, session: { token: "test-session" },
   }) });
 });

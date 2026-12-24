@@ -24,7 +24,7 @@ export function useGravatarLookup(email: string | undefined) {
   const [match, setMatch] = useState<{ email: string; url: string } | null>(null);
 
   useEffect(() => {
-    if (!validEmail || typeof AbortController === "undefined") return;
+    if (!validEmail || typeof AbortController === "undefined") return undefined;
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const debounce = setTimeout(() => {

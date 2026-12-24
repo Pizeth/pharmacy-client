@@ -38,7 +38,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
         </Stack>
         {failed && status === "idle" && <ToastSurface role="alert" severity="warning" data-severity="warning">This link could not be verified. Request a new link below.</ToastSurface>}
         <TextField label="Registration email" type="email" required autoComplete="email"
-          value={email} disabled={sending} error={!!email && !valid}
+          value={email} disabled={sending} error={Boolean(email) && !valid}
           helperText={email && !valid ? "Enter a valid email address." : "Check your spam folder before requesting another link."}
           onChange={event => { setEmail(event.target.value); setStatus("idle"); }} />
         {status === "sent" && <ToastSurface severity="success" data-severity="success" role="status">If this account needs verification, check your inbox for a new link.</ToastSurface>}
