@@ -25,6 +25,15 @@ jobs:
       pull-requests: write
       actions: read
     steps:
+      - name: Check Gemini model access
+        env:
+          GEMINI_KEY: ${{ secrets.LLM_API_KEY || secrets.PR_AGENT_GEMINI_API_KEY }}
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 \
+            -H "x-goog-api-key: $GEMINI_KEY" \
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen')
+          echo "Gemini model lookup returned HTTP $status"
+          test "$status" = 200
       - name: Review the diff with Robin
         uses: antongulin/robin@a31f9735129fc4945d216aa6dd6b68a98209820a
         with:
@@ -32,6 +41,8 @@ jobs:
           llm-base-url: https://generativelanguage.googleapis.com/v1beta/openai/
           model: gemini-4-hydrogen
           reasoning-effort: low
+          use-json-response-mode: 'false'
+          llm-temperature: 1
           max-output-tokens: 32768
           agent-mode: 'off'
           fail-on-high: 'true'
