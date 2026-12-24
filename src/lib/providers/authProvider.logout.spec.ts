@@ -43,7 +43,7 @@ it("returns to the original route after logout and a subsequent login", async ()
   jest.mocked(authClient.signIn.username).mockResolvedValue({ data: { token: "new-token", user: {} }, error: null } as Awaited<ReturnType<typeof authClient.signIn.username>>);
   const login = await authProvider.login!({ identifier: "member", password: "test-password" });
   expect(login.redirectTo).toBe("/admin/i18n?category=auth&page=2#translations");
-  expect(authClient.signIn.username).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: new URL(login.redirectTo!, window.location.origin).href }));
+  expect(authClient.signIn.username).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: new URL("/admin/i18n?category=auth&page=2#translations", window.location.origin).href }));
 });
 
 it("captures the destination before sign-out can change the browser route", async () => {
@@ -69,9 +69,10 @@ it("keeps the user signed in when sign-out fails", async () => {
 it("redirects signup to activation and sends an absolute onboarding callback", async () => {
   const email = "new+member@example.org";
   (authClient.signUp.email as jest.Mock).mockResolvedValueOnce({ data: { user: { id: "1", name: "Member" } } });
-  const result = await authProvider.register!({ email, image: "https://example.org/avatar.png" });
+  if (!authProvider.register) throw new Error("Registration is unavailable.");
+  const result = await authProvider.register({ email, image: "https://example.org/avatar.png" });
   expect(result.redirectTo).toBe("/activate?email=new%2Bmember%40example.org");
   expect(authClient.signUp.email).toHaveBeenCalledWith(expect.objectContaining({
-    image: "https://example.org/avatar.png", callbackURL: window.location.origin + "/activate?flow=signup",
+    image: "https://example.org/avatar.png", callbackURL: `${window.location.origin}/activate?flow=signup`,
   }));
 });
