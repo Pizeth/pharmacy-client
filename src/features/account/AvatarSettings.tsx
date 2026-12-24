@@ -37,13 +37,9 @@ function useAvatarFile() {
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
+    const url = file ? URL.createObjectURL(file) : null;
     setPreview(url);
-    return () => { URL.revokeObjectURL(url); };
+    return () => { if (url) URL.revokeObjectURL(url); };
   }, [file]);
 
   return { file, preview, setFile };
