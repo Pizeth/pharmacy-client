@@ -105,14 +105,17 @@ jobs:
                 waiting.push('Robin Review');
               }
               const codacyName = 'Codacy Static Code Analysis';
-              if (latestChecks.get('56611:' + codacyName)?.conclusion !== 'success') waiting.push(codacyName);
+              const codacy = latestChecks.get('56611:' + codacyName);
+              if (codacy?.conclusion !== 'success') {
+                waiting.push(codacyName + ' (' + (codacy?.conclusion ?? codacy?.status ?? 'missing') + ')');
+              }
               const ci = [...latestChecks.values()].find(check =>
                 check.name === 'Typecheck and tests' && check.app?.slug === 'github-actions');
               if (ci?.conclusion !== 'success') waiting.push('Typecheck and tests');
               const isFinalReviewer = name => /coderabbit|qodex|qodo/i.test(name ?? '');
               for (const check of latestChecks.values()) {
                 if (isFinalReviewer(check.app?.slug) || isFinalReviewer(check.name) ||
-                    (check.app?.slug === 'github-actions' && check.name === 'Stage 1 review gate')) continue;
+                    (check.app?.slug === 'github-actions' && check.name === 'Stage 1 review gate') || check === codacy) continue;
                 if (!['success', 'neutral', 'skipped'].includes(check.conclusion)) waiting.push(check.name);
               }
               for (const status of latestStatuses.values()) {
