@@ -11,7 +11,12 @@ export async function resolveAccountCredential(userId: string | number, signal: 
     cache: "no-store", redirect: "error", signal,
   });
   const session: { user?: { id?: string | number }; session?: { token?: string } } | null =
-    response.ok ? await response.json() : null;
+        response.ok ? await response.json().catch(() => {
+      throw new Error("Could not verify your session. Please try again.");
+    }) : null;
+  if (!response.ok && response.status !== 401 && response.status !== 403) {
+    throw new Error("Could not verify your session. Please try again.");
+  }
   const verifiedToken = token || session?.session?.token;
   if (String(session?.user?.id) !== String(userId) || !verifiedToken) {
     throw new Error("Your session changed. Sign in again to continue.");

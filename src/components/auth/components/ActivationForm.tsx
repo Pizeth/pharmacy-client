@@ -28,7 +28,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
 
   return (
     <ResourcePage title="Activate account" maxWidth="sm" surface="form">
-      <Stack component="form" spacing={3} onSubmit={resend}>
+      <Stack component="form" spacing={3} onSubmit={event => { resend(event).catch(() => { setStatus("error"); }); }}>
         <Stack spacing={1}>
           <Typography align="center"><MarkEmailUnreadOutlined color="primary" fontSize="large" /></Typography>
           <Typography align="center" variant="h5" component="h1">Check your email</Typography>

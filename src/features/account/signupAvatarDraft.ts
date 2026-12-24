@@ -8,8 +8,8 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
   try {
     const data = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read avatar"));
-      reader.onerror = () => reject(reader.error);
+      reader.onload = () => { if (typeof reader.result === "string") resolve(reader.result); else reject(new Error("Could not read avatar")); };
+      reader.onerror = () => { reject(new Error("Could not read avatar", { cause: reader.error })); };
       reader.readAsDataURL(file);
     });
     localStorage.setItem(draftKey, JSON.stringify({ userId: String(userId), data, expires: Date.now() + lifetime }));

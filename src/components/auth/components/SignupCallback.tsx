@@ -34,7 +34,7 @@ export function SignupCallback() {
       }
       if (signal.aborted) return;
       if (attempt < 2) {
-        timer = setTimeout(() => { checkSession(attempt + 1); }, 750 * (attempt + 1));
+        timer = setTimeout(() => { checkSession(attempt + 1).catch(() => { if (!signal.aborted) setChecking(false); }); }, 750 * (attempt + 1));
       } else {
         clearTimeout(timeout);
         setChecking(false);
@@ -43,7 +43,7 @@ export function SignupCallback() {
 
     // Let the verification cookie establish the session through the shared client.
     sessionStorage.removeItem(TOKEN_KEY);
-    checkSession(0);
+    checkSession(0).catch(() => { if (!signal.aborted) setChecking(false); });
     return () => {
       controller.abort();
       clearTimeout(timer);

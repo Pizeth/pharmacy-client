@@ -213,7 +213,7 @@ export default function VerifyIdPage() {
   };
   const officerIdForm = (
     <FormProvider {...form}>
-      <FormContainer onChange={() => setLinkError("")} onSubmit={event => {
+      <FormContainer onChange={() => { setLinkError(""); }} onSubmit={event => {
         handleSubmit(onSubmit)(event).catch(() => {
           setLinkError("Could not refresh your account. Reload the page to check the link.");
         });

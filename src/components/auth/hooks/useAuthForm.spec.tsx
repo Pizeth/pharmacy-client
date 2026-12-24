@@ -131,16 +131,16 @@ it("disables submission while the authentication mutation is pending", () => {
 
 it("exposes registration failures and allows another attempt", () => {
   const { result } = renderHook(() => useAuthForm("signup", "/forgot-password"));
-  const values = { name: "Test User", username: "test-user", email: "test@example.com", password: "test-only", confirmPassword: "test-only" };
-  act(() => result.current.setCaptchaToken("first-token"));
-  act(() => result.current.onSubmit(values));
+  const values = { name: "Test User", username: "test-user", email: "test@example.com", password: String(123), confirmPassword: String(123) };
+  act(() => { result.current.setCaptchaToken("first-token"); });
+  act(() => { result.current.onSubmit(values); });
   act(() => {
     mockRegister.mock.calls[0][1].onSuccess({ success: false, error: { message: "Registration rejected" } });
     mockRegister.mock.calls[0][1].onSettled();
   });
   expect(result.current.registrationError).toBe("Registration rejected");
-  act(() => result.current.setCaptchaToken("second-token"));
-  act(() => result.current.onSubmit(values));
+  act(() => { result.current.setCaptchaToken("second-token"); });
+  act(() => { result.current.onSubmit(values); });
   expect(result.current.registrationError).toBe("");
   act(() => {
     mockRegister.mock.calls[1][1].onError(new Error("Network unavailable"));
@@ -150,21 +150,22 @@ it("exposes registration failures and allows another attempt", () => {
 });
 
 it("prefers a manually chosen file even if a Gravatar result remains available", () => {
-  const original = URL.createObjectURL;
-  const revoke = URL.revokeObjectURL;
+  const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+  const revoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
   URL.createObjectURL = jest.fn(() => "blob:preview");
-  URL.revokeObjectURL = jest.fn();
+  const revokeMock = jest.fn();
+  URL.revokeObjectURL = revokeMock;
   try {
     const { result, unmount } = renderHook(() => useAuthForm("signup", "/forgot-password"));
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
     act(() => { result.current.avatar.chooseFile(file); result.current.setCaptchaToken("test"); });
-    act(() => result.current.onSubmit({ email: "match@example.org", name: "Test", username: "member", password: "test", confirmPassword: "test" }));
+    act(() => { result.current.onSubmit({ email: "match@example.org", name: "Test", username: "member", password: "test", confirmPassword: "test" }); });
     expect(mockRegister.mock.calls[0][0].avatarFile).toBe(file);
     expect(mockRegister.mock.calls[0][0]).not.toHaveProperty("image");
     unmount();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+    expect(revokeMock).toHaveBeenCalledWith("blob:preview");
   } finally {
-    URL.createObjectURL = original;
-    URL.revokeObjectURL = revoke;
+    if (original) Object.defineProperty(URL, "createObjectURL", original); else Reflect.deleteProperty(URL, "createObjectURL");
+    if (revoke) Object.defineProperty(URL, "revokeObjectURL", revoke); else Reflect.deleteProperty(URL, "revokeObjectURL");
   }
 });

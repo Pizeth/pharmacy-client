@@ -17,6 +17,12 @@ import { API_URL } from "@/types/constants";
 import { ContactSettings } from "./ContactSettings";
 import { AvatarSettings } from "@/features/account/AvatarSettings";
 
+const connectableProviders = [
+  ["google", PROVIDER_REGISTRY.google],
+  ["facebook", PROVIDER_REGISTRY.facebook],
+  ["telegram", PROVIDER_REGISTRY.telegram],
+] as const;
+
 const ConnectedAccountRow = styled("div", { name: "RazethConnectedAccounts", slot: "Row" })(({ theme }) => ({
   display: "flex", alignItems: "center", gap: theme.spacing(1.5),
   minHeight: 44,
@@ -153,10 +159,9 @@ export default function AccountSettingsPage() {
                 const name = provider === "credential" ? "Password" : entry?.name ?? provider;
                 return <ConnectedAccountRow key={provider}><Icon /><Typography>{name}</Typography></ConnectedAccountRow>;
               })}
-              {(["google", "facebook", "telegram"] as const).filter(provider =>
+              {connectableProviders.filter(([provider]) =>
                 providers.data?.includes(provider) && !linkedProviders.has(provider)
-              ).map(provider => {
-                const { icon: Icon, name } = PROVIDER_REGISTRY[provider];
+              ).map(([provider, { icon: Icon, name }]) => {
                 return <SocialButton key={provider} variant="outlined" preText="" icon={<Icon fontSize="medium" />} disabled={pending} onClick={() => { connect(provider).catch(() => { console.error("Account settings request failed."); }); }}>
                   Connect {name}
                 </SocialButton>;
