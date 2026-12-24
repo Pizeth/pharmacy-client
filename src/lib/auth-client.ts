@@ -34,7 +34,8 @@ export const authClient = createAuthClient({
         reportLoginFailure(ctx.error.message);
       }
     },
-    // 👇 Auto-capture token from every response
+    // Better Auth's bearer plugin sends the session credential as set-auth-token.
+    // set-auth-jwt is a separate access token. Cookie-only sessions recover via get-session.
     onSuccess: (ctx) => {
       const authToken = ctx.response.headers.get("set-auth-token");
       if (authToken) {

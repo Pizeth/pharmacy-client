@@ -35,8 +35,14 @@ it.each([[401, "session expired"], [409, "already linked"], [500, "HTTP 500"]] a
 
 it("uses the verified cookie session when a previous tab stored a JWT", async () => {
   sessionStorage.setItem("razeth_token", "header.payload.signature");
+  request.mockReset();
+  request.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(null) });
+  request.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({
+    user: { id: 42 }, session: { token: "test-session" },
+  }) });
   request.mockResolvedValueOnce({ ok: true });
   await linkEmployee(42, "0123456789", "0123456789abcdef0123456789abcdef");
-  expect(request.mock.calls[0][1].credentials).toBe("include");
-  expect(request.mock.calls[1][1].headers.Authorization).toBe("Bearer test-session");
+  expect(request.mock.calls[0][1].credentials).toBe("omit");
+  expect(request.mock.calls[1][1].credentials).toBe("include");
+  expect(request.mock.calls[2][1].headers.Authorization).toBe("Bearer test-session");
 });
