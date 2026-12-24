@@ -6,17 +6,17 @@ import { imageGuidance, isValidAvatar } from "@/features/account/avatarImage";
 
 export function useRegistrationAvatar(isLogin: boolean, initial?: { url: string; file?: File; preview?: string; generated?: string }) {
   const [url, setUrl] = useState(initial?.url ?? "");
-  const [generated, setGenerated] = useState(initial?.generated);
-  const [selection, setSelection] = useState<{ file: File; preview?: string; owned?: boolean } | undefined>(
-    initial?.file ? { file: initial.file, preview: initial.preview } : undefined,
+  const [generated, setGenerated] = useState(initial?.generated ?? "");
+  const [selection, setSelection] = useState<{ file: File; preview?: string; owned?: boolean } | null>(
+    initial?.file ? { file: initial.file, preview: initial.preview } : null,
   );
   const [fileError, setFileError] = useState("");
   const [previousLogin, setPreviousLogin] = useState(isLogin);
   if (isLogin !== previousLogin) {
     setPreviousLogin(isLogin);
     setUrl("");
-    setGenerated(undefined);
-    setSelection(undefined);
+    setGenerated("");
+    setSelection(null);
     setFileError("");
   }
   // The dialog borrows its initial preview from the parent. Only release URLs created here.
@@ -24,11 +24,11 @@ export function useRegistrationAvatar(isLogin: boolean, initial?: { url: string;
     if (selection?.owned && selection.preview) URL.revokeObjectURL(selection.preview);
   }, [selection]);
   const file = selection?.file;
-  const image = generated ?? parseImageUrl(url);
+  const image = generated || parseImageUrl(url);
   const error = fileError || (url.trim() && !image ? "Enter a direct HTTPS image URL." : "");
   const chooseUrl = (value: string) => {
-    setGenerated(undefined);
-    setSelection(undefined);
+    setGenerated("");
+    setSelection(null);
     setFileError("");
     setUrl(value);
   };
@@ -37,11 +37,11 @@ export function useRegistrationAvatar(isLogin: boolean, initial?: { url: string;
     setGenerated(value);
   };
   const chooseFile = (value: File) => {
-    setGenerated(undefined);
+    setGenerated("");
     setUrl("");
     const valid = isValidAvatar(value);
-    setSelection(valid ? { file: value, preview: URL.createObjectURL(value), owned: true } : undefined);
+    setSelection(valid ? { file: value, preview: URL.createObjectURL(value), owned: true } : null);
     setFileError(valid ? "" : imageGuidance);
   };
-  return { url, generated, file, preview: selection?.preview, image, error, chooseUrl, chooseFile, chooseGenerated };
+  return { url, generated: generated || undefined, file, preview: selection?.preview, image, error, chooseUrl, chooseFile, chooseGenerated };
 }

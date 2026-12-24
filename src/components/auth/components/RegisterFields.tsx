@@ -78,6 +78,15 @@ function RegistrationAvatarDialog({ avatar, gravatarUrl, onClose }: {
   </FormDialog>;
 }
 
+function RegistrationAvatarPreview({ image, gravatarUrl }: { image?: string; gravatarUrl?: string }) {
+  return (
+    <RegistrationAvatar src={image} alt="Avatar preview"
+      slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl && image === gravatarUrl ? "anonymous" : undefined } }}>
+      <AccountCircleOutlined fontSize="large" />
+    </RegistrationAvatar>
+  );
+}
+
 function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   return (
     <Tooltip title="Change avatar">
@@ -100,7 +109,7 @@ export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, a
   return <>
   <AvatarSection>
     <AvatarFrame>
-      <RegistrationAvatar src={image} alt="Avatar preview" slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl && image === gravatarUrl ? "anonymous" : undefined } }}><AccountCircleOutlined fontSize="large" /></RegistrationAvatar>
+      <RegistrationAvatarPreview image={image} gravatarUrl={gravatarUrl} />
       <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
     </AvatarFrame>
     {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
