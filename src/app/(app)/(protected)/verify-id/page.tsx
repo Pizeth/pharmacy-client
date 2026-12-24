@@ -189,7 +189,7 @@ export default function VerifyIdPage() {
   const { handleSubmit, formState: { isValid, isValidating, isSubmitting } } = form;
   const [linkError, setLinkError] = useState("");
   const onSubmit = async ({ officialId, activationCode }: VerifyValues) => {
-    if (!user || isSubmitting) return;
+    if (!user) return;
     setLinkError("");
     try {
       await linkEmployee(user.id, officialId, activationCode);
@@ -198,8 +198,18 @@ export default function VerifyIdPage() {
         ? error.message : "Could not confirm the link. Refresh to check your account before trying again.");
       return;
     }
-    await refreshIdentity();
-    router.replace(normalizeInternalRedirectTarget(searchParams.get("callbackUrl"), "/dashboard"));
+    const destination = normalizeInternalRedirectTarget(searchParams.get("callbackUrl"), "/dashboard");
+    try {
+      const result = await refreshIdentity();
+      if (result.isError) {
+        window.location.replace(destination);
+        return;
+      }
+    } catch {
+      window.location.replace(destination);
+      return;
+    }
+    router.replace(destination);
   };
   const officerIdForm = (
     <FormProvider {...form}>
