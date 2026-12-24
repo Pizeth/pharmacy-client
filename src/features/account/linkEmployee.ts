@@ -21,6 +21,9 @@ export async function linkEmployee(userId: string | number, officialId: string, 
       case 429: throw new Error("Too many attempts. Please wait before trying again.");
       default: throw new Error(`Could not link your officer ID (HTTP ${response.status}). Please try again.`);
     }
+  } catch (error) {
+    if (error instanceof Error && error.constructor === Error) throw error;
+    throw new Error("Could not confirm the link. Refresh to check your account before trying again.", { cause: error });
   } finally {
     clearTimeout(timeout);
   }
