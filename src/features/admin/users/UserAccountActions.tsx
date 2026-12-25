@@ -93,7 +93,7 @@ export function UserAccountActionDialog({ target, onClose, onSuccess }: {
       {action === "ban" && <TextField label="Ban reason (optional)" value={reason} onChange={event => { setReason(event.target.value); }} disabled={pending} fullWidth />}
       {securityAction.error && <Alert severity="error">{securityAction.error.message}</Alert>}
       <DialogActions>
-        <Button onClick={onClose} disabled={pending}>Cancel</Button>
+        <Button type="button" onClick={onClose} disabled={pending}>Cancel</Button>
         <Button type="submit" variant="contained" color={action === "ban" || action === "revoke" ? "error" : "primary"} disabled={pending || !ready}>
           {action === "role" ? "Save role" : config.label}
         </Button>

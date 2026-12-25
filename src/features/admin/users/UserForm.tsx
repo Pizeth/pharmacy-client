@@ -299,7 +299,7 @@ export function UserForm(props: UserFormProps) {
     <UserFormStatus submission={submission} />
     {mode === "edit" && <UserRoleAssignmentForm editor={role} pending={pending} />}
     <FormActions>
-      <Button disabled={pending || avatarPending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
+      <Button type="button" disabled={pending || avatarPending} onClick={created || continueWithoutAvatar ? onSuccess : cancel}>{created || continueWithoutAvatar ? "Continue without avatar" : "Cancel"}</Button>
       <Button type="submit" variant="contained" color={mode === "delete" ? "error" : "primary"}
         disabled={submitDisabled}>
         {label}

@@ -26,7 +26,11 @@ export function SignupCallback() {
         });
         const session = response.ok ? await response.json() : null;
         if (!signal.aborted && session?.user?.emailVerified === true) {
-          sessionStorage.removeItem(TOKEN_KEY);
+          try {
+            sessionStorage.removeItem(TOKEN_KEY);
+          } catch {
+            // The verified cookie still works when storage is unavailable.
+          }
           clearTimeout(timeout);
           window.location.replace("/settings?flow=signup");
           return;

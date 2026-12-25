@@ -154,7 +154,7 @@ export function AvatarInput({ seed, url, selectedGeneratedUrl, disabled, disable
           </Button>;
         })}
       </OptionRow>
-      <Button startIcon={<RefreshOutlined />} disabled={disabled} onClick={() => { setBatch(current => current + 1); }}>Show more options</Button>
+      <Button type="button" startIcon={<RefreshOutlined />} disabled={disabled} onClick={() => { setBatch(current => current + 1); }}>Show more options</Button>
     </Stack>}
   </Stack>;
 }

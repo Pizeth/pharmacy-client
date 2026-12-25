@@ -198,7 +198,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
                 setMessage(null);
               }} />
             <DialogActions>
-              {(onCancel || image) && <Button disabled={pending} onClick={() => {
+              {(onCancel || image) && <Button type="button" disabled={pending} onClick={() => {
                 avatarChosen.current = true;
                 setFile(null);
                 setUrlInput("");

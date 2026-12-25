@@ -19,7 +19,7 @@ export async function fetchAvatar(url: string, signal: AbortSignal) {
       if (done) break;
       length += value.byteLength;
       if (length > maxAvatarBytes) {
-        await reader.cancel();
+        await reader.cancel().catch(() => undefined);
         throw new Error(imageGuidance);
       }
       chunks.push(new Uint8Array(value));
