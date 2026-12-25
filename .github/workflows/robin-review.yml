@@ -28,9 +28,13 @@ jobs:
       - name: Review the diff with Robin
         uses: antongulin/robin@a31f9735129fc4945d216aa6dd6b68a98209820a
         with:
-          llm-api-key: ${{ secrets.PR_REVIEW_OPENROUTER_KEY }}
-          llm-base-url: https://openrouter.ai/api/v1
-          model: openrouter/free
+          llm-api-key: ${{ secrets.LLM_API_KEY || secrets.PR_AGENT_GEMINI_API_KEY }}
+          llm-base-url: https://generativelanguage.googleapis.com/v1beta/openai/
+          model: gemini-4-hydrogen
+          reasoning-effort: 'off'
+          use-json-response-mode: 'false'
+          llm-temperature: 1
+          max-output-tokens: ${{ vars.ROBIN_MAX_OUTPUT_TOKENS || 32768 }}
           agent-mode: 'off'
           fail-on-high: 'true'
           request-changes: 'false'

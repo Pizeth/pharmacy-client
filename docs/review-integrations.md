@@ -21,7 +21,7 @@ Request CodeRabbit and Qodex manually only after CI and all other applicable che
 
 `Staged PR review` runs on same-repository, ready-for-review PRs targeting
 `master`. Robin uses a separate same-repository pull request workflow and reviews the diff with repository tools disabled. The final gate requires a successful Robin run and job on the latest commit. PR-Agent
-uses its existing pinned container in review-only mode. Both use the OpenRouter Free Models Router. The selected model can vary by request. If the free route is unavailable, the review can fail and the final gate stays closed. The label-triggered PR-Agent workflow uses the same free route.
+uses its existing pinned container in review-only mode. Robin sends the diff to Gemini Hydrogen through Google AI Studio. PR-Agent uses the OpenRouter Free Models Router. The selected model can vary by request. If the free route is unavailable, the review can fail and the final gate stays closed. The label-triggered PR-Agent workflow uses the same free route.
 
 The final job waits for the stage-one jobs, CI, Vercel, DeepSource, and Codacy.
 It verifies Codacy by check name and GitHub App ID. Only a successful result
@@ -37,8 +37,12 @@ final reviews again. Unresolved findings continue to block the request.
 Repository setup:
 
 1. Add the OpenRouter key as the Actions secret `PR_REVIEW_OPENROUTER_KEY`.
-   Both review jobs send PR diffs to OpenRouter.
-2. After this workflow is on `master`, set the Actions variable
+   PR-Agent uses this key.
+2. For Robin, add a Google AI Studio key as the Actions secret `LLM_API_KEY`.
+   If absent, Robin uses `PR_AGENT_GEMINI_API_KEY`. The key must allow
+   `gemini-4-hydrogen` at `https://generativelanguage.googleapis.com/v1beta/openai/`.
+   The optional Actions variable `ROBIN_MAX_OUTPUT_TOKENS` defaults to 32768.
+3. After this workflow is on `master`, set the Actions variable
    `STAGED_PR_REVIEW` to `enabled` and validate on a same-repository PR.
 
 Configure diffray, cubic and Sourcery as manual/label-gated backups where their
