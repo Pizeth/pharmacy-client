@@ -16,7 +16,12 @@ async function readSession(signal: AbortSignal, token?: string): Promise<Account
 }
 
 export async function resolveAccountCredential(userId: string | number, signal: AbortSignal) {
-  const stored = sessionStorage.getItem(TOKEN_KEY);
+  let stored: string | null = null;
+  try {
+    stored = sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    // Browser privacy settings can block storage while allowing session cookies.
+  }
   // Older tabs may hold a JWT. Let the server validate the bearer before using a cookie.
   const bearerSession = stored ? await readSession(signal, stored) : null;
   const session = bearerSession ?? await readSession(signal);

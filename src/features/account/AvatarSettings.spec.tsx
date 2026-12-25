@@ -40,7 +40,7 @@ it("downloads a linked image anonymously and saves it as a multipart avatar uplo
   const bytes = new Uint8Array([1, 2, 3]);
   fetchMock.mockResolvedValueOnce({
     ok: true,
-    headers: { get: () => "image/png" },
+    headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
     body: {
       getReader: () => ({
         read: jest.fn().mockResolvedValueOnce({ done: false, value: bytes }).mockResolvedValueOnce({ done: true }),
@@ -99,7 +99,7 @@ it("does not upload a remote avatar after the initiating session changes", async
     sessionStorage.setItem(TOKEN_KEY, "successor-session");
     return Promise.resolve({
       ok: true,
-      headers: { get: () => "image/png" },
+      headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
       body: {
         getReader: () => ({
           read: jest.fn().mockResolvedValueOnce({ done: false, value: new Uint8Array([1]) }).mockResolvedValueOnce({ done: true }),
@@ -138,7 +138,7 @@ describe("registration Gravatar", () => {
   const gravatarUrl = "https://www.gravatar.com/avatar/84059b07d4be67b806386c0aad8070a23f18836bbaae342275dc0a83414c32ee?s=256&d=404&r=g";
   const avatarResponse = () => ({
     ok: true,
-    headers: { get: () => "image/png" },
+    headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
     body: {
       getReader: () => ({
         read: jest.fn().mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) }).mockResolvedValueOnce({ done: true }),
