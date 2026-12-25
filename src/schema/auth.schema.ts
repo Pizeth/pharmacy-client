@@ -1,5 +1,5 @@
 // auth.schema.ts
-import authService from "@/services/auth.service";
+
 import { PASSWORD_REGEX } from "@/types/constants";
 import { z } from "zod";
 
@@ -45,10 +45,9 @@ export const registerSchema = z
     name: z.string().min(2, "Name must be at least 2 characters").max(100),
     username: z
       .string()
-      .trim()
       .min(1, "Username is required!") // Catches empty strings first
       .min(5, "Username must be at least 5 characters")
-      .max(100),
+      .max(50).regex(/^[a-zA-Z0-9_.]+$/, "Use only letters, numbers, underscores and periods. Spaces are not allowed."),
     email: z.email("Invalid email address"),
     password: z
       .string()
@@ -83,6 +82,7 @@ export const registerSchema = z
   });
 
 export const verifySchema = z.object({
+  activationCode: z.string().trim().regex(/^[a-fA-F0-9]{32}$/, "Enter the 32-character activation code"),
   officialId: z
     .string("Official ID cannot be empty!")
     .length(10, "Official ID must be 10 digits long")

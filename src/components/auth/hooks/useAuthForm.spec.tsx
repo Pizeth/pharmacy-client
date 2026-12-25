@@ -94,7 +94,7 @@ it("preserves email activation and mutation failure feedback", () => {
   act(() => { result.current.onSubmit({identifier:"test+auth@example.com",password:"test-only"}); });
   const callbacks=mockLogin.mock.calls[0][1];
   act(() => callbacks.onSuccess({success:false,error:{name:"EMAIL_NOT_VERIFIED"}}));
-  expect(mockReplace).toHaveBeenCalledWith("/activate?email=test%2Bauth%40example.com");
+  expect(mockReplace).toHaveBeenCalledWith("/activate");
   act(() => callbacks.onError());
   expect(mockFailure).toHaveBeenCalledTimes(1);
 });
@@ -126,4 +126,45 @@ it("disables submission while the authentication mutation is pending", () => {
   const {result}=renderHook(()=>useAuthForm("signin","/forgot-password"));
   expect(result.current.isSubmitting).toBe(true);
   expect(result.current.isReady).toBe(false);
+});
+
+it("exposes registration failures and allows another attempt", () => {
+  const { result } = renderHook(() => useAuthForm("signup", "/forgot-password"));
+  const values = { name: "Test User", username: "test-user", email: "test@example.com", password: String(123), confirmPassword: String(123) };
+  act(() => { result.current.setCaptchaToken("first-token"); });
+  act(() => { result.current.onSubmit(values); });
+  act(() => {
+    mockRegister.mock.calls[0][1].onSuccess({ success: false, error: { message: "Registration rejected" } });
+    mockRegister.mock.calls[0][1].onSettled();
+  });
+  expect(result.current.registrationError).toBe("Registration rejected");
+  act(() => { result.current.setCaptchaToken("second-token"); });
+  act(() => { result.current.onSubmit(values); });
+  expect(result.current.registrationError).toBe("");
+  act(() => {
+    mockRegister.mock.calls[1][1].onError(new Error("Network unavailable"));
+    mockRegister.mock.calls[1][1].onSettled();
+  });
+  expect(result.current.registrationError).toBe("Network unavailable");
+});
+
+it("preserves a manually chosen file for the verified account", () => {
+  const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+  const revoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+  URL.createObjectURL = jest.fn(() => "blob:preview");
+  const revokeMock = jest.fn();
+  URL.revokeObjectURL = revokeMock;
+  try {
+    const { result, unmount } = renderHook(() => useAuthForm("signup", "/forgot-password"));
+    const file = new File(["avatar"], "avatar.png", { type: "image/png" });
+    act(() => { result.current.avatar.chooseFile(file); result.current.setCaptchaToken("test"); });
+    act(() => { result.current.onSubmit({ email: "match@example.org", name: "Test", username: "member", password: "test", confirmPassword: "test" }); });
+    expect(mockRegister.mock.calls[0][0].avatarFile).toBe(file);
+    expect(mockRegister.mock.calls[0][0]).not.toHaveProperty("image");
+    unmount();
+    expect(revokeMock).toHaveBeenCalledWith("blob:preview");
+  } finally {
+    if (original) Object.defineProperty(URL, "createObjectURL", original); else Reflect.deleteProperty(URL, "createObjectURL");
+    if (revoke) Object.defineProperty(URL, "revokeObjectURL", revoke); else Reflect.deleteProperty(URL, "revokeObjectURL");
+  }
 });

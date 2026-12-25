@@ -70,6 +70,9 @@ const glassSurface = (theme: Theme): CSSObject => {
 export const ToastSurface = styled(Alert, slot("Surface"))(({ theme }) => ({
   ...glassSurface(theme),
   "--LoginToast-duration": "6000ms",
+  "&[data-severity='info']": {
+    "--LoginToast-accent": (theme.vars?.palette ?? theme.palette).info.main,
+  },
   "&[data-severity='error']": {
     "--LoginToast-accent": (theme.vars?.palette ?? theme.palette).error.main,
     "--LoginToast-duration": "10000ms",

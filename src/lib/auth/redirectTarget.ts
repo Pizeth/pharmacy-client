@@ -61,7 +61,7 @@ function parseInternalRedirectTarget(
      * URL parsing also protects us from slash/backslash tricks that can
      * otherwise be interpreted as a different origin by a browser.
      */
-    if (url.origin !== INTERNAL_REDIRECT_ORIGIN) {
+    if (url.origin !== INTERNAL_REDIRECT_ORIGIN || url.pathname.startsWith("//")) {
       return undefined;
     }
 

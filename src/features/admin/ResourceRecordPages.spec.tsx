@@ -117,6 +117,7 @@ it("retains available user detail metadata when the secondary metadata request f
   const info = within(screen.getByRole("region", { name: "Record information" }));
   expect(info.getByText("26 October 2026")).toBeInTheDocument();
   expect(info.getByText("27 October 2026")).toBeInTheDocument();
-  expect(info.getByText("28 October 2026")).toBeInTheDocument();
-  expect(info.getByText("Pending account review")).toBeInTheDocument();
+  const ban = within(screen.getByRole("alert", { name: "Account banned" }));
+  expect(ban.getByText("28 October 2026")).toBeInTheDocument();
+  expect(ban.getByText("Pending account review")).toBeInTheDocument();
 });

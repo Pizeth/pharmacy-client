@@ -1,0 +1,31 @@
+const maxAvatarBytes = 2 * 1024 * 1024;
+const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
+export const imageGuidance = "Choose a JPEG, PNG, or WebP image up to 2 MB.";
+export const isValidAvatar = (file: File) => allowedImageTypes.includes(file.type) && file.size > 0 && file.size <= maxAvatarBytes;
+export async function fetchAvatar(url: string, signal: AbortSignal) {
+  const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
+  const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+  if (!response.ok || !response.body || !allowedImageTypes.includes(type)) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error(imageGuidance);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > maxAvatarBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error(imageGuidance);
+      }
+      chunks.push(new Uint8Array(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new File(chunks, "avatar", { type });
+}

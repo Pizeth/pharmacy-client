@@ -1,0 +1,206 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { webcrypto } from "node:crypto";
+import { TextEncoder } from "node:util";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { TOKEN_KEY } from "@/types/constants";
+import { AvatarSettings, saveCurrentAvatar } from "./AvatarSettings";
+
+jest.mock("@refinedev/core", () => ({
+  useGetIdentity: () => ({ refetch: () => Promise.resolve() }),
+}));
+
+const imageUrl = "https://images.example.com/avatar.png";
+const savedImage = "https://storage.example.com/avatar.png";
+const originalFetch = globalThis.fetch;
+const fetchMock = jest.fn();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  sessionStorage.setItem(TOKEN_KEY, "initiating-session");
+  globalThis.fetch = fetchMock;
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  sessionStorage.removeItem(TOKEN_KEY);
+});
+
+function mount() {
+  const onSaved = jest.fn();
+  render(
+    <ThemeProvider theme={createTheme()}>
+      <AvatarSettings user={{ id: 42, name: "Disposable User" }} onSaved={onSaved} />
+    </ThemeProvider>,
+  );
+  return onSaved;
+}
+
+it("downloads a linked image anonymously and saves it as a multipart avatar upload", async () => {
+  const onSaved = mount();
+  const bytes = new Uint8Array([1, 2, 3]);
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
+    body: {
+      getReader: () => ({
+        read: jest.fn().mockResolvedValueOnce({ done: false, value: bytes }).mockResolvedValueOnce({ done: true }),
+        releaseLock: jest.fn(),
+      }),
+    },
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 42 } }) })
+    .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+
+  fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
+  fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+
+  expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenNthCalledWith(1, imageUrl, expect.objectContaining({ credentials: "omit" }));
+  const [endpoint, request] = fetchMock.mock.calls[2];
+  expect(endpoint.pathname).toBe("/api/account/settings/avatar");
+  expect(request.method).toBe("PATCH");
+  expect(request.credentials).toBe("omit");
+  expect(request.headers).toEqual({ Authorization: "Bearer initiating-session" });
+  expect(request.body.get("avatar")).toMatchObject({ type: "image/png", size: bytes.length });
+  expect(onSaved).toHaveBeenCalledWith(savedImage);
+});
+
+it("keeps the link available for retry if the host blocks the download", async () => {
+  const onSaved = mount();
+  fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const input = screen.getByRole("textbox", { name: "Profile image" });
+  fireEvent.change(input, { target: { value: imageUrl } });
+  fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not download this image.");
+  expect(input).toHaveValue(imageUrl);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("lets the owner select a public GitHub avatar before saving", async () => {
+  mount();
+  const avatar = "https://avatars.githubusercontent.com/u/583231?v=4";
+  fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ avatar_url: avatar }) });
+
+  fireEvent.click(screen.getByRole("button", { name: "Find from web" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "GitHub username" }), { target: { value: "octocat" } });
+  fireEvent.click(screen.getByRole("button", { name: "Find GitHub avatar" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Use GitHub avatar" }));
+
+  expect(fetchMock).toHaveBeenCalledWith("https://api.github.com/users/octocat", expect.objectContaining({ credentials: "omit" }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("textbox", { name: "Profile image" })).toHaveValue(avatar);
+  expect(screen.getByRole("button", { name: "Save avatar" })).toBeEnabled();
+});
+
+it("does not upload a remote avatar after the initiating session changes", async () => {
+  const onSaved = mount();
+  fetchMock.mockImplementationOnce(() => {
+    sessionStorage.setItem(TOKEN_KEY, "successor-session");
+    return Promise.resolve({
+      ok: true,
+      headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
+      body: {
+        getReader: () => ({
+          read: jest.fn().mockResolvedValueOnce({ done: false, value: new Uint8Array([1]) }).mockResolvedValueOnce({ done: true }),
+          releaseLock: jest.fn(),
+        }),
+      },
+    });
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 99 } }) });
+  fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
+  fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Your session changed.");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(onSaved).not.toHaveBeenCalled();
+});
+it("rejects a local file when the authenticated account differs from the editor", async () => {
+  fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 99 } }) });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  await expect(saveCurrentAvatar(file, null, new AbortController().signal, 42)).rejects.toThrow("Your session changed.");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("pins cookie-only uploads to the verified session credential", async () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  fetchMock.mockResolvedValueOnce({
+    ok: true, json: () => Promise.resolve({ user: { id: 42 }, session: { token: "verified-session" } }),
+  }).mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+  const file = new File(["image"], "avatar.png", { type: "image/png" });
+  await expect(saveCurrentAvatar(file, null, new AbortController().signal, 42)).resolves.toBe(savedImage);
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: "include" });
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({
+    method: "PATCH", credentials: "omit", headers: { Authorization: "Bearer verified-session" },
+  });
+});
+describe("registration Gravatar", () => {
+  const email = " MyEmailAddress@example.com ";
+  const gravatarUrl = "https://www.gravatar.com/avatar/84059b07d4be67b806386c0aad8070a23f18836bbaae342275dc0a83414c32ee?s=256&d=404&r=g";
+  const avatarResponse = () => ({
+    ok: true,
+    headers: { get: () => "IMAGE/PNG ; charset=utf-8" },
+    body: {
+      getReader: () => ({
+        read: jest.fn().mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) }).mockResolvedValueOnce({ done: true }),
+        releaseLock: jest.fn(),
+      }),
+    },
+  });
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis.crypto, "subtle", { configurable: true, value: webcrypto.subtle });
+    Object.defineProperty(globalThis, "TextEncoder", { configurable: true, value: TextEncoder });
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: jest.fn(() => "blob:gravatar-preview") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: jest.fn() });
+  });
+
+  function mountSignup(image?: string | null) {
+    const onSaved = jest.fn();
+    render(<ThemeProvider theme={createTheme()}>
+      <AvatarSettings user={{ id: 42, name: "Disposable User", email, image }} afterSignup onSaved={onSaved} />
+    </ThemeProvider>);
+    return onSaved;
+  }
+
+  it("prefills a matching Gravatar and uploads it only when the owner saves", async () => {
+    fetchMock.mockResolvedValueOnce(avatarResponse())
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 42 } }) })
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+    const onSaved = mountSignup();
+    expect(await screen.findByText("Gravatar")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save avatar" })).toBeEnabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(gravatarUrl, expect.objectContaining({
+      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+    }));
+    fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+    expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
+    expect(fetchMock.mock.calls[2][1].body.get("avatar")).toMatchObject({ name: "Gravatar", type: "image/png", size: 3 });
+    expect(onSaved).toHaveBeenCalledWith(savedImage);
+  });
+
+  it("keeps the generated default when Gravatar has no match", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, headers: { get: () => "text/plain" } });
+    mountSignup();
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(1); });
+    expect(screen.getByRole("button", { name: "Save avatar" })).toBeDisabled();
+    expect(screen.queryByText("Gravatar")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue to profile verification" })).toBeEnabled();
+  });
+
+  it("does not overwrite a URL entered before the lookup completes", async () => {
+    let finish!: (response: ReturnType<typeof avatarResponse>) => void;
+    fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    mountSignup();
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(1); });
+    fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: imageUrl } });
+    await act(() => { finish(avatarResponse()); return Promise.resolve(); });
+    expect(screen.getByRole("textbox", { name: "Profile image" })).toHaveValue(imageUrl);
+    expect(screen.queryByText("Gravatar")).not.toBeInTheDocument();
+  });
+
+  it("keeps an existing avatar without a Gravatar request", () => {
+    mountSignup(savedImage);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

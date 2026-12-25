@@ -15,6 +15,11 @@ import { normalizeIconSize } from "@/utils/themeUtils";
 
 const PREFIX = "RazethSocialButton";
 
+// Plain MUI themes do not define the application's custom shadows.
+function socialButtonShadow(palette: Partial<Theme["palette"]>) {
+  return palette.customShadows?.neumorphic;
+}
+
 // The main button component
 const SocialButtonRoot = styled(Box, {
   name: PREFIX,
@@ -30,6 +35,15 @@ const SocialButtonRoot = styled(Box, {
     // width: "100%",
     // padding: theme.spacing(1.25, 3),
     textTransform: "none",
+    gap: theme.spacing(1),
+    padding: theme.spacing(1),
+  },
+  "& .MuiButton-root:not(.Mui-disabled)": {
+    color: theme.palette.text.primary,
+    border: `1px solid ${theme.palette.divider}`,
+    backgroundColor: "transparent",
+    boxShadow: socialButtonShadow(theme.palette),
+    "&:hover": { backgroundColor: theme.palette.action.hover, borderColor: theme.palette.divider, boxShadow: theme.shadows[3] },
     // color: theme.vars.palette.text.primary,
     // borderColor: theme.alpha(theme.vars.palette.text.primary, 0.15),
     // boxShadow: theme.vars.palette.customShadows?.neumorphic,
@@ -189,6 +203,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
     size = "small",
     disabled = false,
     placeholder = false,
+    onClick,
     children,
     ...rest
   } = props;
@@ -198,6 +213,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
   const socialIconButton = (
     <IconButton
       {...(disabled || placeholder ? {} : { href, target: "_blank", rel: "noopener noreferrer" })}
+      onClick={onClick}
       aria-label={label}
       aria-disabled={placeholder || undefined}
       size={size}
@@ -215,7 +231,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
           {disabled ? <span>{socialIconButton}</span> : socialIconButton}
         </Tooltip>
       ) : (
-        <Button variant={variant} disabled={disabled} fullWidth>
+        <Button variant={variant} disabled={disabled} onClick={onClick} fullWidth>
           {/* {icon} */}
           {/* {icon}
           <SocialButtonLabel variant="body2" preText={preText}>

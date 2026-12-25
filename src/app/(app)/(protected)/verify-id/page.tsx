@@ -1,103 +1,73 @@
-// src/app/(protected)/verify-id/page.tsx — simplified sketch
 "use client";
 import type { FieldSuccessFeedback } from "@/interfaces/component-props.interface";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { verifySchema, VerifyValues } from "@/schema/auth.schema";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import hybridResolver from "@/lib/validations/hybridResolver";
 import { useAsyncFieldRule } from "@/lib/hooks/useFieldValidation";
 import { AsyncMap } from "@/types/auth";
 import { styled } from "@mui/material/styles";
 import TextField from "@/components/inputs/textfield";
 import AccountBoxIcon from "@mui/icons-material/AccountBox";
+import VerifiedUserOutlined from "@mui/icons-material/VerifiedUserOutlined";
+import LogoutRounded from "@mui/icons-material/LogoutRounded";
 import Button from "@mui/material/Button";
-import { useCreate, useGetIdentity, useLogout } from "@refinedev/core";
+import { useGetIdentity, useLogout } from "@refinedev/core";
 import Alert from "@mui/material/Alert";
 import Stack from "@mui/material/Stack";
 import MuiTextField from "@mui/material/TextField";
 import { authClient } from "@/lib/auth-client";
 import { normalizeInternalRedirectTarget } from "@/lib/auth/redirectTarget";
-import Box from "@mui/material/Box";
-import FormHelperText from "@mui/material/FormHelperText";
+
+import { ToastSurface } from "@/components/auth/LoginFeedback.styles";
+import { ResourcePage } from "@/components/layouts/ResourcePage";
+import { ResourceActionButton } from "@/components/buttons";
+import { resourceNeumorphicStyles } from "@/components/buttons/resourceNeumorphicStyles";
+import { linkEmployee } from "@/features/account/linkEmployee";
 
 const PREFIX = "RazethVerifyIdForm";
 
-const Root = styled(Box, {
-  name: PREFIX,
-  slot: "Root",
-  overridesResolver: (_props, styles) => styles.root,
+const FormContainer = styled("form", {
+  name: PREFIX, slot: "Form", overridesResolver: (_props, styles) => styles.form,
 })(({ theme }) => ({
+  // Align the control edges independently of the validation text below the field.
+  "--verify-control-height": theme.spacing(5),
   display: "flex",
-  flexDirection: "column", // Stack the toolbar spacer and the form area vertically
-  // height: "100dvh", // Fill the entire screen height
-  // alignItems: "center",
-  // justifyContent: "center",
-  // ...theme.mixins.toolbar,
-  // minHeight: "calc(100vh - 120px)", // Forces full screen space minus header
-  width: "100%",
-  boxSizing: "border-box",
-  overflow: "hidden", // Prevents accidental sub-pixel scrolling
-  // 1. Leverage the mixin as a pseudo-element before your content
-  // "&::before": {
-  //   content: '""',
-  //   display: "block",
-  //   ...theme.mixins.toolbar, // Dynamically matches the AppBar height responsively
-  // },
-  // Calculates height by subtracting BOTH dense toolbars (48px + 48px = 96px) from the viewport
-  height: "calc(100dvh - 155px)",
+  alignItems: "flex-start",
+  justifyContent: "center",
+  gap: theme.spacing(2),
+  "& .MuiFormControl-root": { marginBlock: 0, minWidth: 0 },
+  "& .MuiInputBase-root": { height: "var(--verify-control-height)" },
+  width: "100%", maxWidth: 600, boxSizing: "border-box", alignSelf: "center", marginInline: "auto", paddingBlock: theme.spacing(4),
+  [theme.breakpoints.down("sm")]: { flexDirection: "column", alignItems: "stretch" },
+}));
 
-  // Pushes the entire centered block down so it starts right below your stacked AppBar
-  // marginTop: "96px",
-
-  // Adjust coordinates if MUI responsive dense layouts change on smaller breakpoints
-  [theme.breakpoints.down("sm")]: {
-    height: "calc(100dvh - 96px)",
-    marginTop: "96px",
+const VerifyButton = styled(ResourceActionButton, {
+  name: PREFIX, slot: "Submit", overridesResolver: (_props, styles) => styles.submit,
+})(({ theme }) => ({
+  "&&": {
+    ...resourceNeumorphicStyles(theme), flexShrink: 0, whiteSpace: "nowrap",
+    height: "var(--verify-control-height)", paddingInline: theme.spacing(3),
   },
 }));
-
-const FormContainer = styled("form", {
-  name: PREFIX,
-  slot: "Form",
-  overridesResolver: (_props, styles) => styles.form,
+const VerificationAlert = styled(ToastSurface, {
+  name: PREFIX, slot: "Alert", overridesResolver: (_props, styles) => styles.alert,
 })(({ theme }) => ({
-  //   width: "100%",
-  //   maxWidth: 420,
-  // animation: `${mode === "signin" ? fadeIn : fadeOut} 0.75s ease`,
-  // ["& .MuiCardContent-root"]: {
-  //   minWidth: 300,
-  //   padding: `${theme.spacing(0)}`,
-  // },
-  display: "flex",
-  flexDirection: "row", // Stack the input, error, and button vertically
-  alignItems: "center", // Center items horizontally
-  // alignItems: "flex-start", // 👈 Change "center" to "flex-start"
-  justifyContent: "center", // Center items vertically
-  flexGrow: 1, // Fills all remaining space below the toolbar offset
-  // minHeight: "calc(100vh - 120px)", // Fills the remaining screen space below your navigation bar
-  width: "100%",
-  maxWidth: 600, // Prevents the fullWidth input from stretching too wide
-  margin: "0 auto", // Centers the entire form block container horizontally
-  gap: theme.spacing(2), // Automatically creates clean spacing between elements
-  padding: theme.spacing(3),
-  // boxSizing: "border-box",
+  "& .MuiAlert-action": { flexShrink: 0, marginRight: 0 },
+  [theme.breakpoints.down("sm")]: {
+    flexWrap: "wrap",
+    "& .MuiAlert-message": { flex: 1 },
+    "& .MuiAlert-action": { marginLeft: "auto", paddingTop: theme.spacing(1) },
+  },
 }));
-
-const ButtonContainer = styled(Box, {
-  name: PREFIX,
-  slot: "ButtonContainer",
-  overridesResolver: (_props, styles) => styles.buttonContainer,
-})({
-  display: "flex",
-  flexDirection: "column", // Stack the input, error, and button h
-});
 
 function OfficerIdInput({ successFeedback }: { successFeedback?: FieldSuccessFeedback }) {
   return (
     <TextField
       name="officialId" successFeedback={successFeedback}
+      margin="none" size="small"
       label="អត្តលេខមន្រ្តីរាជការ"
       required
       iconStart={<AccountBoxIcon />}
@@ -113,6 +83,7 @@ function OfficerIdInput({ successFeedback }: { successFeedback?: FieldSuccessFee
           e.ctrlKey ||
           e.metaKey ||
           [
+            "Enter",
             "Backspace",
             "Delete",
             "Tab",
@@ -183,7 +154,7 @@ export default function VerifyIdPage() {
       setSendingEmail(false);
     }
   }
-  // const [officialId, setOfficialId] = useState("");
+
   // const [error, setError] = useState<string | null>(null);
   // const [loading, setLoading] = useState(false);
 
@@ -201,18 +172,12 @@ export default function VerifyIdPage() {
     mode: "onChange",
     defaultValues: {
       officialId: "",
+      activationCode: "",
     },
   });
 
   // Intercept typing updates and instantly wipe out any letters
-  const currentId = form.watch("officialId");
-  // useMemo(() => {
-  //   if (currentId && /[^0-9]/.test(currentId)) {
-  //     form.setValue("officialId", currentId.replace(/[^0-9]/g, ""), {
-  //       shouldValidate: true,
-  //     });
-  //   }
-  // }, [currentId, form]);
+  const currentId = useWatch({ control: form.control, name: "officialId" });
   useEffect(() => {
     if (currentId && /[^0-9]/.test(currentId)) {
       form.setValue("officialId", currentId.replace(/[^0-9]/g, ""), {
@@ -221,111 +186,54 @@ export default function VerifyIdPage() {
     }
   }, [currentId, form]);
 
-  const {
-    mutate: create,
-    mutation: { isPending },
-  } = useCreate();
-
-  const {
-    handleSubmit,
-    formState: { errors, isValid, isValidating, isSubmitting },
-  } = form;
-
-  // const isSubmitting = isPending || isRegisterPending;
-  const isReady = isValid && !isValidating && !isPending && !isSubmitting;
-  // console.log("isSubmitting", isSubmitting);
-  // console.log("isPending", isPending);
-  // console.log("isValid", isValid);
-  // console.log("isValidating", isValidating);
-
-  // console.log("isReady", isReady);
-
-  // Check if officialId field has an error
-  const hasError = Boolean(errors.officialId);
-  // console.log("hasError", hasError);
-
-  const onSubmit = (values: VerifyValues) => {
-    // e.preventDefault();
-    // setLoading(true);
-    // setError(null);
-
-    create(
-      {
-        resource: "api/account/link-employee", // Target backend API resource route
-        values,
-      },
-      {
-        onSuccess: async () => {
-          // if (!data.success) {
-          //   // handle error
-          //   console.error("Registration failed:", data.error);
-          //   return;
-          // }
-
-          const callbackUrl = searchParams.get("callbackUrl");
-          await refreshIdentity();
-          router.replace(
-            normalizeInternalRedirectTarget(callbackUrl, "/dashboard"),
-          );
-        },
-        onError: (error) => {
-          form.setError("officialId", { type: "server", message: error.message || "Verification failed." });
-        },
-      },
-    );
-
-    // try {
-    //   await axiosInstance.post(`${API_URL}/account/link-employee`, {
-    //     values,
-    //   });
-    //   const callbackUrl = searchParams.get("callbackUrl");
-    //   router.replace(callbackUrl ? decodeURIComponent(callbackUrl) : "/fts");
-    //   // router.replace("/fts");
-    // } catch (err: any) {
-    //   setError(err.response?.data?.message ?? "Verification failed");
-    // } finally {
-    //   setLoading(false);
-    // }
+  const { handleSubmit, formState: { isValid, isValidating, isSubmitting } } = form;
+  const [linkError, setLinkError] = useState("");
+  const onSubmit = async ({ officialId, activationCode }: VerifyValues) => {
+    if (!user) return;
+    setLinkError("");
+    try {
+      await linkEmployee(user.id, officialId, activationCode.trim());
+    } catch (error) {
+      setLinkError(error instanceof Error && error.constructor === Error
+        ? error.message : "Could not confirm the link. Refresh to check your account before trying again.");
+      return;
+    }
+    const destination = normalizeInternalRedirectTarget(searchParams.get("callbackUrl"), "/dashboard");
+    try {
+      const result = await refreshIdentity();
+      if (result.isError || !result.data) {
+        window.location.replace(destination);
+        return;
+      }
+    } catch {
+      window.location.replace(destination);
+      return;
+    }
+    router.replace(destination);
   };
-
-  const submitControl = (
-    <ButtonContainer>
-        <Button
-          loading={isPending}
-          disabled={!isReady}
-          type="submit" // Crucial fix: explicitly enables form submission
-          variant="contained" // Gives the button background color
-        >
-          {isPending ? "កំពុងផ្ទៀងផ្ទាត់..." : "ផ្ទៀងផ្ទាត់"}
-        </Button>
-      {/* Dummy spacer matches MUI's error text height perfectly */}
-      {hasError && (
-        <FormHelperText sx={{ visibility: "hidden" }}>
-          &nbsp;
-        </FormHelperText>
-      )}
-    </ButtonContainer>
-  );
-
   const officerIdForm = (
     <FormProvider {...form}>
-      <FormContainer onSubmit={event => {
+      <FormContainer onChange={() => { setLinkError(""); }} onSubmit={event => {
         handleSubmit(onSubmit)(event).catch(() => {
-          form.setError("officialId", { type: "server", message: "Verification failed." });
+          setLinkError("Could not refresh your account. Reload the page to check the link.");
         });
       }}>
         <OfficerIdInput successFeedback={officialIdFeedback} />
-        {submitControl}
+        <TextField name="activationCode" label="Activation code" type="password" required margin="none" size="small" fullWidth />
+        <VerifyButton loading={isSubmitting} disabled={!isValid || isValidating || isSubmitting}
+          type="submit" variant="contained" startIcon={<VerifiedUserOutlined />}>ផ្ទៀងផ្ទាត់</VerifyButton>
       </FormContainer>
     </FormProvider>
   );
 
   return (
-    <Root>
-      <Alert severity="info" action={<Button onClick={() => logout()} disabled={signingOut}>Sign out</Button>}>
+    <ResourcePage title="Verify identity" showHeader={false} maxWidth="md">
+      <Stack spacing={2}>
+      <VerificationAlert severity="info" data-severity="info" role="status" action={<ResourceActionButton startIcon={<LogoutRounded />} onClick={() => logout()} disabled={signingOut}>Sign out</ResourceActionButton>}>
         If your officer ID is already linked, sign in with the method you used for that account.
         You can manage connected sign-in methods in Account settings.
-      </Alert>
+      </VerificationAlert>
+      {linkError && <ToastSurface severity="error" data-severity="error">{linkError}</ToastSurface>}
       {needsEmail ? (
         <Stack component="form" spacing={2} onSubmit={event => { sendEmailVerification(event).catch(() => { console.error("Account settings request failed."); }); }}>
           <Alert severity="info">Add a real email address, confirm the change from your inbox, then verify that address before linking your officer ID.</Alert>
@@ -340,6 +248,7 @@ export default function VerifyIdPage() {
       ) : (
         officerIdForm
       )}
-    </Root>
+      </Stack>
+    </ResourcePage>
   );
 }

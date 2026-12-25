@@ -3,6 +3,7 @@
 "use client";
 
 import { styled, Stack } from "@mui/material";
+import type { ButtonProps } from "@mui/material";
 import { DATA_TABLE_COMPONENT_NAME, dataTableClasses } from "../../styles";
 import type { RowData } from "@tanstack/table-core";
 import { DataTableBulkActionButton } from "./DataTableBulkActionButton";
@@ -18,12 +19,13 @@ export interface DataTableBulkActionsProps<TData extends RowData> {
   readonly actions: readonly DataTableBulkAction<TData>[];
 
   readonly context: DataTableSelectionContext<TData>;
+  readonly variant?: ButtonProps["variant"];
 }
 
 export function DataTableBulkActions<TData extends RowData>(
   props: DataTableBulkActionsProps<TData>,
 ) {
-  const { actions, context } = props;
+  const { actions, context, variant } = props;
 
   if (actions.length === 0) {
     return null;
@@ -40,6 +42,7 @@ export function DataTableBulkActions<TData extends RowData>(
           key={action.id}
           action={action}
           context={context}
+          variant={variant}
         />
       ))}
     </BulkActionsRoot>

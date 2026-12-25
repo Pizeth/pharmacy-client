@@ -1,6 +1,7 @@
 "use client";
 
 import { FormProvider } from "react-hook-form";
+import { InlineError } from "../LoginFeedback.styles";
 import { Typography, Link, FormControlLabel, CardContent, Checkbox } from "@mui/material";
 import { useThemeProps } from "@mui/material/styles";
 import { Person, Password } from "@mui/icons-material";
@@ -19,7 +20,7 @@ const AuthForm = (inProps: AuthFormProps) => {
   // Consume legacy public options without leaking them onto the form element.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { mode = "signin", redirectTo: _redirectTo, className, sx, forgotPassword = "Forgot your password?", forgotPasswordUrl = "/forgot-password", termsUrl: _termsUrl = "/terms", privacyUrl: _privacyUrl = "/privacy", children, ...rest } = props;
-  const { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting } = useAuthForm(mode, forgotPasswordUrl);
+  const { form, avatar, registrationError, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting } = useAuthForm(mode, forgotPasswordUrl);
   const challenge = <Turnstile key={mode} resetVersion={captchaAttempt} isSubmitting={isCaptchaSubmitting} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setCaptchaToken} onExpire={handleCaptchaExpire} onError={handleCaptchaExpire} />;
   return (<FormProvider {...form}>
     <Root key={mode} onSubmit={handleSubmit(onSubmit)} className={className} sx={sx} {...rest}>
@@ -30,7 +31,7 @@ const AuthForm = (inProps: AuthFormProps) => {
             <AuthForm.password>
               <PasswordField name="password" label="Password" iconStart={<Password />} required />
             </AuthForm.password>
-          </>) : (<RegisterFields emailFeedback={emailFeedback} usernameFeedback={usernameFeedback} />)}
+          </>) : (<RegisterFields avatar={avatar} pending={isSubmitting} emailFeedback={emailFeedback} usernameFeedback={usernameFeedback} />)}
           {isLogin && (<AuthForm.footer>
             <Typography variant="body2" component="span" color="textSecondary">
               <FormControlLabel control={<Checkbox defaultChecked size="small" />} label={"Remember Me"} />
@@ -40,10 +41,10 @@ const AuthForm = (inProps: AuthFormProps) => {
             </Link>
           </AuthForm.footer>)}
           {challenge}
-          {form.formState.errors.root?.message ? (
-            <Typography role="alert" color="error" variant="body2">
-              {form.formState.errors.root.message}
-            </Typography>
+          {(registrationError || form.formState.errors.root?.message) ? (
+            <InlineError severity="error">
+              {registrationError || form.formState.errors.root?.message}
+            </InlineError>
           ) : null}
           <ValidatedButton loading={isSubmitting} authType={isLogin ? "signin" : "signup"} disabled={!isReady} />
         </AuthForm.content>)}
