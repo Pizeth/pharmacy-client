@@ -27,7 +27,7 @@ const SocialButtonRoot = styled(Box, {
   overridesResolver: (_props, styles) => styles.root,
 })(({ theme }) => ({
   /* ─── FULL ROW BUTTON VARIANT (Desktop + Mobile) ─── */
-  "& .MuiButton-root:not(.Mui-disabled)": {
+  "& .MuiButton-root": {
     borderRadius: "50px",
     display: "flex",
     alignItems: "center",
@@ -37,6 +37,8 @@ const SocialButtonRoot = styled(Box, {
     textTransform: "none",
     gap: theme.spacing(1),
     padding: theme.spacing(1),
+  },
+  "& .MuiButton-root:not(.Mui-disabled)": {
     color: theme.palette.text.primary,
     border: `1px solid ${theme.palette.divider}`,
     backgroundColor: "transparent",
