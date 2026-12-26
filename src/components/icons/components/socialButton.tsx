@@ -16,7 +16,7 @@ import { normalizeIconSize } from "@/utils/themeUtils";
 const PREFIX = "RazethSocialButton";
 
 // Plain MUI themes do not define the application's custom shadows.
-function socialButtonPalette(theme: Theme) {
+function socialButtonPalette(theme: Pick<Theme, "palette"> & { vars?: Theme["vars"] | null }) {
   const variables: Theme["vars"] | null | undefined = theme.vars;
   return variables?.palette ?? theme.palette;
 }

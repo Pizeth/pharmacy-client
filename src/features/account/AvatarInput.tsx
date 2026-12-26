@@ -49,6 +49,7 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
   const canSearch = validGitHubHandle && !pending && !searching;
 
   async function findGitHubAvatar() {
+    if (lookup.current) return;
     if (typeof AbortController === "undefined") {
       setWebError("Paste a direct image URL to use a GitHub avatar.");
       return;

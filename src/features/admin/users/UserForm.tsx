@@ -90,7 +90,11 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
     }
     return activeUpload.current;
   }
-  return { avatar, setAvatar, savedAvatar, link, canEditAvatar, avatarUpload, activeUpload, startAvatarUpload,
+  function changeAvatar(draft: UserAvatarDraft) {
+    if (avatarUpload.isError) avatarUpload.reset();
+    setAvatar(draft);
+  }
+  return { avatar, setAvatar: changeAvatar, savedAvatar, link, canEditAvatar, avatarUpload, activeUpload, startAvatarUpload,
     saveAvatar: canEditAvatar && !avatar.error && Boolean(avatar.file || sourceUrl) };
 }
 
