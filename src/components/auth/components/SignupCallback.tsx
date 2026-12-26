@@ -13,7 +13,7 @@ export function SignupCallback() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = setTimeout(() => {
       controller.abort();
       setChecking(false);
