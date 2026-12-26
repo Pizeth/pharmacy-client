@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Avatar, Button, Divider, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import CloudUploadOutlined from "@mui/icons-material/CloudUploadOutlined";
@@ -37,6 +37,11 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
   const [webAvatar, setWebAvatar] = useState<string | null>(null);
   const [webError, setWebError] = useState("");
   const [searching, setSearching] = useState(false);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    lookup.current?.abort();
+    lookup.current = null;
+  }, []);
   const githubHandle = githubUsername.trim();
   const validGitHubHandle = /^[a-z\d-]{1,39}$/i.test(githubHandle) &&
     !githubHandle.startsWith("-") && !githubHandle.endsWith("-");
@@ -44,6 +49,13 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
   const canSearch = validGitHubHandle && !pending && !searching;
 
   async function findGitHubAvatar() {
+    if (typeof AbortController === "undefined") {
+      setWebError("Paste a direct image URL to use a GitHub avatar.");
+      return;
+    }
+    const controller = new AbortController();
+    lookup.current = controller;
+    const timeout = setTimeout(() => { controller.abort(); }, 10_000);
     setSearching(true);
     setWebError("");
     setWebAvatar(null);
@@ -52,8 +64,9 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
         credentials: "omit",
         redirect: "error",
         referrerPolicy: "no-referrer",
-        signal: AbortSignal.timeout(10000),
+        signal: controller.signal,
       });
+      if (lookup.current !== controller) return;
       if (response.status === 404) {
         setWebError("GitHub profile not found. Check the username and try again.");
         return;
@@ -62,11 +75,15 @@ function GitHubAvatarPicker({ imageUrl, pending, onSelect }: { imageUrl: string 
       const profile: { avatar_url?: unknown } = await response.json();
       const avatar = typeof profile.avatar_url === "string" ? parseImageUrl(profile.avatar_url) : undefined;
       if (!avatar || new URL(avatar).origin !== "https://avatars.githubusercontent.com") throw new Error();
-      setWebAvatar(avatar);
+      if (lookup.current === controller) setWebAvatar(avatar);
     } catch {
-      setWebError("Could not load the GitHub avatar. Try again or paste a direct image URL.");
+      if (lookup.current === controller) setWebError("Could not load the GitHub avatar. Try again or paste a direct image URL.");
     } finally {
-      setSearching(false);
+      clearTimeout(timeout);
+      if (lookup.current === controller) {
+        lookup.current = null;
+        setSearching(false);
+      }
     }
   }
 

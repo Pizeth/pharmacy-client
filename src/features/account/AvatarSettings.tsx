@@ -110,6 +110,11 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
+  const upload = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    upload.current?.abort();
+    upload.current = null;
+  }, []);
   const avatarChosen = useRef(false);
   const { file, preview, setFile } = useAvatarFile();
   const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
@@ -137,10 +142,12 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     onPendingChange?.(true);
     setMessage(null);
     const controller = new AbortController();
+    upload.current = controller;
     const signal = controller.signal;
     const timeout = setTimeout(() => { controller.abort(); }, 30_000);
     try {
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
+      if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
       setImage(uploadedImage);
       setFile(null);
@@ -150,6 +157,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setMessage({ error: false, text: "Avatar saved." });
       onSaved?.(uploadedImage);
     } catch (error) {
+      if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
       const text = signal.aborted
         ? "Avatar saving timed out. The upload may have completed. Reload and check your avatar before retrying."
@@ -158,9 +166,12 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       return;
     } finally {
       clearTimeout(timeout);
-      submitting.current = false;
-      setPending(false);
-      onPendingChange?.(false);
+      if (upload.current === controller) {
+        upload.current = null;
+        submitting.current = false;
+        setPending(false);
+        onPendingChange?.(false);
+      }
     }
     refreshIdentity({ throwOnError: false }).catch(() => undefined);
   }
