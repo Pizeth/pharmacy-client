@@ -22,7 +22,7 @@ function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
   const { validate: usernameValidate, invalidate: invalidateUsername, successFeedback: usernameFeedback } = useAsyncFieldRule("username");
   const asyncMap = useMemo(() => mode === "delete" ? {} : ({
     email: (value: string) => mode === "edit" && value.toLowerCase() === record?.email.toLowerCase() ? Promise.resolve(true) : emailValidate(value),
-    username: (value: string) => mode === "edit" && value.toLowerCase() === record?.username?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
+    username: (value: string) => mode === "edit" && value.toLowerCase() === (record?.displayUsername ?? record?.username)?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
   }), [mode, record?.email, record?.username, emailValidate, usernameValidate]);
   const form = useForm({
     values: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
@@ -180,9 +180,10 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
   const client = useQueryClient();
   const email = useWatch({ control: form.control, name: "email" });
   const [lookupEmail, setLookupEmail] = useState("");
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   const canLookup = mode === "create" && !created && canUseGravatar(avatar);
-  const gravatar = useGravatarLookup(canLookup && email === lookupEmail ? email : undefined);
-  const requestGravatar = () => { setLookupEmail(email); };
+  const gravatar = useGravatarLookup(canLookup && email === lookupEmail ? email : undefined, lookupAttempt);
+  const requestGravatar = () => { setLookupEmail(email); setLookupAttempt(attempt => attempt + 1); };
   useEffect(() => {
     if (!canLookup || email !== lookupEmail) setLookupEmail("");
   }, [canLookup, email, lookupEmail]);

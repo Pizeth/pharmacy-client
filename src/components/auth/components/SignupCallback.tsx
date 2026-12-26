@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button, Stack } from "@mui/material";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ToastSurface } from "../LoginFeedback.styles";
+import { readActivationEmail } from "@/lib/auth/activation";
 import { API_URL, TOKEN_KEY } from "@/types/constants";
 
 
@@ -11,6 +12,7 @@ export function SignupCallback() {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    const expected = readActivationEmail().toLowerCase();
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,9 +27,11 @@ export function SignupCallback() {
           credentials: "include", cache: "no-store", redirect: "error", signal,
         });
         const session = response.ok ? await response.json() : null;
-        if (!signal.aborted && session?.user?.emailVerified === true) {
+        if (!signal.aborted && session?.user?.emailVerified === true &&
+          expected && session.user.email?.trim().toLowerCase() === expected) {
           try {
             sessionStorage.removeItem(TOKEN_KEY);
+            sessionStorage.removeItem("razeth.activationEmail");
           } catch {
             // The verified cookie still works when storage is unavailable.
           }

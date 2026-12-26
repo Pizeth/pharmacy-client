@@ -6,11 +6,12 @@ jest.mock("@/components/layouts/ResourcePage", () => ({
   ResourcePage: ({ children }: React.PropsWithChildren) => children,
 }));
 
-it("retries an unverified cookie session without discarding the existing bearer", async () => {
+it.each([null, { user: { emailVerified: true, email: "other@example.org" } }])("rejects an unrelated session %j", async session => {
   jest.useFakeTimers();
   const originalFetch = globalThis.fetch;
-  const request = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(null) });
+  const request = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(session) });
   globalThis.fetch = request;
+  sessionStorage.setItem("razeth.activationEmail", "signup@example.org");
   sessionStorage.setItem(TOKEN_KEY, "existing-session");
   try {
     render(<SignupCallback />);
@@ -20,6 +21,7 @@ it("retries an unverified cookie session without discarding the existing bearer"
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe("existing-session");
     expect(screen.getByRole("link", { name: "Sign in to continue" })).toBeInTheDocument();
   } finally {
+    sessionStorage.removeItem("razeth.activationEmail");
     sessionStorage.removeItem(TOKEN_KEY);
     globalThis.fetch = originalFetch;
     jest.useRealTimers();

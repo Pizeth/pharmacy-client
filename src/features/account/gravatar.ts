@@ -18,7 +18,7 @@ export async function fetchGravatar(email: string, signal: AbortSignal) {
   return isValidAvatar(file) ? { url: url.href, file: new File([file], "Gravatar", { type: file.type }) } : null;
 }
 
-export function useGravatarLookup(email: string | undefined) {
+export function useGravatarLookup(email: string | undefined, attempt = 0) {
   const normalized = email?.trim().toLowerCase() ?? "";
   const validEmail = registerSchema.shape.email.safeParse(normalized).success ? normalized : "";
   const [match, setMatch] = useState<{ email: string; url: string } | null>(null);
@@ -44,7 +44,7 @@ export function useGravatarLookup(email: string | undefined) {
         controller.abort();
       };
     }
-  }, [validEmail]);
+  }, [validEmail, attempt]);
 
   return match?.email === validEmail ? match : null;
 }

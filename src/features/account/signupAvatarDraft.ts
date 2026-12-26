@@ -12,6 +12,16 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
       reader.onerror = () => { reject(new Error("Could not read avatar", { cause: reader.error })); };
       reader.readAsDataURL(file);
     });
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith("razeth.signupAvatar:")) continue;
+      let draft: { expires?: number } | null = null;
+      try {
+        draft = JSON.parse(localStorage.getItem(key) ?? "null");
+      } catch {
+        // Discard malformed drafts alongside expired ones.
+      }
+      if (typeof draft?.expires !== "number" || draft.expires <= Date.now()) localStorage.removeItem(key);
+    }
     localStorage.setItem(draftKey(userId), JSON.stringify({ userId: String(userId), data, expires: Date.now() + lifetime }));
     return true;
   } catch {
