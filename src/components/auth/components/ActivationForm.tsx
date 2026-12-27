@@ -22,8 +22,8 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
     if (!valid || sending) return;
     setStatus("sending");
     try {
-      activationPath(valid);
       const result = await authClient.sendVerificationEmail({ email: valid, callbackURL: signupCallback() });
+      if (!result.error) activationPath(valid);
       setStatus(result.error?.code === "EMAIL_ALREADY_VERIFIED" ? "verified" : result.error ? "error" : "sent");
     } catch {
       setStatus("error");

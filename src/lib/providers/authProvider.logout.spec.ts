@@ -73,6 +73,6 @@ it("redirects signup to activation and sends an absolute onboarding callback", a
   const result = await authProvider.register({ email, image: "https://example.org/avatar.png" });
   expect(result.redirectTo).toBe("/activate");
   expect(authClient.signUp.email).toHaveBeenCalledWith(expect.objectContaining({
-    image: "https://example.org/avatar.png", callbackURL: `${window.location.origin}/activate?flow=signup`,
+    image: "https://example.org/avatar.png", callbackURL: expect.stringContaining(`${window.location.origin}/activate?flow=signup&request=`),
   }));
 });

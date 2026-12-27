@@ -177,13 +177,14 @@ export const authProvider: AuthProvider = {
       ? { "x-captcha-response": captchaToken }
       : undefined;
 
+    const callbackURL = signupCallback(true);
     const { data, error } = await authClient.signUp.email({
       email,
       username,
       password,
       name,
       ...(image ? { image } : {}),
-      callbackURL: signupCallback(),
+      callbackURL,
       fetchOptions: { headers }, // 👈 Attach captcha headers here
     });
 
@@ -199,7 +200,7 @@ export const authProvider: AuthProvider = {
         },
       };
 
-    rememberSignup(data.user.id);
+    rememberSignup(callbackURL, data.user.id);
     const avatarStored = !avatarFile || await storeSignupAvatar(data.user.id, avatarFile);
     return {
       success: true,
