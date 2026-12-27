@@ -30,7 +30,7 @@ export function SignupCallback() {
           matchesSignup(session.user)) {
           try {
             sessionStorage.removeItem(TOKEN_KEY);
-            clearSignup();
+            clearSignup(session.user);
           } catch {
             // The verified cookie still works when storage is unavailable.
           }

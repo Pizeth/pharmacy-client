@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button, Stack, TextField, Typography } from "@mui/material";
 import MarkEmailUnreadOutlined from "@mui/icons-material/MarkEmailUnreadOutlined";
 import { ResourcePage } from "@/components/layouts/ResourcePage";
-import { activationEmail, readActivationEmail, signupCallback } from "@/lib/auth/activation";
+import { activationEmail, activationPath, readActivationEmail, signupCallback } from "@/lib/auth/activation";
 import { authClient } from "@/lib/auth-client";
 import { ToastSurface } from "../LoginFeedback.styles";
 
@@ -22,6 +22,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
     if (!valid || sending) return;
     setStatus("sending");
     try {
+      activationPath(valid);
       const result = await authClient.sendVerificationEmail({ email: valid, callbackURL: signupCallback() });
       setStatus(result.error?.code === "EMAIL_ALREADY_VERIFIED" ? "verified" : result.error ? "error" : "sent");
     } catch {

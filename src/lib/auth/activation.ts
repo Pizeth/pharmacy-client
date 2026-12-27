@@ -25,11 +25,11 @@ export function readActivationEmail() {
   }
 }
 
-const signupKey = "razeth.pendingSignup";
+const signupKey = (id: string | number) => "razeth.pendingSignup:" + id;
 
 export function rememberSignup(userId: string | number) {
   try {
-    localStorage.setItem(signupKey, JSON.stringify({ id: String(userId), expires: Date.now() + 86400000 }));
+    localStorage.setItem(signupKey(userId), JSON.stringify({ id: String(userId), expires: Date.now() + 86400000 }));
   } catch {
     // The original tab can still match the registration email.
   }
@@ -37,18 +37,21 @@ export function rememberSignup(userId: string | number) {
 
 export function matchesSignup(user: { id?: string | number; email?: string }) {
   const email = readActivationEmail();
-  if (email) return user.email?.trim().toLowerCase() === email.toLowerCase();
+  if (email && user.email?.trim().toLowerCase() === email.toLowerCase()) return true;
+  if (user.id == null) return false;
   try {
-    const pending = JSON.parse(localStorage.getItem(signupKey) ?? "null");
+    const pending = JSON.parse(localStorage.getItem(signupKey(user.id)) ?? "null");
     return pending?.expires > Date.now() && pending.id === String(user.id);
   } catch {
     return false;
   }
 }
 
-export function clearSignup() {
-  sessionStorage.removeItem("razeth.activationEmail");
-  localStorage.removeItem(signupKey);
+export function clearSignup(user: { id?: string | number; email?: string }) {
+  if (readActivationEmail().toLowerCase() === user.email?.trim().toLowerCase()) {
+    sessionStorage.removeItem("razeth.activationEmail");
+  }
+  if (user.id != null) localStorage.removeItem(signupKey(user.id));
 }
 
 export function signupCallback() {

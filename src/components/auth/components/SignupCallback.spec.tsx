@@ -31,10 +31,15 @@ it.each([null, { user: { emailVerified: true, email: "other@example.org" } }])("
 
 it("matches the pending account across tabs without accepting a different account", () => {
   rememberSignup(42);
+  rememberSignup(44);
+  sessionStorage.setItem("razeth.activationEmail", "other@example.org");
   try {
     expect(matchesSignup({ id: "42" })).toBe(true);
     expect(matchesSignup({ id: "43" })).toBe(false);
   } finally {
-    clearSignup();
+    clearSignup({ id: 42 });
+    expect(matchesSignup({ id: 44 })).toBe(true);
+    clearSignup({ id: 44 });
+    sessionStorage.removeItem("razeth.activationEmail");
   }
 });
