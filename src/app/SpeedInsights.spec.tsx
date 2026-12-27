@@ -30,14 +30,17 @@ it.each([
   ).toBeNull();
 });
 
-it("drops speed insights events with malformed URLs", () => {
-  expect(
-    filterSpeedInsightsEvent({
-      type: "vital",
-      url: "not-a-valid-url",
-    }),
-  ).toBeNull();
-});
+it.each(["not-a-valid-url", "file:///", "ftp://hr.example.com/hrd"])(
+  "drops speed insights events with malformed or non-HTTP(S) URL %s",
+  (url) => {
+    expect(
+      filterSpeedInsightsEvent({
+        type: "vital",
+        url,
+      }),
+    ).toBeNull();
+  },
+);
 
 it.each([
   ["https://hr.example.com/?callbackUrl=%2Fadmin#top", "https://hr.example.com/", "/"],

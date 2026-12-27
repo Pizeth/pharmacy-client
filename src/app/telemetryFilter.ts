@@ -15,6 +15,9 @@ export function filterPublicTelemetryEvent<T extends TelemetryEventWithUrl>(
   } catch {
     return null;
   }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return null;
+  }
   if (!isAllowedPublicTelemetryPath(url.pathname)) {
     return null;
   }
