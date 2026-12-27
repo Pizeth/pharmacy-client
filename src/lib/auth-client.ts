@@ -39,14 +39,24 @@ export const authClient = createAuthClient({
     onSuccess: (ctx) => {
       const authToken = ctx.response.headers.get("set-auth-token");
       if (authToken) {
-        sessionStorage.setItem(TOKEN_KEY, authToken);
+        try {
+          sessionStorage.setItem(TOKEN_KEY, authToken);
+        } catch {
+          // Cookie sessions remain available when storage is blocked.
+        }
       }
       reportLoginResponse(ctx.data);
     },
     // 👇 Auto-attach token to every request
     auth: {
       type: "Bearer",
-      token: () => sessionStorage.getItem(TOKEN_KEY) || "",
+      token: () => {
+        try {
+          return sessionStorage.getItem(TOKEN_KEY) || "";
+        } catch {
+          return "";
+        }
+      },
     },
   },
   plugins: [

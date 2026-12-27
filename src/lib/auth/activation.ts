@@ -70,8 +70,13 @@ export async function matchesSignup(user: { id?: string | number; email?: string
     const email = readActivationEmail();
     return Boolean(email && user.email?.trim().toLowerCase() === email.toLowerCase());
   }
+  let pending: string | null = null;
   try {
-    const pending = localStorage.getItem(key);
+    pending = localStorage.getItem(key);
+  } catch {
+    // The initiating tab may still have access to session storage.
+  }
+  try {
     if (!pending) {
       const tab = sessionStorage.getItem(key);
       return Boolean(tab && Number(tab.split(":")[0]) > Date.now() &&

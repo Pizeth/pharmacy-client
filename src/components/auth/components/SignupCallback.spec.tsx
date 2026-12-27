@@ -76,3 +76,17 @@ it.each(["invalid:42", "Infinity:42", "42"])("rejects malformed pending records 
     clearSignup({}, callback);
   }
 });
+
+it("uses the requesting tab when local storage is blocked", async () => {
+  const callback = "https://example.org/activate?request=blocked";
+  const storage = jest.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
+    if (this === localStorage) throw new DOMException("Blocked", "SecurityError");
+    return key === "razeth.pendingSignup:blocked" ? `${Date.now() + 60000}:signup@example.org` : null;
+  });
+  try {
+    expect(await matchesSignup({ email: "signup@example.org" }, callback)).toBe(true);
+    expect(await matchesSignup({ email: "other@example.org" }, callback)).toBe(false);
+  } finally {
+    storage.mockRestore();
+  }
+});
