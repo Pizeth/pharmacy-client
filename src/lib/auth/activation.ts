@@ -39,23 +39,26 @@ function readPendingValue(record: string | null) {
   return record.slice(separator + 1);
 }
 
+function prunePendingSignups(storage: Storage) {
+  for (const key of Object.keys(storage)) {
+    if (key.startsWith(prefix) && !readPendingValue(storage.getItem(key))) storage.removeItem(key);
+  }
+}
+
 export async function rememberSignup(callback: string, userId: string | number | undefined, email?: string) {
   const key = signupKey(callback);
   if (!key) return;
   const expires = Date.now() + 24 * 60 * 60 * 1000;
   if (email) {
     try {
+      prunePendingSignups(sessionStorage);
       sessionStorage.setItem(key, `${expires}:${email.trim().toLowerCase()}`);
     } catch {
       // Cross-tab matching can still use local storage.
     }
   }
   try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(prefix) && !readPendingValue(localStorage.getItem(key))) {
-        localStorage.removeItem(key);
-      }
-    }
+    prunePendingSignups(localStorage);
     if (userId != null) localStorage.setItem(key, `${expires}:${userId}`);
     else if (email) {
       const digest = await emailDigest(email);
@@ -99,12 +102,14 @@ export async function matchesSignup(user: { id?: string | number; email?: string
 }
 
 export function clearSignup(user: { email?: string }, callback = window.location.href) {
+  const key = signupKey(callback);
   try {
-    const key = signupKey(callback);
-    if (key) {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    }
+    if (key) localStorage.removeItem(key);
+  } catch {
+    // Tab storage can still be cleared independently.
+  }
+  try {
+    if (key) sessionStorage.removeItem(key);
     if (readActivationEmail().toLowerCase() === user.email?.trim().toLowerCase()) {
       sessionStorage.removeItem("razeth.activationEmail");
     }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { registerSchema } from "@/schema/auth.schema";
-import { fetchAvatar, isValidAvatar } from "./avatarImage";
+import { AvatarNotFoundError, fetchAvatar, isValidAvatar } from "./avatarImage";
 
 export async function fetchGravatar(email: string, signal: AbortSignal) {
   const normalized = email.trim().toLowerCase();
@@ -14,14 +14,18 @@ export async function fetchGravatar(email: string, signal: AbortSignal) {
   url.searchParams.set("d", "404");
   url.searchParams.set("r", "g");
   if (signal.aborted) return null;
-  const file = await fetchAvatar(url.href, signal);
+  const file = await fetchAvatar(url.href, signal).catch(error => {
+    if (error instanceof AvatarNotFoundError) return null;
+    throw error;
+  });
+  if (!file) return null;
   return isValidAvatar(file) ? { url: url.href, file: new File([file], "Gravatar", { type: file.type }) } : null;
 }
 
 export function useGravatarLookup(email: string | undefined, attempt = 0) {
   const normalized = email?.trim().toLowerCase() ?? "";
   const validEmail = registerSchema.shape.email.safeParse(normalized).success ? normalized : "";
-  const [match, setMatch] = useState<{ email: string; url?: string } | null>(null);
+  const [match, setMatch] = useState<{ email: string; url?: string; failed?: boolean } | null>(null);
 
   useEffect(() => {
     setMatch(null);
@@ -33,12 +37,12 @@ export function useGravatarLookup(email: string | undefined, attempt = 0) {
       const debounce = setTimeout(() => {
         timeout = setTimeout(() => {
           controller.abort();
-          setMatch({ email: validEmail });
+          setMatch({ email: validEmail, failed: true });
         }, 8_000);
         fetchGravatar(validEmail, controller.signal).then(result => {
           if (!controller.signal.aborted) setMatch({ email: validEmail, url: result?.url });
         }).catch(() => {
-          if (!controller.signal.aborted) setMatch({ email: validEmail });
+          if (!controller.signal.aborted) setMatch({ email: validEmail, failed: true });
         }).finally(() => { clearTimeout(timeout); });
       }, 450);
       return () => {

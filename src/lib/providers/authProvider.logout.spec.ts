@@ -76,3 +76,16 @@ it("redirects signup to activation and sends an absolute onboarding callback", a
     image: "https://example.org/avatar.png", callbackURL: expect.stringContaining(`${window.location.origin}/activate?flow=signup&request=`),
   }));
 });
+
+it("continues cookie login when session storage is blocked", async () => {
+  jest.mocked(authClient.signIn.username).mockResolvedValue({ data: { token: "new-token", user: {} }, error: null } as Awaited<ReturnType<typeof authClient.signIn.username>>);
+  const storage = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("Blocked", "SecurityError");
+  });
+  try {
+    const login = await authProvider.login!({ identifier: "member", password: "test-password" });
+    expect(login.success).toBe(true);
+  } finally {
+    storage.mockRestore();
+  }
+});

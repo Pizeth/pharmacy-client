@@ -250,7 +250,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission,
     hasAvatarFile: Boolean(avatar.file), savedWithAvatarError, roleChanged: role.changed,
   });
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, requestGravatar, canLookup, lookupPending: Boolean(lookupEmail && !gravatar), lookupMiss: Boolean(gravatar && !gravatar.url), lookupDisabled: !registerSchema.shape.email.safeParse(email?.trim()).success, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, requestGravatar, canLookup, lookupPending: Boolean(lookupEmail && !gravatar), lookupError: gravatar?.failed, lookupMiss: Boolean(gravatar && !gravatar.url && !gravatar.failed), lookupDisabled: !registerSchema.shape.email.safeParse(email?.trim()).success, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserFormSubmission> }) {
@@ -290,6 +290,7 @@ function UserFormFields({ mode, record, submission }: {
       {submission.canLookup && <Button type="button" disabled={pending || submission.lookupDisabled || submission.lookupPending} onClick={submission.requestGravatar}>
         {submission.lookupPending ? "Checking Gravatar…" : "Check Gravatar for this email"}
       </Button>}
+      {submission.lookupError && <Alert severity="warning" role="status">Could not check Gravatar. Try again.</Alert>}
       {submission.lookupMiss && <Alert severity="info" role="status">No Gravatar available for this email.</Alert>}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} gravatarUrl={gravatarUrl} onChange={setAvatar} />}
     </>

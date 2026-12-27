@@ -85,7 +85,12 @@ export const authProvider: AuthProvider = {
 
     // Token is already captured by authClient.fetchOptions.onSuccess ✅
     // Also set it in axios for dataProvider
-    const token = sessionStorage.getItem(TOKEN_KEY);
+    let token: string | null = null;
+    try {
+      token = sessionStorage.getItem(TOKEN_KEY);
+    } catch {
+      // Continue with the authenticated cookie when storage is blocked.
+    }
     if (token) setupAxiosAuth(token);
 
     // Respect the callbackUrl if present

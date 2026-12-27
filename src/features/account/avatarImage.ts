@@ -2,11 +2,14 @@ const maxAvatarBytes = 2 * 1024 * 1024;
 const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const imageGuidance = "Choose a JPEG, PNG, or WebP image up to 2 MB.";
 export const isValidAvatar = (file: File) => allowedImageTypes.includes(file.type) && file.size > 0 && file.size <= maxAvatarBytes;
+export class AvatarNotFoundError extends Error {}
+
 export async function fetchAvatar(url: string, signal: AbortSignal) {
   const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
   const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
   if (!response.ok || !response.body || !allowedImageTypes.includes(type)) {
     await response.body?.cancel().catch(() => undefined);
+    if (response.status === 404) throw new AvatarNotFoundError(imageGuidance);
     throw new Error(imageGuidance);
   }
 
