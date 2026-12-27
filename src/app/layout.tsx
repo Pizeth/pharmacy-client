@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SpeedInsights } from "./SpeedInsights";
 import { WebAnalytics } from "./WebAnalytics";
 import { Geist, Geist_Mono, Montserrat, Inter } from "next/font/google";
 import localFont from "next/font/local";
@@ -167,6 +168,7 @@ export default function RootLayout({
           </Suspense>
         </ThemeProviderWrapper>
         <WebAnalytics />
+        <SpeedInsights />
       </body>
     </html>
   );

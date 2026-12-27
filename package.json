@@ -60,6 +60,7 @@
     "@tsparticles/react": "^4.6.0",
     "@tsparticles/slim": "^4.6.0",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "@zxcvbn-ts/core": "^4.3.0",
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-en": "^4.1.2",
