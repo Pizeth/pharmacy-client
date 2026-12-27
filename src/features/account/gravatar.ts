@@ -21,7 +21,7 @@ export async function fetchGravatar(email: string, signal: AbortSignal) {
 export function useGravatarLookup(email: string | undefined, attempt = 0) {
   const normalized = email?.trim().toLowerCase() ?? "";
   const validEmail = registerSchema.shape.email.safeParse(normalized).success ? normalized : "";
-  const [match, setMatch] = useState<{ email: string; url: string } | null>(null);
+  const [match, setMatch] = useState<{ email: string; url?: string } | null>(null);
 
   useEffect(() => {
     setMatch(null);
@@ -31,11 +31,14 @@ export function useGravatarLookup(email: string | undefined, attempt = 0) {
       const controller = new AbortController();
       let timeout: ReturnType<typeof setTimeout> | undefined;
       const debounce = setTimeout(() => {
-        timeout = setTimeout(() => { controller.abort(); }, 8_000);
+        timeout = setTimeout(() => {
+          controller.abort();
+          setMatch({ email: validEmail });
+        }, 8_000);
         fetchGravatar(validEmail, controller.signal).then(result => {
-          if (!controller.signal.aborted) setMatch(result ? { email: validEmail, url: result.url } : null);
+          if (!controller.signal.aborted) setMatch({ email: validEmail, url: result?.url });
         }).catch(() => {
-          if (!controller.signal.aborted) setMatch(null);
+          if (!controller.signal.aborted) setMatch({ email: validEmail });
         }).finally(() => { clearTimeout(timeout); });
       }, 450);
       return () => {

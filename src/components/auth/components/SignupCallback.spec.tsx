@@ -72,6 +72,9 @@ it.each(["invalid:42", "Infinity:42", "42"])("rejects malformed pending records 
   localStorage.setItem("razeth.pendingSignup:malformed", value);
   try {
     expect(await matchesSignup({ id: 42 }, callback)).toBe(false);
+    localStorage.removeItem("razeth.pendingSignup:malformed");
+    sessionStorage.setItem("razeth.pendingSignup:malformed", value);
+    expect(await matchesSignup({ email: "42" }, callback)).toBe(false);
   } finally {
     clearSignup({}, callback);
   }

@@ -31,6 +31,14 @@ const signupKey = (url: string) => {
   return request ? `${prefix}${request}` : "";
 };
 
+function readPendingValue(record: string | null) {
+  if (!record) return null;
+  const separator = record.indexOf(":");
+  const expires = Number(record.slice(0, separator));
+  if (separator < 1 || !Number.isFinite(expires) || expires <= Date.now()) return null;
+  return record.slice(separator + 1);
+}
+
 export async function rememberSignup(callback: string, userId: string | number | undefined, email?: string) {
   const key = signupKey(callback);
   if (!key) return;
@@ -44,7 +52,7 @@ export async function rememberSignup(callback: string, userId: string | number |
   }
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(prefix) && Number(localStorage.getItem(key)?.split(":")[0]) <= Date.now()) {
+      if (key.startsWith(prefix) && !readPendingValue(localStorage.getItem(key))) {
         localStorage.removeItem(key);
       }
     }
@@ -78,14 +86,11 @@ export async function matchesSignup(user: { id?: string | number; email?: string
   }
   try {
     if (!pending) {
-      const tab = sessionStorage.getItem(key);
-      return Boolean(tab && Number(tab.split(":")[0]) > Date.now() &&
-        tab.slice(tab.indexOf(":") + 1) === user.email?.trim().toLowerCase());
+      const tab = readPendingValue(sessionStorage.getItem(key));
+      return Boolean(tab && tab === user.email?.trim().toLowerCase());
     }
-    const separator = pending.indexOf(":");
-    const expires = Number(pending.slice(0, separator));
-    if (separator < 1 || !Number.isFinite(expires) || expires <= Date.now()) return false;
-    const value = pending.slice(separator + 1);
+    const value = readPendingValue(pending);
+    if (!value) return false;
     if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
     return user.id != null && value === String(user.id);
   } catch {
