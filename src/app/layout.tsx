@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SpeedInsights } from "./SpeedInsights";
 import { WebAnalytics } from "./WebAnalytics";
 import { Geist, Geist_Mono, Montserrat, Inter } from "next/font/google";
 import localFont from "next/font/local";

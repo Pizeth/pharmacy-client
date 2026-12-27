@@ -1,15 +1,10 @@
 "use client";
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
+import { filterPublicTelemetryEvent } from "./telemetryFilter";
 
 export function filterAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | null {
-  const url = new URL(event.url);
-  if (url.pathname !== "/" && url.pathname !== "/hrd" && !url.pathname.startsWith("/hrd/")) {
-    return null;
-  }
-  url.search = "";
-  url.hash = "";
-  return { ...event, url: url.href };
+  return filterPublicTelemetryEvent(event);
 }
 
 export function WebAnalytics() {
