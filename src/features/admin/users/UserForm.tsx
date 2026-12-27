@@ -3,6 +3,7 @@ import type { FieldSuccessFeedback } from "@/interfaces/component-props.interfac
 import { FormActions } from "@/components/forms/FormActions";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { registerSchema } from "@/schema/auth.schema";
 import { useGravatarLookup } from "@/features/account/gravatar";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { Alert, Button, Typography } from "@mui/material";
@@ -249,7 +250,7 @@ function useUserFormSubmission({ mode, record, actorId, onCancel, onSuccess }: U
     pending, isValidating, isValid, saveIdentity, canSaveChanges, blocksAvatarSubmission,
     hasAvatarFile: Boolean(avatar.file), savedWithAvatarError, roleChanged: role.changed,
   });
-  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, requestGravatar, canLookup, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
+  return { form, emailFeedback, usernameFeedback, role, submit, cancel: onCancel, pending, requestGravatar, canLookup, lookupDisabled: !registerSchema.shape.email.safeParse(email?.trim()).success, gravatarUrl: gravatar?.url, avatarPending: avatarUpload.isPending, ...controls, created, avatar, setAvatar, canEditAvatar, savedAvatar, savedWithAvatarError, saveInterrupted, submissionBlocked, savedIdentity, error: mutation.error, avatarError: avatarUpload.error };
 }
 
 function UserFormStatus({ submission }: { submission: ReturnType<typeof useUserFormSubmission> }) {
@@ -286,7 +287,7 @@ function UserFormFields({ mode, record, submission }: {
         helperText="At least 8 characters. Share securely with the account owner."
         disabled={saving}
       />}
-      {submission.canLookup && <Button type="button" disabled={pending} onClick={submission.requestGravatar}>Check Gravatar for this email</Button>}
+      {submission.canLookup && <Button type="button" disabled={pending || submission.lookupDisabled} onClick={submission.requestGravatar}>Check Gravatar for this email</Button>}
       {mode === "create" && <UserAvatarFields draft={avatar} pending={pending} created={Boolean(created)} gravatarUrl={gravatarUrl} onChange={setAvatar} />}
     </>
   );

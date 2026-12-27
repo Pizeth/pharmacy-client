@@ -218,7 +218,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
   const socialIconButton = (
     <IconButton
       {...(disabled || placeholder ? {} : { href, target: "_blank", rel: "noopener noreferrer" })}
-      onClick={onClick}
+      onClick={placeholder ? undefined : onClick}
       aria-label={label}
       aria-disabled={placeholder || undefined}
       size={size}
@@ -236,7 +236,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
           {disabled ? <span>{socialIconButton}</span> : socialIconButton}
         </Tooltip>
       ) : (
-        <Button variant={variant} disabled={disabled} onClick={onClick} fullWidth>
+        <Button variant={variant} disabled={disabled || placeholder} onClick={placeholder ? undefined : onClick} fullWidth>
           {/* {icon} */}
           {/* {icon}
           <SocialButtonLabel variant="body2" preText={preText}>
