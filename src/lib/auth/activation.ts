@@ -25,7 +25,7 @@ export function readActivationEmail() {
   }
 }
 
-const signupKey = (id: string | number) => "razeth.pendingSignup:" + id;
+const signupKey = (id: string | number) => `razeth.pendingSignup:${id}`;
 
 export function rememberSignup(userId: string | number) {
   try {

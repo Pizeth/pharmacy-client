@@ -23,7 +23,8 @@ export async function resolveAccountCredential(userId: string | number, signal: 
     // Browser privacy settings can block storage while allowing session cookies.
   }
   // Older tabs may hold a JWT. Let the server validate the bearer before using a cookie.
-  const bearerSession = stored ? await readSession(signal, stored) : null;
+  const bearer = stored ? await readSession(signal, stored) : null;
+  const bearerSession = bearer?.user ? bearer : null;
   const session = bearerSession ?? await readSession(signal);
   const verifiedToken = bearerSession ? stored : session?.session?.token;
   if (String(session?.user?.id) !== String(userId) || !verifiedToken) {
