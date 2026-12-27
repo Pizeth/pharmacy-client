@@ -71,11 +71,11 @@ it.each([
   },
 );
 
-it("overwrites query-derived route values with the sanitized public pathname", () => {
+it("overwrites query-derived route values and strips embedded credentials", () => {
   expect(
     filterSpeedInsightsEvent({
       type: "vital",
-      url: "https://hr.example.com/hrd?email%3Dalice%40example.com=hrd#top",
+      url: "https://alice:secret@hr.example.com/hrd?email%3Dalice%40example.com=hrd#top",
       route: "/[email=alice@example.com]",
     }),
   ).toEqual({
