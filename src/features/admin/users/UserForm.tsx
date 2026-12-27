@@ -56,7 +56,7 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
   const client = useQueryClient();
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const link = avatar.url?.trim();
-  const canEditAvatar = mode === "edit" && record?.emailVerified === true && record.id === String(actorId);
+  const canEditAvatar = mode === "edit" && record?.emailVerified === true && actorId != null && record.id === String(actorId);
   const sourceUrl = avatar.generatedUrl ?? link;
   const avatarUpload = useMutation({
     networkMode: "always",

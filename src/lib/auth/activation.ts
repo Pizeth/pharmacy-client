@@ -78,7 +78,8 @@ export async function matchesSignup(user: { id?: string | number; email?: string
         tab.slice(tab.indexOf(":") + 1) === user.email?.trim().toLowerCase());
     }
     const separator = pending.indexOf(":");
-    if (Number(pending.slice(0, separator)) <= Date.now()) return false;
+    const expires = Number(pending.slice(0, separator));
+    if (separator < 1 || !Number.isFinite(expires) || expires <= Date.now()) return false;
     const value = pending.slice(separator + 1);
     if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
     return user.id != null && value === String(user.id);

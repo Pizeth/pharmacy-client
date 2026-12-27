@@ -66,3 +66,13 @@ it("matches a resent link in a fresh tab only for the intended mailbox", async (
     else Reflect.deleteProperty(crypto, "subtle");
   }
 });
+
+it.each(["invalid:42", "Infinity:42", "42"])("rejects malformed pending records %s", async value => {
+  const callback = "https://example.org/activate?request=malformed";
+  localStorage.setItem("razeth.pendingSignup:malformed", value);
+  try {
+    expect(await matchesSignup({ id: 42 }, callback)).toBe(false);
+  } finally {
+    clearSignup({}, callback);
+  }
+});
