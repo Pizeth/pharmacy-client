@@ -83,7 +83,7 @@ it("continues cookie login when session storage is blocked", async () => {
     throw new DOMException("Blocked", "SecurityError");
   });
   try {
-    const login = await authProvider.login({ identifier: "member", password: "test-password" });
+    const login = await authProvider.login({ identifier: "member", password: crypto.randomUUID() });
     expect(login.success).toBe(true);
   } finally {
     storage.mockRestore();
