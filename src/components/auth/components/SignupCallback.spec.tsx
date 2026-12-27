@@ -1,3 +1,5 @@
+import { TextEncoder } from "node:util";
+import { webcrypto } from "node:crypto";
 import { clearSignup, matchesSignup, rememberSignup } from "@/lib/auth/activation";
 import { act, render, screen } from "@testing-library/react";
 import { TOKEN_KEY } from "@/types/constants";
@@ -29,18 +31,38 @@ it.each([null, { user: { emailVerified: true, email: "other@example.org" } }])("
   }
 });
 
-it("matches the pending account across tabs without accepting a different account", () => {
+it("matches the pending account across tabs without accepting a different account", async () => {
   const first = "https://example.org/activate?request=first";
   const second = "https://example.org/activate?request=second";
-  rememberSignup(first, 42);
-  rememberSignup(second, 44);
+  await rememberSignup(first, 42);
+  await rememberSignup(second, 44);
   try {
-    expect(matchesSignup({ id: "42" }, first)).toBe(true);
-    expect(matchesSignup({ id: "44" }, first)).toBe(false);
+    expect(await matchesSignup({ id: "42" }, first)).toBe(true);
+    expect(await matchesSignup({ id: "44" }, first)).toBe(false);
     clearSignup({}, first);
-    expect(matchesSignup({ id: "44" }, second)).toBe(true);
+    expect(await matchesSignup({ id: "44" }, second)).toBe(true);
   } finally {
     clearSignup({}, first);
     clearSignup({}, second);
+  }
+});
+
+it("matches a resent link in a fresh tab only for the intended mailbox", async () => {
+  const callback = "https://example.org/activate?request=resend";
+  const original = Object.getOwnPropertyDescriptor(crypto, "subtle");
+  const encoder = Object.getOwnPropertyDescriptor(globalThis, "TextEncoder");
+  Object.defineProperty(globalThis, "TextEncoder", { configurable: true, value: TextEncoder });
+  Object.defineProperty(crypto, "subtle", { configurable: true, value: webcrypto.subtle });
+  try {
+    await rememberSignup(callback, undefined, "signup@example.org");
+    sessionStorage.removeItem("razeth.pendingSignup:resend");
+    expect(await matchesSignup({ email: "Signup@example.org" }, callback)).toBe(true);
+    expect(await matchesSignup({ email: "other@example.org" }, callback)).toBe(false);
+  } finally {
+    clearSignup({}, callback);
+    if (encoder) Object.defineProperty(globalThis, "TextEncoder", encoder);
+    else Reflect.deleteProperty(globalThis, "TextEncoder");
+    if (original) Object.defineProperty(crypto, "subtle", original);
+    else Reflect.deleteProperty(crypto, "subtle");
   }
 });

@@ -27,7 +27,7 @@ export function SignupCallback() {
         });
         const session = response.ok ? await response.json() : null;
         if (!signal.aborted && session?.user?.emailVerified === true &&
-          matchesSignup(session.user)) {
+          await matchesSignup(session.user) && !signal.aborted) {
           try {
             sessionStorage.removeItem(TOKEN_KEY);
 

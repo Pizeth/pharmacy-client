@@ -177,7 +177,7 @@ export const authProvider: AuthProvider = {
       ? { "x-captcha-response": captchaToken }
       : undefined;
 
-    const callbackURL = signupCallback(true);
+    const callbackURL = signupCallback();
     const { data, error } = await authClient.signUp.email({
       email,
       username,
@@ -200,7 +200,7 @@ export const authProvider: AuthProvider = {
         },
       };
 
-    rememberSignup(callbackURL, data.user.id);
+    await rememberSignup(callbackURL, data.user.id, email);
     const avatarStored = !avatarFile || await storeSignupAvatar(data.user.id, avatarFile);
     return {
       success: true,

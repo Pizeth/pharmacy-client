@@ -31,21 +31,40 @@ const signupKey = (url: string) => {
   return request ? `${prefix}${request}` : "";
 };
 
-export function rememberSignup(callback: string, userId: string | number) {
+export async function rememberSignup(callback: string, userId: string | number | undefined, email?: string) {
+  const key = signupKey(callback);
+  if (!key) return;
+  const expires = Date.now() + 24 * 60 * 60 * 1000;
+  if (email) {
+    try {
+      sessionStorage.setItem(key, `${expires}:${email.toLowerCase()}`);
+    } catch {
+      // Cross-tab matching can still use local storage.
+    }
+  }
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(prefix) && Number(localStorage.getItem(key)?.split(":")[0]) <= Date.now()) {
         localStorage.removeItem(key);
       }
     }
-    const expires = Date.now() + 24 * 60 * 60 * 1000;
-    localStorage.setItem(signupKey(callback), `${expires}:${userId}`);
+    if (userId != null) localStorage.setItem(key, `${expires}:${userId}`);
+    else if (email) {
+      const digest = await emailDigest(email);
+      localStorage.setItem(key, `${expires}:email:${digest}`);
+    }
   } catch {
     // Storage can be unavailable in private browsing.
   }
 }
 
-export function matchesSignup(user: { id?: string | number; email?: string }, callback = window.location.href) {
+async function emailDigest(email: string) {
+  const bytes = new TextEncoder().encode(email.trim().toLowerCase());
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function matchesSignup(user: { id?: string | number; email?: string }, callback = window.location.href) {
   const key = signupKey(callback);
   if (!key) {
     const email = readActivationEmail();
@@ -53,9 +72,16 @@ export function matchesSignup(user: { id?: string | number; email?: string }, ca
   }
   try {
     const pending = localStorage.getItem(key);
-    if (!pending || user.id == null) return false;
+    if (!pending) {
+      const tab = sessionStorage.getItem(key);
+      return Boolean(tab && Number(tab.split(":")[0]) > Date.now() &&
+        tab.slice(tab.indexOf(":") + 1) === user.email?.trim().toLowerCase());
+    }
     const separator = pending.indexOf(":");
-    return Number(pending.slice(0, separator)) > Date.now() && pending.slice(separator + 1) === String(user.id);
+    if (Number(pending.slice(0, separator)) <= Date.now()) return false;
+    const value = pending.slice(separator + 1);
+    if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
+    return user.id != null && value === String(user.id);
   } catch {
     return false;
   }
@@ -64,7 +90,10 @@ export function matchesSignup(user: { id?: string | number; email?: string }, ca
 export function clearSignup(user: { email?: string }, callback = window.location.href) {
   try {
     const key = signupKey(callback);
-    if (key) localStorage.removeItem(key);
+    if (key) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
     if (readActivationEmail().toLowerCase() === user.email?.trim().toLowerCase()) {
       sessionStorage.removeItem("razeth.activationEmail");
     }
@@ -73,8 +102,8 @@ export function clearSignup(user: { email?: string }, callback = window.location
   }
 }
 
-export function signupCallback(newRegistration = false) {
+export function signupCallback() {
   const url = new URL("/activate?flow=signup", window.location.origin);
-  if (newRegistration) url.searchParams.set("request", crypto.randomUUID());
+  url.searchParams.set("request", crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16))).join("-"));
   return url.href;
 }
