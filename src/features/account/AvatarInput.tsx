@@ -168,7 +168,7 @@ export function AvatarInput({ seed, url, selectedGeneratedUrl, disabled, disable
           const selected = (selectedGeneratedUrl ?? url) === suggestion;
           return <Button key={style} type="button" variant={selected ? "contained" : "outlined"} aria-label={`Use ${style} avatar`}
             aria-pressed={selected} disabled={disabled} onClick={() => { onGenerated(style, suggestion); }}>
-            <Avatar src={suggestion} alt="" />
+            <Avatar src={suggestion} alt="" slotProps={{ img: { crossOrigin: "anonymous" } }} />
           </Button>;
         })}
       </OptionRow>

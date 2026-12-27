@@ -93,7 +93,7 @@ function AccountAvatarPreview({ user, image, preview, generated, imageUrl }: {
 }) {
   return (
         <AvatarPreview src={generated?.url || imageUrl || preview || image || getGeneratedAvatarUrl(String(user.id))}
-          slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: imageUrl ? "anonymous" : undefined } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
+          slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: generated?.url || imageUrl ? "anonymous" : undefined } }} alt="Avatar preview">{user.name.slice(0, 1)}</AvatarPreview>
   );
 }
 

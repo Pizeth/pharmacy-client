@@ -73,7 +73,7 @@ export function UserAvatarFields({ draft, pending, created, currentImage, gravat
   return <Fields>
     <Stack spacing={0.5}>
       <Preview variant="rounded" src={draft.error ? undefined : image ?? undefined} alt="Avatar preview"
-        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: showingGravatar || (editing && draft.url) ? "anonymous" : undefined } }}>
+        slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: showingGravatar || (editing && (draft.url || draft.generatedUrl)) ? "anonymous" : undefined } }}>
         <AccountCircleOutlined />
       </Preview>
       <Typography variant="caption">Avatar preview</Typography>
