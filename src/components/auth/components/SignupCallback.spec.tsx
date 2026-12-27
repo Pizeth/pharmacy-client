@@ -1,3 +1,4 @@
+import { clearSignup, matchesSignup, rememberSignup } from "@/lib/auth/activation";
 import { act, render, screen } from "@testing-library/react";
 import { TOKEN_KEY } from "@/types/constants";
 import { SignupCallback } from "./SignupCallback";
@@ -25,5 +26,15 @@ it.each([null, { user: { emailVerified: true, email: "other@example.org" } }])("
     sessionStorage.removeItem(TOKEN_KEY);
     globalThis.fetch = originalFetch;
     jest.useRealTimers();
+  }
+});
+
+it("matches the pending account across tabs without accepting a different account", () => {
+  rememberSignup(42);
+  try {
+    expect(matchesSignup({ id: "42" })).toBe(true);
+    expect(matchesSignup({ id: "43" })).toBe(false);
+  } finally {
+    clearSignup();
   }
 });

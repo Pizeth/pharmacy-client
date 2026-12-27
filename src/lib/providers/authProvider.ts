@@ -2,7 +2,7 @@
 "use client";
 
 import { AuthActionResponse, AuthProvider } from "@refinedev/core";
-import { activationPath, signupCallback } from "@/lib/auth/activation";
+import { activationPath, rememberSignup, signupCallback } from "@/lib/auth/activation";
 import { storeSignupAvatar } from "@/features/account/signupAvatarDraft";
 import { authClient } from "@/lib/auth-client";
 import { getGeneratedAvatarUrl } from "@/lib/auth/generatedAvatar";
@@ -199,6 +199,7 @@ export const authProvider: AuthProvider = {
         },
       };
 
+    rememberSignup(data.user.id);
     const avatarStored = !avatarFile || await storeSignupAvatar(data.user.id, avatarFile);
     return {
       success: true,

@@ -25,6 +25,32 @@ export function readActivationEmail() {
   }
 }
 
+const signupKey = "razeth.pendingSignup";
+
+export function rememberSignup(userId: string | number) {
+  try {
+    localStorage.setItem(signupKey, JSON.stringify({ id: String(userId), expires: Date.now() + 86400000 }));
+  } catch {
+    // The original tab can still match the registration email.
+  }
+}
+
+export function matchesSignup(user: { id?: string | number; email?: string }) {
+  const email = readActivationEmail();
+  if (email) return user.email?.trim().toLowerCase() === email.toLowerCase();
+  try {
+    const pending = JSON.parse(localStorage.getItem(signupKey) ?? "null");
+    return pending?.expires > Date.now() && pending.id === String(user.id);
+  } catch {
+    return false;
+  }
+}
+
+export function clearSignup() {
+  sessionStorage.removeItem("razeth.activationEmail");
+  localStorage.removeItem(signupKey);
+}
+
 export function signupCallback() {
   return new URL("/activate?flow=signup", window.location.origin).href;
 }

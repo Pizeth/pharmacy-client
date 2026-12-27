@@ -23,7 +23,7 @@ function useUserIdentityForm(mode: UserMode, record?: AdminUser) {
   const asyncMap = useMemo(() => mode === "delete" ? {} : ({
     email: (value: string) => mode === "edit" && value.toLowerCase() === record?.email.toLowerCase() ? Promise.resolve(true) : emailValidate(value),
     username: (value: string) => mode === "edit" && value.toLowerCase() === (record?.displayUsername ?? record?.username)?.toLowerCase() ? Promise.resolve(true) : usernameValidate(value),
-  }), [mode, record?.email, record?.username, emailValidate, usernameValidate]);
+  }), [mode, record?.email, record?.username, record?.displayUsername, emailValidate, usernameValidate]);
   const form = useForm({
     values: { name: record?.name ?? "", username: record?.displayUsername ?? record?.username ?? "", email: record?.email ?? "", password: "" },
     resetOptions: { keepDirtyValues: true },
