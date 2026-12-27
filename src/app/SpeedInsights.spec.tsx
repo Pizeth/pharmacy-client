@@ -14,6 +14,10 @@ jest.mock("@vercel/speed-insights/next", () => ({
     mockVercelSpeedInsights(props),
 }));
 
+beforeEach(() => {
+  mockVercelSpeedInsights.mockClear();
+});
+
 it.each([
   "/admin/users/12",
   "/admin-old",
@@ -66,6 +70,20 @@ it.each([
     });
   },
 );
+
+it("overwrites query-derived route values with the sanitized public pathname", () => {
+  expect(
+    filterSpeedInsightsEvent({
+      type: "vital",
+      url: "https://hr.example.com/hrd?email%3Dalice%40example.com=hrd#top",
+      route: "/[email=alice@example.com]",
+    }),
+  ).toEqual({
+    type: "vital",
+    url: "https://hr.example.com/hrd",
+    route: "/hrd",
+  });
+});
 
 it("passes filterSpeedInsightsEvent as beforeSend to Vercel SpeedInsights", () => {
   render(<SpeedInsights />);

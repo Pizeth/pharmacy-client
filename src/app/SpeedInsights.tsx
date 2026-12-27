@@ -12,7 +12,12 @@ export type SpeedInsightsBeforeSendEvent = Parameters<SpeedInsightsBeforeSend>[0
 export function filterSpeedInsightsEvent(
   event: SpeedInsightsBeforeSendEvent,
 ): SpeedInsightsBeforeSendEvent | null {
-  return filterPublicTelemetryEvent(event);
+  const filtered = filterPublicTelemetryEvent(event);
+  if (!filtered) {
+    return null;
+  }
+  const pathname = new URL(filtered.url).pathname;
+  return { ...filtered, route: pathname };
 }
 
 export function SpeedInsights() {
