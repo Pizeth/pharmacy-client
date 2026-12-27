@@ -53,6 +53,7 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
   const [avatar, setAvatar] = useState<UserAvatarDraft>({});
   const [savedAvatar, setSavedAvatar] = useState<string>();
   const activeUpload = useRef<Promise<boolean> | null>(null);
+  const activeUploadController = useRef<AbortController | null>(null);
   const client = useQueryClient();
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const link = avatar.url?.trim();
@@ -63,6 +64,7 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
     mutationFn: async () => {
       if (typeof AbortController === "undefined") throw new Error("Avatar upload requires a browser that supports request cancellation.");
       const controller = new AbortController();
+      activeUploadController.current = controller;
       const timeout = setTimeout(() => { controller.abort(); }, 30_000);
       try {
         return await saveCurrentAvatar(avatar.file, sourceUrl, controller.signal, String(actorId));
@@ -71,6 +73,7 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
         throw error;
       } finally {
         clearTimeout(timeout);
+        if (activeUploadController.current === controller) activeUploadController.current = null;
       }
     },
     onSuccess: image => {
@@ -83,6 +86,10 @@ function useUserAvatarDraft(mode: UserMode, record: AdminUser | undefined, actor
       client.invalidateQueries({ queryKey: ["admin-users"] }).catch(console.error);
     },
   });
+  useEffect(() => () => {
+    activeUploadController.current?.abort();
+    activeUploadController.current = null;
+  }, []);
   function startAvatarUpload() {
     if (!activeUpload.current) {
       activeUpload.current = avatarUpload.mutateAsync().then(() => true, () => false).finally(() => {

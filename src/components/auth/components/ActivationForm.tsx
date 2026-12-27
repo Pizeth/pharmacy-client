@@ -10,7 +10,7 @@ import { ToastSurface } from "../LoginFeedback.styles";
 
 export function ActivationForm({ initialEmail, failed }: { initialEmail: string; failed: boolean }) {
   const [email, setEmail] = useState(() => activationEmail(initialEmail));
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "verified" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   useEffect(() => {
     if (!initialEmail) setEmail(readActivationEmail());
   }, [initialEmail]);
@@ -28,7 +28,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
         activationPath(valid);
         await rememberSignup(callbackURL, undefined, valid);
       }
-      setStatus(result.error?.code === "EMAIL_ALREADY_VERIFIED" ? "verified" : result.error ? "error" : "sent");
+      setStatus(result.error && result.error.code !== "EMAIL_ALREADY_VERIFIED" ? "error" : "sent");
     } catch {
       setStatus("error");
     }
@@ -51,8 +51,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
           onChange={event => { setEmail(event.target.value); setStatus("idle"); }} />
         {status === "sent" && <ToastSurface severity="success" data-severity="success" role="status">If this account needs verification, check your inbox for a new link.</ToastSurface>}
         {status === "error" && <ToastSurface role="alert" severity="error" data-severity="error">We couldn’t request a link. Please try again later.</ToastSurface>}
-        {status === "verified" && <ToastSurface severity="success" data-severity="success" role="status">Your email is already verified. Continue to sign in.</ToastSurface>}
-        <Button type="submit" variant="contained" disabled={!valid || sending || status === "verified"}>
+        <Button type="submit" variant="contained" disabled={!valid || sending}>
           {sending ? "Requesting link…" : "Resend verification email"}
         </Button>
         <Button href="/login?callbackUrl=%2Fsettings%3Fflow%3Dsignup">Back to sign in</Button>

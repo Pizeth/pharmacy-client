@@ -31,3 +31,13 @@ it("allows retry without disclosing provider errors", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("try again later");
   expect(button).toBeEnabled();
 });
+
+it("does not disclose that an address is already verified", async () => {
+  render(<ActivationForm initialEmail="a@example.org" failed={false} />);
+  (authClient.sendVerificationEmail as jest.Mock).mockResolvedValueOnce({
+    error: { code: "EMAIL_ALREADY_VERIFIED" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /resend/i }));
+  expect(await screen.findByRole("status")).toHaveTextContent("If this account needs verification");
+  expect(screen.queryByText(/already verified/i)).not.toBeInTheDocument();
+});

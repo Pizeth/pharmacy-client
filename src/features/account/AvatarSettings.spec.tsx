@@ -146,12 +146,27 @@ describe("registration Gravatar", () => {
       }),
     },
   });
+  const subtleDescriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, "subtle");
+  const textEncoderDescriptor = Object.getOwnPropertyDescriptor(globalThis, "TextEncoder");
+  const createObjectUrlDescriptor = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+  const revokeObjectUrlDescriptor = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
 
   beforeEach(() => {
     Object.defineProperty(globalThis.crypto, "subtle", { configurable: true, value: webcrypto.subtle });
     Object.defineProperty(globalThis, "TextEncoder", { configurable: true, value: TextEncoder });
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: jest.fn(() => "blob:gravatar-preview") });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: jest.fn() });
+  });
+
+  afterEach(() => {
+    if (subtleDescriptor) Object.defineProperty(globalThis.crypto, "subtle", subtleDescriptor);
+    else Reflect.deleteProperty(globalThis.crypto, "subtle");
+    if (textEncoderDescriptor) Object.defineProperty(globalThis, "TextEncoder", textEncoderDescriptor);
+    else Reflect.deleteProperty(globalThis, "TextEncoder");
+    if (createObjectUrlDescriptor) Object.defineProperty(URL, "createObjectURL", createObjectUrlDescriptor);
+    else Reflect.deleteProperty(URL, "createObjectURL");
+    if (revokeObjectUrlDescriptor) Object.defineProperty(URL, "revokeObjectURL", revokeObjectUrlDescriptor);
+    else Reflect.deleteProperty(URL, "revokeObjectURL");
   });
 
   function mountSignup(image?: string | null) {
