@@ -26,11 +26,10 @@ export function SignupCallback() {
           credentials: "include", cache: "no-store", redirect: "error", signal,
         });
         const session = response.ok ? await response.json() : null;
-        if (!signal.aborted && session?.user?.emailVerified === true &&
-          await matchesSignup(session.user) && !signal.aborted) {
+        const verified = session?.user?.emailVerified === true && await matchesSignup(session.user);
+        if (verified && !signal.aborted) {
           try {
             sessionStorage.removeItem(TOKEN_KEY);
-
           } catch {
             // The verified cookie still works when storage is unavailable.
           }

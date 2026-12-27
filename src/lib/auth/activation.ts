@@ -37,7 +37,7 @@ export async function rememberSignup(callback: string, userId: string | number |
   const expires = Date.now() + 24 * 60 * 60 * 1000;
   if (email) {
     try {
-      sessionStorage.setItem(key, `${expires}:${email.toLowerCase()}`);
+      sessionStorage.setItem(key, `${expires}:${email.trim().toLowerCase()}`);
     } catch {
       // Cross-tab matching can still use local storage.
     }
