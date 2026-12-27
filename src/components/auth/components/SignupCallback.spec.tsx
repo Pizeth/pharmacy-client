@@ -93,3 +93,9 @@ it("uses the requesting tab when local storage is blocked", async () => {
     storage.mockRestore();
   }
 });
+
+it("rejects malformed callback URLs without throwing", async () => {
+  await expect(rememberSignup("/activate?request=relative", 42)).resolves.toBeUndefined();
+  await expect(matchesSignup({ id: 42 }, "not a URL")).resolves.toBe(false);
+  expect(() => { clearSignup({}, "not a URL"); }).not.toThrow();
+});

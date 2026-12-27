@@ -49,12 +49,12 @@ const DraftPreview = styled(RegistrationAvatar, { name: "RazethAuthForm", slot: 
 });
 
 type RegistrationAvatarDraft = ReturnType<typeof useRegistrationAvatar>;
-function RegistrationAvatarDialog({ avatar, gravatarUrl, onClose }: {
-  avatar: RegistrationAvatarDraft; gravatarUrl?: string; onClose: () => void;
+function RegistrationAvatarDialog({ avatar, onClose }: {
+  avatar: RegistrationAvatarDraft; onClose: () => void;
 }) {
   const seed = useId();
   const draft = useRegistrationAvatar(false, avatar);
-  const image = draft.error ? undefined : draft.preview || draft.image || gravatarUrl;
+  const image = draft.error ? undefined : (draft.preview || draft.image) ?? undefined;
   const apply = () => {
     if (draft.error) return;
     if (draft.file) avatar.chooseFile(draft.file);
@@ -78,10 +78,10 @@ function RegistrationAvatarDialog({ avatar, gravatarUrl, onClose }: {
   </FormDialog>;
 }
 
-function RegistrationAvatarPreview({ image, gravatarUrl }: { image?: string; gravatarUrl?: string }) {
+function RegistrationAvatarPreview({ image }: { image?: string }) {
   return (
     <RegistrationAvatar src={image} alt="Avatar preview"
-      slotProps={{ img: { referrerPolicy: "no-referrer", crossOrigin: gravatarUrl && image === gravatarUrl ? "anonymous" : undefined } }}>
+      slotProps={{ img: { referrerPolicy: "no-referrer" } }}>
       <AccountCircleOutlined fontSize="large" />
     </RegistrationAvatar>
   );
@@ -97,27 +97,26 @@ function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onCl
   );
 }
 
-function RegistrationAvatarSection({ gravatarUrl, avatar, pending }: { gravatarUrl?: string; avatar: RegistrationAvatarDraft; pending: boolean }) {
+function RegistrationAvatarSection({ avatar, pending }: { avatar: RegistrationAvatarDraft; pending: boolean }) {
   const [open, setOpen] = useState(false);
-  const image = avatar.error ? undefined : avatar.preview || avatar.image || gravatarUrl;
+  const image = avatar.error ? undefined : (avatar.preview || avatar.image) ?? undefined;
   return <AvatarSection>
     <AvatarFrame>
-      <RegistrationAvatarPreview image={image} gravatarUrl={gravatarUrl} />
+      <RegistrationAvatarPreview image={image} />
       <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
     </AvatarFrame>
-    {open && <RegistrationAvatarDialog avatar={avatar} gravatarUrl={gravatarUrl} onClose={() => { setOpen(false); }} />}
+    {open && <RegistrationAvatarDialog avatar={avatar} onClose={() => { setOpen(false); }} />}
   </AvatarSection>;
 }
 
-export const RegisterFields = ({ emailFeedback, usernameFeedback, gravatarUrl, avatar, pending }: {
+export const RegisterFields = ({ emailFeedback, usernameFeedback, avatar, pending }: {
   emailFeedback?: FieldSuccessFeedback;
   usernameFeedback?: FieldSuccessFeedback;
-  gravatarUrl?: string;
   avatar: RegistrationAvatarDraft;
   pending: boolean;
 }) => {
   return <>
-  <RegistrationAvatarSection gravatarUrl={gravatarUrl} avatar={avatar} pending={pending} />
+  <RegistrationAvatarSection avatar={avatar} pending={pending} />
   <TextField name="name" label="Full Name" required iconStart={<FullName />} fullWidth />
   <TextField name="email" successFeedback={emailFeedback} label="Email Address" type="email" required iconStart={<Email />} fullWidth />
   <TextField name="username" successFeedback={usernameFeedback} label="Username" required iconStart={<Person />} fullWidth />

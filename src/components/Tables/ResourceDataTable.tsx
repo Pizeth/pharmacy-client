@@ -54,12 +54,12 @@ export function ResourceDataTable<TData extends RowData>({
     defaultShowColumnFilters={false}
     columnFilterDisplayMode="subheader"
     {...props}
-    selectionBar={selectionBar !== false && (selectionBar || footerRowActions) ? {
+    selectionBar={selectionBar === false ? false : {
       showCount: toolbar === false || config.showSelectionSummary === false,
       buttonVariant: "outlined",
       actions: footerRowActions && selectedRecordActions(footerRowActions),
       ...selectionBar,
-    } : false}
+    }}
     rowClickSelectedOnly={onViewRecord ? true : props.rowClickSelectedOnly}
     onRowClick={onViewRecord ? (row) => onViewRecord(row.original) : props.onRowClick}
     tableProps={{ stickyHeader: true, ...tableProps }}

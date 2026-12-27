@@ -27,8 +27,12 @@ export function readActivationEmail() {
 
 const prefix = "razeth.pendingSignup:";
 const signupKey = (url: string) => {
-  const request = new URL(url).searchParams.get("request");
-  return request ? `${prefix}${request}` : "";
+  try {
+    const request = new URL(url).searchParams.get("request");
+    return request ? `${prefix}${request}` : "";
+  } catch {
+    return "";
+  }
 };
 
 function readPendingValue(record: string | null) {

@@ -36,6 +36,13 @@ it("offers shared controls and retains semantic state across card changes", () =
   expect(screen.getByLabelText("Compact cards")).toBeChecked();
 });
 
+it("keeps the default clear-selection control for selectable resources", () => {
+  render(<Fixture />);
+  act(() => { api.setRowSelection({ a: true }); });
+  fireEvent.click(screen.getByRole("button", { name: "Clear all selected rows" }));
+  expect(api.store.get().rowSelection).toEqual({});
+});
+
 it("defaults to cards on small screens and permits a manual table switch", () => {
   const original = window.matchMedia;
   window.matchMedia = jest.fn().mockImplementation(query => ({
