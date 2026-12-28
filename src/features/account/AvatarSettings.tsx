@@ -69,7 +69,9 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
     body: form,
   });
   if (!response.ok) throw new Error("Could not save your avatar. Try again or choose another image.");
-  const body: { data?: { image?: unknown } } = await response.json();
+  const body: { data?: { image?: unknown } } = await response.json().catch(() => {
+    throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
+  });
   const uploadedImage = body.data?.image;
   if (typeof uploadedImage !== "string") throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
   return uploadedImage;
