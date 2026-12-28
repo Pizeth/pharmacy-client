@@ -110,7 +110,7 @@ function useSaveUser(mode: UserMode, identity: AdminUser | undefined, created: A
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (values: AdminUserInput) => {
-      const avatarUrl = link || (gravatar?.email === values.email.trim().toLowerCase() ? gravatar.url : undefined);
+      const avatarUrl = (avatar.generatedUrl ?? link) || (gravatar?.email === values.email.trim().toLowerCase() ? gravatar.url : undefined);
       const user = created ?? await (mode === "create" && avatarUrl
         ? usersApi.save(mode, values, identity, avatarUrl)
         : usersApi.save(mode, values, identity));

@@ -85,11 +85,8 @@ export function UserAvatarFields({ draft, pending, created, currentImage, gravat
       helperText={draft.error ?? draft.file?.name ?? (showingGravatar ? "Gravatar" : editing ? "Choose a JPEG, PNG, or WebP image up to 2 MB." : "Optional. Leave blank to use the generated avatar.")}
       onUrlChange={updateUrl} onFileChange={selectFile}
       onGenerated={(_style, url) => {
-        if (editing) {
-          setPreview("");
-          onChange({ generatedUrl: url });
-        }
-        else updateUrl(url);
+        setPreview("");
+        onChange({ generatedUrl: url });
       }} />
   </Fields>;
 }

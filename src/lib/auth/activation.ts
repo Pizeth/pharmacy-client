@@ -92,14 +92,13 @@ export async function matchesSignup(user: { id?: string | number; email?: string
     // The initiating tab may still have access to session storage.
   }
   try {
-    if (!pending) {
-      const tab = readPendingValue(sessionStorage.getItem(key));
-      return Boolean(tab && tab === user.email?.trim().toLowerCase());
-    }
     const value = readPendingValue(pending);
-    if (!value) return false;
-    if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
-    return user.id != null && value === String(user.id);
+    if (value) {
+      if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
+      return user.id != null && value === String(user.id);
+    }
+    const tab = readPendingValue(sessionStorage.getItem(key));
+    return Boolean(tab && tab === user.email?.trim().toLowerCase());
   } catch {
     return false;
   }

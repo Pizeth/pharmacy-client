@@ -100,6 +100,17 @@ it.each(["invalid:42", "Infinity:42", "42"])("rejects malformed pending records 
   }
 });
 
+it("falls back to the initiating tab when local storage has an expired record", async () => {
+  const callback = "https://example.org/activate?request=stale-local";
+  localStorage.setItem("razeth.pendingSignup:stale-local", "invalid:stale");
+  sessionStorage.setItem("razeth.pendingSignup:stale-local", `${Date.now() + 60000}:signup@example.org`);
+  try {
+    expect(await matchesSignup({ email: "signup@example.org" }, callback)).toBe(true);
+  } finally {
+    clearSignup({}, callback);
+  }
+});
+
 it("uses the requesting tab when local storage is blocked", async () => {
   const callback = "https://example.org/activate?request=blocked";
   const storage = jest.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {

@@ -219,7 +219,7 @@ export default function VerifyIdPage() {
         });
       }}>
         <OfficerIdInput successFeedback={officialIdFeedback} />
-        <TextField name="activationCode" label="Activation code" type="password" required margin="none" size="small" fullWidth />
+        <TextField name="activationCode" label="Activation code" type="password" autoComplete="one-time-code" required margin="none" size="small" fullWidth />
         <VerifyButton loading={isSubmitting} disabled={!isValid || isValidating || isSubmitting}
           type="submit" variant="contained" startIcon={<VerifiedUserOutlined />}>ផ្ទៀងផ្ទាត់</VerifyButton>
       </FormContainer>
