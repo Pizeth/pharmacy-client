@@ -136,12 +136,12 @@ export function AvatarInput({ seed, url, selectedGeneratedUrl, disabled, disable
   const [batch, setBatch] = useState(0);
   const urlDisabled = disabled || disableUrl;
   const webButton = <Tooltip title="Find from web">
-    <IconButton type="button" aria-label="Find from web" aria-expanded={showWeb} disabled={urlDisabled}
-      onClick={() => { setShowWeb(current => !current); }}><PublicOutlined /></IconButton>
+    <span><IconButton type="button" aria-label="Find from web" aria-expanded={showWeb} disabled={urlDisabled}
+      onClick={() => { setShowWeb(current => !current); }}><PublicOutlined /></IconButton></span>
   </Tooltip>;
   const uploadButton = <Tooltip title="Upload image">
-    <IconButton type="button" aria-label="Upload image" disabled={disabled}
-      onClick={() => { picker.current?.click(); }}><CloudUploadOutlined /></IconButton>
+    <span><IconButton type="button" aria-label="Upload image" disabled={disabled}
+      onClick={() => { picker.current?.click(); }}><CloudUploadOutlined /></IconButton></span>
   </Tooltip>;
   return <Stack spacing={1.5} useFlexGap>
     <TextField label={urlLabel} type="url" value={url} disabled={urlDisabled}

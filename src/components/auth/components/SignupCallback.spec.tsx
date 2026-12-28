@@ -31,6 +31,26 @@ it.each([null, { user: { emailVerified: true, email: "other@example.org" } }])("
   }
 });
 
+it("cancels a pending retry when session checking times out", async () => {
+  jest.useFakeTimers();
+  const originalFetch = globalThis.fetch;
+  const request = jest.fn(() => new Promise(resolve => {
+    setTimeout(() => { resolve({ ok: true, json: () => Promise.resolve(null) }); }, 9500);
+  }));
+  globalThis.fetch = request as typeof fetch;
+  try {
+    render(<SignupCallback />);
+    await act(async () => { await jest.advanceTimersByTimeAsync(10000); });
+    expect(request).toHaveBeenCalledTimes(1);
+    await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "Sign in to continue" })).toBeInTheDocument();
+  } finally {
+    globalThis.fetch = originalFetch;
+    jest.useRealTimers();
+  }
+});
+
 it("matches the pending account across tabs without accepting a different account", async () => {
   const first = "https://example.org/activate?request=first";
   const second = "https://example.org/activate?request=second";

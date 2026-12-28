@@ -16,6 +16,7 @@ export function SignupCallback() {
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = setTimeout(() => {
+      clearTimeout(timer);
       controller.abort();
       setChecking(false);
     }, 10000);
