@@ -2,6 +2,9 @@ import { API_URL } from "@/types/constants";
 import { resolveAccountCredential } from "./accountCredential";
 
 export async function linkEmployee(userId: string | number, officialId: string, activationCode: string) {
+  if (typeof AbortController === "undefined") {
+    throw new Error("Linking your officer ID requires a browser that supports request cancellation.");
+  }
   const controller = new AbortController();
   const signal = controller.signal;
   const timeout = setTimeout(() => { controller.abort(); }, 30_000);

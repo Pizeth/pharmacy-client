@@ -93,6 +93,17 @@ it("lets the owner select a public GitHub avatar before saving", async () => {
   expect(screen.getByRole("button", { name: "Save avatar" })).toBeEnabled();
 });
 
+it("reflects an externally refreshed avatar while mounted", () => {
+  const theme = createTheme();
+  const view = (image: string) => <ThemeProvider theme={theme}>
+    <AvatarSettings user={{ id: 42, name: "Disposable User", image }} onSaved={jest.fn()} />
+  </ThemeProvider>;
+  const { rerender } = render(view("https://storage.example.com/old.png"));
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/old.png");
+  rerender(view("https://storage.example.com/new.png"));
+  expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/new.png");
+});
+
 it("does not upload a remote avatar after the initiating session changes", async () => {
   const onSaved = mount();
   fetchMock.mockImplementationOnce(() => {

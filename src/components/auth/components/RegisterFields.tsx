@@ -49,10 +49,9 @@ const DraftPreview = styled(RegistrationAvatar, { name: "RazethAuthForm", slot: 
 });
 
 type RegistrationAvatarDraft = ReturnType<typeof useRegistrationAvatar>;
-function RegistrationAvatarDialog({ avatar, onClose }: {
-  avatar: RegistrationAvatarDraft; onClose: () => void;
+function RegistrationAvatarDialog({ avatar, seed, onClose }: {
+  avatar: RegistrationAvatarDraft; seed: string; onClose: () => void;
 }) {
-  const seed = useId();
   const draft = useRegistrationAvatar(false, avatar);
   const image = draft.error ? undefined : (draft.preview || draft.image) ?? undefined;
   const apply = () => {
@@ -99,13 +98,14 @@ function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onCl
 
 function RegistrationAvatarSection({ avatar, pending }: { avatar: RegistrationAvatarDraft; pending: boolean }) {
   const [open, setOpen] = useState(false);
+  const seed = useId();
   const image = avatar.error ? undefined : (avatar.preview || avatar.image) ?? undefined;
   return <AvatarSection>
     <AvatarFrame>
       <RegistrationAvatarPreview image={image} />
       <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
     </AvatarFrame>
-    {open && <RegistrationAvatarDialog avatar={avatar} onClose={() => { setOpen(false); }} />}
+    {open && <RegistrationAvatarDialog avatar={avatar} seed={seed} onClose={() => { setOpen(false); }} />}
   </AvatarSection>;
 }
 

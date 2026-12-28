@@ -11,6 +11,19 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = originalFetch; });
 
+it("explains when request cancellation is unavailable", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "AbortController");
+  Object.defineProperty(globalThis, "AbortController", { configurable: true, value: undefined });
+  try {
+    await expect(linkEmployee(42, "0123456789", "0123456789abcdef0123456789abcdef"))
+      .rejects.toThrow("supports request cancellation");
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "AbortController", descriptor);
+    else Reflect.deleteProperty(globalThis, "AbortController");
+  }
+});
+
 it("recovers a cookie session after reload and submits the exact officer ID", async () => {
   request.mockResolvedValueOnce({ ok: true });
   await linkEmployee(42, "0123456789", "0123456789abcdef0123456789abcdef");

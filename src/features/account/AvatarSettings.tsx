@@ -105,7 +105,8 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   readonly onCancel?: () => void;
 }) {
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
-  const [image, setImage] = useState(user.image);
+  const [savedImage, setSavedImage] = useState<string | null>(null);
+  const image = savedImage ?? user.image;
   const [changing, setChanging] = useState(Boolean(onSaved));
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
@@ -149,7 +150,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
-      setImage(uploadedImage);
+      setSavedImage(uploadedImage);
       setFile(null);
       setGenerated(null);
       setUrlInput("");
