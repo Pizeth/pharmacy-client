@@ -148,7 +148,11 @@ export const authProvider: AuthProvider = {
       };
     }
 
-    sessionStorage.removeItem(TOKEN_KEY);
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Cookie-based logout and redirect still succeed when storage is blocked.
+    }
     // Clear all auth-related cookies
     clearAuthCookies();
     clearAxiosAuth();

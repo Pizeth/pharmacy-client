@@ -69,10 +69,10 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
     body: form,
   });
   if (!response.ok) throw new Error("Could not save your avatar. Try again or choose another image.");
-  const body: { data?: { image?: unknown } } = await response.json().catch(() => {
+  const body: { data?: { image?: unknown } } | null = await response.json().catch(() => {
     throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
   });
-  const uploadedImage = body.data?.image;
+  const uploadedImage = body?.data?.image;
   if (typeof uploadedImage !== "string") throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
   return uploadedImage;
 }
@@ -109,6 +109,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const [savedImage, setSavedImage] = useState<{ base?: string | null; value: string } | null>(null);
   const image = savedImage && savedImage.base === user.image ? savedImage.value : user.image;
+  useEffect(() => {
+    if (savedImage && savedImage.base !== user.image) setSavedImage(null);
+  }, [savedImage, user.image]);
   const [changing, setChanging] = useState(Boolean(onSaved));
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);

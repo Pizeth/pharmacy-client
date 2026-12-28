@@ -34,6 +34,7 @@ const signupKey = (url: string) => {
     return "";
   }
 };
+const completedKey = (key: string) => `${key}:completed`;
 
 function readPendingValue(record: string | null) {
   if (!record) return null;
@@ -92,6 +93,14 @@ export async function matchesSignup(user: { id?: string | number; email?: string
     // The initiating tab may still have access to session storage.
   }
   try {
+    let completedRecord: string | null = null;
+    try {
+      completedRecord = localStorage.getItem(completedKey(key));
+    } catch {
+      // Continue with session storage when local storage is blocked.
+    }
+    const completed = readPendingValue(completedRecord);
+    if (completed) return false;
     const value = readPendingValue(pending);
     if (value) {
       if (value.startsWith("email:")) {
@@ -113,7 +122,10 @@ export async function matchesSignup(user: { id?: string | number; email?: string
 export function clearSignup(user: { email?: string }, callback = window.location.href) {
   const key = signupKey(callback);
   try {
-    if (key) localStorage.removeItem(key);
+    if (key) {
+      localStorage.removeItem(key);
+      localStorage.setItem(completedKey(key), `${Date.now() + 24 * 60 * 60 * 1000}:done`);
+    }
   } catch {
     // Tab storage can still be cleared independently.
   }

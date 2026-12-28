@@ -29,7 +29,12 @@ export function useGravatarLookup(email: string | undefined, attempt = 0) {
 
   useEffect(() => {
     setMatch(null);
-    return validEmail && typeof AbortController !== "undefined" ? startLookup() : undefined;
+    if (!validEmail) return undefined;
+    if (typeof AbortController === "undefined") {
+      setMatch({ email: validEmail, failed: true });
+      return undefined;
+    }
+    return startLookup();
 
     function startLookup() {
       const controller = new AbortController();
