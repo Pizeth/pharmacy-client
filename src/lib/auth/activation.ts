@@ -94,8 +94,14 @@ export async function matchesSignup(user: { id?: string | number; email?: string
   try {
     const value = readPendingValue(pending);
     if (value) {
-      if (value.startsWith("email:")) return Boolean(user.email && value.slice(6) === await emailDigest(user.email));
-      return user.id != null && value === String(user.id);
+      if (value.startsWith("email:")) {
+        try {
+          if (user.email) return value.slice(6) === await emailDigest(user.email);
+        } catch {
+          // Fall back to the initiating tab when Web Crypto is unavailable.
+        }
+      }
+      else return user.id != null && value === String(user.id);
     }
     const tab = readPendingValue(sessionStorage.getItem(key));
     return Boolean(tab && tab === user.email?.trim().toLowerCase());

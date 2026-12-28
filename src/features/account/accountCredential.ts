@@ -27,7 +27,7 @@ export async function resolveAccountCredential(userId: string | number, signal: 
   const bearerSession = bearer?.user ? bearer : null;
   const session = bearerSession ?? await readSession(signal);
   const verifiedToken = bearerSession ? stored : session?.session?.token;
-  if (String(session?.user?.id) !== String(userId) || !verifiedToken) {
+  if (session?.user?.id == null || String(userId).trim() === "" || String(session.user.id) !== String(userId) || !verifiedToken) {
     throw new Error("Your session changed. Sign in again to continue.");
   }
   return verifiedToken;
