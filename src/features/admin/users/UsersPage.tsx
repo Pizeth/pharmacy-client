@@ -56,10 +56,10 @@ export function UsersPage() {
       canDelete: record => String(record.id) !== String(access.data?.id),
     }),
     ...([
-      ["role", (user: AdminUser) => canChangeRole && user.id !== String(actorId)],
-      ["ban", (user: AdminUser) => canBan && !user.banned && user.id !== String(actorId)],
-      ["unban", (user: AdminUser) => canBan && user.banned === true && user.id !== String(actorId)],
-      ["revoke", (user: AdminUser) => canRevoke && user.id !== String(actorId)],
+      ["role", (user: AdminUser) => canChangeRole && String(user.id) !== String(actorId)],
+      ["ban", (user: AdminUser) => canBan && !user.banned && String(user.id) !== String(actorId)],
+      ["unban", (user: AdminUser) => canBan && user.banned === true && String(user.id) !== String(actorId)],
+      ["revoke", (user: AdminUser) => canRevoke && String(user.id) !== String(actorId)],
     ] satisfies [AccountAction, (user: AdminUser) => boolean][]).map(([action, allowed]): DataTableRowAction<AdminUser> => {
       const { icon: Icon, label } = getAccountAction(action);
       return {
