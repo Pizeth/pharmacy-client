@@ -110,6 +110,36 @@ it("reflects an externally refreshed avatar while mounted", () => {
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/new.png");
 });
 
+it("stops overriding the avatar after the parent image changes", async () => {
+  const theme = createTheme();
+  const onSaved = jest.fn();
+  const view = (image: string) => <ThemeProvider theme={theme}>
+    <AvatarSettings user={{ id: 42, name: "Disposable User", image }} onSaved={onSaved} />
+  </ThemeProvider>;
+  fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { id: 42 } }) })
+    .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ data: { image: savedImage } }) });
+  const createObjectUrl = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+  const revokeObjectUrl = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: jest.fn(() => "blob:new-avatar") });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: jest.fn() });
+  try {
+    const { rerender } = render(view("https://storage.example.com/old.png"));
+    fireEvent.change(screen.getByLabelText("Profile image file"), {
+      target: { files: [new File(["image"], "avatar.png", { type: "image/png" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+    expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", savedImage);
+    rerender(view("https://storage.example.com/external.png"));
+    expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/external.png");
+  } finally {
+    if (createObjectUrl) Object.defineProperty(URL, "createObjectURL", createObjectUrl);
+    else Reflect.deleteProperty(URL, "createObjectURL");
+    if (revokeObjectUrl) Object.defineProperty(URL, "revokeObjectURL", revokeObjectUrl);
+    else Reflect.deleteProperty(URL, "revokeObjectURL");
+  }
+});
+
 it("does not upload a remote avatar after the initiating session changes", async () => {
   const onSaved = mount();
   fetchMock.mockImplementationOnce(() => {

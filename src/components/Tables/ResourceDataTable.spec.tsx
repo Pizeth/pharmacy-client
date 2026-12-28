@@ -3,14 +3,18 @@ import { useEffect } from "react";
 import { ResourceDataTable } from "./ResourceDataTable";
 import { createMuiDataTableColumnHelper, useMuiDataTable } from "@/components/DataTable/mui/table";
 import type { MuiDataTableInstance } from "@/components/DataTable/mui/table";
+import type { DataTableRowAction } from "@/components/DataTable";
 const helper = createMuiDataTableColumnHelper<{ id: string; name: string }>();
 const columns = helper.columns([helper.accessor("name", { header: "Name" })]);
 const data = [{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }];
+const footerActions: DataTableRowAction<(typeof data)[number]>[] = [{
+  id: "edit", label: "Edit", renderIcon: () => <span data-testid="edit-selected-icon" />, onClick: jest.fn(),
+}];
 let api: MuiDataTableInstance<{ id: string; name: string }>;
-function Fixture({ loading = false, onViewRecord, flip = false }: { flip?: boolean; loading?: boolean; onViewRecord?: (record: { id: string; name: string }) => void }) {
+function Fixture({ loading = false, onViewRecord, flip = false, withFooterActions = false }: { flip?: boolean; loading?: boolean; withFooterActions?: boolean; onViewRecord?: (record: { id: string; name: string }) => void }) {
   const table = useMuiDataTable({ data, columns, getRowId: row => row.id, enableGlobalFilter: true, enableRowSelection: true, getRowCanExpand: () => true });
   useEffect(() => { api = table; }, [table]);
-  return <ResourceDataTable resourceId="test/resource-standard" onViewRecord={onViewRecord} loading={loading} loadingMessage="Loading test records…" table={table} card={{ detailMode: flip ? "flip" : "inline", flip: { flipOnHover: false }, renderDetail: () => "Expanded details", enableExpansion: true, enableSelection: true, renderHeader: ({ row }) => row.original.name, renderBody: ({ row }) => row.original.name }} />;
+  return <ResourceDataTable resourceId="test/resource-standard" onViewRecord={onViewRecord} loading={loading} loadingMessage="Loading test records…" table={table} footerRowActions={withFooterActions ? footerActions : undefined} card={{ detailMode: flip ? "flip" : "inline", flip: { flipOnHover: false }, renderDetail: () => "Expanded details", enableExpansion: true, enableSelection: true, renderHeader: ({ row }) => row.original.name, renderBody: ({ row }) => row.original.name }} />;
 }
 beforeEach(() => localStorage.clear());
 it("opens the browser print dialog from the shared toolbar", () => {
@@ -41,6 +45,13 @@ it("keeps the default clear-selection control for selectable resources", () => {
   act(() => { api.setRowSelection({ a: true }); });
   fireEvent.click(screen.getByRole("button", { name: "Clear all selected rows" }));
   expect(api.store.get().rowSelection).toEqual({});
+});
+
+it("keeps footer action icons visible when multiple rows disable the action", () => {
+  render(<Fixture withFooterActions />);
+  act(() => { api.setRowSelection({ a: true, b: true }); });
+  expect(screen.getByRole("button", { name: "Edit selected for 2 selected rows" })).toBeDisabled();
+  expect(screen.getByTestId("edit-selected-icon")).toBeInTheDocument();
 });
 
 it("defaults to cards on small screens and permits a manual table switch", () => {

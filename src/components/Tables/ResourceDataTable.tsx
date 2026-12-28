@@ -18,8 +18,8 @@ function selectedRecordActions<TData extends RowData>(actions: readonly DataTabl
       label: action.id === "edit" ? "Edit selected" : "Delete selected",
       color: action.color === "default" ? "inherit" : action.color ?? "inherit",
       renderIcon: context => {
-        const row = selected(context);
-        return row && action.renderIcon?.(row);
+        const row = context.selectedRows[0];
+        return row ? action.renderIcon?.({ table: context.table, row }) : undefined;
       },
       isHidden: context => {
         const row = selected(context);
