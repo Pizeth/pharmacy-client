@@ -121,6 +121,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const imageUrl = parseImageUrl(urlInput);
+  const hasUrlInput = urlInput.trim().length > 0;
   useEffect(() => {
     if (!afterSignup || image || avatarChosen.current) return;
     const draft = readSignupAvatar(user.id);
@@ -185,8 +186,8 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         {(!image || changing) && (
           <Stack component="form" spacing={2} onSubmit={event => { saveAvatar(event).catch(() => undefined); }}>
             <AvatarInput seed={String(user.id)} url={urlInput} disabled={pending}
-              selectedGeneratedUrl={generated?.url} error={Boolean(urlInput && !imageUrl)}
-              helperText={urlInput && !imageUrl ? "Enter a direct HTTPS image URL." : file?.name ?? (generated ? `Selected: ${generated.style}` : imageGuidance)}
+              selectedGeneratedUrl={generated?.url} error={Boolean(hasUrlInput && !imageUrl)}
+              helperText={hasUrlInput && !imageUrl ? "Enter a direct HTTPS image URL." : file?.name ?? (generated ? `Selected: ${generated.style}` : imageGuidance)}
               onUrlChange={url => {
                 avatarChosen.current = true;
                 setUrlInput(url);

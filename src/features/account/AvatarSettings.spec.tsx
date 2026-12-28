@@ -77,6 +77,12 @@ it("keeps the link available for retry if the host blocks the download", async (
   expect(onSaved).not.toHaveBeenCalled();
 });
 
+it("does not report whitespace-only image input as an invalid URL", () => {
+  mount();
+  fireEvent.change(screen.getByRole("textbox", { name: "Profile image" }), { target: { value: "   " } });
+  expect(screen.queryByText("Enter a direct HTTPS image URL.")).not.toBeInTheDocument();
+});
+
 it("lets the owner select a public GitHub avatar before saving", async () => {
   mount();
   const avatar = "https://avatars.githubusercontent.com/u/583231?v=4";

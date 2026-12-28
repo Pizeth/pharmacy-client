@@ -33,7 +33,7 @@ export function useRegistrationAvatar(isLogin: boolean, initial?: { url: string;
     setUrl(value);
   };
   const chooseGenerated = (value: string) => {
-    chooseUrl(value);
+    chooseUrl("");
     setGenerated(value);
   };
   const chooseFile = (value: File) => {
