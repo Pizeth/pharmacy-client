@@ -32,3 +32,9 @@ it("keeps pending uploads separate across accounts", async () => {
   expect(readSignupAvatar("42")).toMatchObject({ size: file.size });
   expect(readSignupAvatar("43")).toBeNull();
 });
+
+it.each(["null", "42", "[]", "not-json"])("clears a malformed pending draft %s", raw => {
+  localStorage.setItem("razeth.signupAvatar:42", raw);
+  expect(() => { clearSignupAvatar("42"); }).not.toThrow();
+  expect(localStorage.getItem("razeth.signupAvatar:42")).toBeNull();
+});

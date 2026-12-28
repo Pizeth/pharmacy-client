@@ -52,8 +52,14 @@ export function readSignupAvatar(userId: string | number): File | null {
 export function clearSignupAvatar(userId: string | number) {
   try {
     const raw = localStorage.getItem(draftKey(userId));
-    if (raw && JSON.parse(raw).userId === String(userId)) localStorage.removeItem(draftKey(userId));
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    const storedUserId = parsed && typeof parsed === "object" && "userId" in parsed
+      ? (parsed as { userId?: unknown }).userId
+      : undefined;
+    if (storedUserId === String(userId) || storedUserId === undefined || !parsed || typeof parsed !== "object") localStorage.removeItem(draftKey(userId));
   } catch {
     // Storage may be unavailable in private browsing.
+    try { localStorage.removeItem(draftKey(userId)); } catch { /* Ignore blocked storage. */ }
   }
 }
