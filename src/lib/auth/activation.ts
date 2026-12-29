@@ -93,6 +93,13 @@ export async function matchesSignup(user: { id?: string | number; email?: string
     // The initiating tab may still have access to session storage.
   }
   try {
+    const isCompleted = () => {
+      try {
+        return Boolean(readPendingValue(localStorage.getItem(completedKey(key))));
+      } catch {
+        return false;
+      }
+    };
     let completedRecord: string | null = null;
     try {
       completedRecord = localStorage.getItem(completedKey(key));
@@ -105,7 +112,10 @@ export async function matchesSignup(user: { id?: string | number; email?: string
     if (value) {
       if (value.startsWith("email:")) {
         try {
-          if (user.email) return value.slice(6) === await emailDigest(user.email);
+          if (user.email) {
+            const matches = value.slice(6) === await emailDigest(user.email);
+            return matches && !isCompleted();
+          }
         } catch {
           // Fall back to the initiating tab when Web Crypto is unavailable.
         }

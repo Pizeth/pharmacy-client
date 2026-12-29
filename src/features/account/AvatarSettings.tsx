@@ -72,7 +72,7 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
     });
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
-    throw new Error("Could not reach the server to save your avatar. Check your connection and try again.");
+    throw new Error("Your avatar may have been saved. Reload the page and check your avatar before retrying.");
   }
   if (!response.ok) throw new Error("Could not save your avatar. Try again or choose another image.");
   const body: { data?: { image?: unknown } } | null = await response.json().catch(() => {
@@ -115,7 +115,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
   const [savedImage, setSavedImage] = useState<{ base?: string | null; value: string } | null>(null);
   const image = savedImage && savedImage.base === user.image ? savedImage.value : user.image;
+  const userImageRef = useRef(user.image);
   useEffect(() => {
+    userImageRef.current = user.image;
     if (savedImage && savedImage.base !== user.image) setSavedImage(null);
   }, [savedImage, user.image]);
   const [changing, setChanging] = useState(Boolean(onSaved));
@@ -162,7 +164,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
-      setSavedImage({ base: user.image, value: uploadedImage });
+      setSavedImage({ base: userImageRef.current, value: uploadedImage });
       setFile(null);
       setGenerated(null);
       setUrlInput("");

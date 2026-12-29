@@ -57,7 +57,7 @@ export function clearSignupAvatar(userId: string | number) {
     const storedUserId = parsed && typeof parsed === "object" && "userId" in parsed
       ? (parsed as { userId?: unknown }).userId
       : undefined;
-    if (storedUserId === String(userId) || storedUserId === undefined || !parsed || typeof parsed !== "object") localStorage.removeItem(draftKey(userId));
+    if (typeof storedUserId !== "string" || storedUserId === String(userId)) localStorage.removeItem(draftKey(userId));
   } catch {
     // Storage may be unavailable in private browsing.
     try { localStorage.removeItem(draftKey(userId)); } catch { /* Ignore blocked storage. */ }
