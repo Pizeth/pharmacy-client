@@ -114,7 +114,13 @@ export async function matchesSignup(user: { id?: string | number; email?: string
         try {
           if (user.email) {
             const matches = value.slice(6) === await emailDigest(user.email);
-            return matches && readPendingValue(pending) === value && !isCompleted();
+            let latestPending = pending;
+            try {
+              latestPending = localStorage.getItem(key);
+            } catch {
+              // Keep the value captured before the digest when storage is unavailable.
+            }
+            return matches && readPendingValue(latestPending) === value && !isCompleted();
           }
         } catch {
           // Fall back to the initiating tab when Web Crypto is unavailable.
