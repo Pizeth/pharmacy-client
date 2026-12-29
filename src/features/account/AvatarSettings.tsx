@@ -60,14 +60,20 @@ export async function saveCurrentAvatar(file: File | null | undefined, sourceUrl
   form.append("avatar", avatar);
   const token = await resolveAccountCredential(userId, signal);
   if (signal.aborted) throw new DOMException("Avatar save aborted.", "AbortError");
-  const response = await fetch(new URL("/api/account/settings/avatar", API_URL), {
-    method: "PATCH",
-    redirect: "error",
-    credentials: "omit",
-    signal,
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
+  let response: Response;
+  try {
+    response = await fetch(new URL("/api/account/settings/avatar", API_URL), {
+      method: "PATCH",
+      redirect: "error",
+      credentials: "omit",
+      signal,
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new Error("Could not reach the server to save your avatar. Check your connection and try again.");
+  }
   if (!response.ok) throw new Error("Could not save your avatar. Try again or choose another image.");
   const body: { data?: { image?: unknown } } | null = await response.json().catch(() => {
     throw new Error("The upload response was incomplete. Reload the page to check your avatar.");
