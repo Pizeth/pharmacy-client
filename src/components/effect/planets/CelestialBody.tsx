@@ -104,17 +104,28 @@ const FallbackSvg = styled("svg", {
   overflow: "visible",
 }));
 
-const FALLBACK_BASE_COLORS: Record<CelestialBodyKind, string> = {
-  sun: "#ff7b1c",
-  mercury: "#8a857e",
-  venus: "#dfb772",
-  moon: "#8c8e94",
-  mars: "#b44f2c",
-  jupiter: "#c8a47c",
-  saturn: "#d6be8a",
-  uranus: "#88dce6",
-  neptune: "#2f62d6",
-};
+function getFallbackBaseColor(bodyKind: CelestialBodyKind): string {
+  switch (bodyKind) {
+    case "sun":
+      return "#ff7b1c";
+    case "mercury":
+      return "#5f5c58";
+    case "venus":
+      return "#dfb772";
+    case "moon":
+      return "#8c8e94";
+    case "mars":
+      return "#b44f2c";
+    case "jupiter":
+      return "#c8a47c";
+    case "saturn":
+      return "#d6be8a";
+    case "uranus":
+      return "#88dce6";
+    case "neptune":
+      return "#2858c8";
+  }
+}
 
 interface FallbackDefsProps {
   clipId: string;
@@ -283,7 +294,7 @@ function CelestialSvgFallback({
           cx="50"
           cy="50"
           r={hasRings ? 26 : 48}
-          fill={FALLBACK_BASE_COLORS[bodyKind]}
+          fill={getFallbackBaseColor(bodyKind)}
         />
         {textureUrl && (
           <rect
@@ -316,6 +327,10 @@ interface TextureLifecycleState {
   webglUnavailable: boolean;
   texturesReady: boolean;
 }
+
+const MAX_PITCH_RAD = 1.35;
+const INERTIA_DECAY = 5.4;
+const INERTIA_STOP_EPS = 0.002;
 
 function CelestialBody({
   bodyKind,
@@ -364,9 +379,12 @@ function CelestialBody({
     rotationRad: -initialLongitude * DEG_TO_RAD,
     timeSec: 0,
     pitchOffsetRad: 0,
+    velLon: 0,
+    velPitch: 0,
     dragActive: false,
     lastPointerX: 0,
     lastPointerY: 0,
+    lastPointerTime: 0,
     readyBlend: textureUrl === null ? 1 : 0,
   });
 
@@ -467,30 +485,62 @@ function CelestialBody({
       const cfg = configRef.current;
       const st = stateRef.current;
 
-      if (!cfg.effectivePaused && !st.dragActive) {
-        const omega =
-          cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
-        st.rotationRad = (st.rotationRad + omega * dt) % TWO_PI;
-        st.timeSec += dt;
+      if (!st.dragActive) {
+        // Apply smooth inertial coast after pointer release
+        if (
+          Math.abs(st.velLon) > INERTIA_STOP_EPS ||
+          Math.abs(st.velPitch) > INERTIA_STOP_EPS
+        ) {
+          st.rotationRad = (st.rotationRad + st.velLon * dt) % TWO_PI;
+          st.pitchOffsetRad = Math.max(
+            -MAX_PITCH_RAD,
+            Math.min(MAX_PITCH_RAD, st.pitchOffsetRad + st.velPitch * dt),
+          );
+          const damping = Math.exp(-dt * INERTIA_DECAY);
+          st.velLon *= damping;
+          st.velPitch *= damping;
+        } else {
+          st.velLon = 0;
+          st.velPitch = 0;
+        }
+
+        if (!cfg.effectivePaused) {
+          const omega =
+            cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
+          st.rotationRad = (st.rotationRad + omega * dt) % TWO_PI;
+          st.timeSec += dt;
+        }
       }
 
       if (controller.isTexturesLoaded() && st.readyBlend < 1) {
         st.readyBlend = Math.min(1, st.readyBlend + dt * 3.5);
       }
 
+      const clampedPitchRad = Math.max(
+        -MAX_PITCH_RAD,
+        Math.min(
+          MAX_PITCH_RAD,
+          cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        ),
+      );
+
       controller.render({
         bodyKind: cfg.bodyKind,
         rotationRad: st.rotationRad,
         timeSec: st.timeSec,
         axialTiltRad: cfg.axialTilt * DEG_TO_RAD,
-        pitchRad: cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        pitchRad: clampedPitchRad,
         sunDirection: cfg.sunDirection,
         texturesReady: st.readyBlend,
       });
 
+      const isCoasting =
+        Math.abs(st.velLon) > INERTIA_STOP_EPS ||
+        Math.abs(st.velPitch) > INERTIA_STOP_EPS;
       const needsContinuousFrames =
         !cfg.effectivePaused ||
         st.dragActive ||
+        isCoasting ||
         (controller.isTexturesLoaded() && st.readyBlend < 1);
 
       if (needsContinuousFrames) {
@@ -561,8 +611,11 @@ function CelestialBody({
       if (!interactive || webglUnavailable) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       stateRef.current.dragActive = true;
+      stateRef.current.velLon = 0;
+      stateRef.current.velPitch = 0;
       stateRef.current.lastPointerX = event.clientX;
       stateRef.current.lastPointerY = event.clientY;
+      stateRef.current.lastPointerTime = performance.now();
       scheduleFrameRef.current();
     },
     [interactive, webglUnavailable],
@@ -573,16 +626,40 @@ function CelestialBody({
       if (!interactive || webglUnavailable || !stateRef.current.dragActive) {
         return;
       }
+      const now = performance.now();
+      const dtSec = Math.max(0.008, (now - stateRef.current.lastPointerTime) / 1000);
       const dx = event.clientX - stateRef.current.lastPointerX;
       const dy = event.clientY - stateRef.current.lastPointerY;
       stateRef.current.lastPointerX = event.clientX;
       stateRef.current.lastPointerY = event.clientY;
+      stateRef.current.lastPointerTime = now;
 
-      stateRef.current.rotationRad += dx * 0.0055;
+      // Scale radians to the planet's on-screen radius so surface tracks 1:1 under cursor
+      const rect = stageRef.current?.getBoundingClientRect();
+      const minDim = rect ? Math.min(rect.width, rect.height) : 0;
+      const radPerPx = minDim > 40 ? 2.4 / minDim : 0.0075;
+
+      // Project screen drag into the planet's tilted roll axis so dragging always follows the cursor
+      const tiltRad = configRef.current.axialTilt * DEG_TO_RAD;
+      const cosT = Math.cos(tiltRad);
+      const sinT = Math.sin(tiltRad);
+      const dLon = (dx * cosT + dy * sinT) * radPerPx;
+      const dPitch = (-dx * sinT + dy * cosT) * radPerPx * 0.9;
+
+      stateRef.current.rotationRad =
+        (stateRef.current.rotationRad + dLon) % TWO_PI;
       stateRef.current.pitchOffsetRad = Math.max(
-        -0.85,
-        Math.min(0.85, stateRef.current.pitchOffsetRad + dy * 0.0045),
+        -MAX_PITCH_RAD,
+        Math.min(MAX_PITCH_RAD, stateRef.current.pitchOffsetRad + dPitch),
       );
+
+      // Exponentially smoothed release velocity for natural inertial coast
+      const instVelLon = Math.max(-5.5, Math.min(5.5, dLon / dtSec));
+      const instVelPitch = Math.max(-4.0, Math.min(4.0, dPitch / dtSec));
+      stateRef.current.velLon = stateRef.current.velLon * 0.45 + instVelLon * 0.55;
+      stateRef.current.velPitch =
+        stateRef.current.velPitch * 0.45 + instVelPitch * 0.55;
+
       scheduleFrameRef.current();
     },
     [interactive, webglUnavailable],
@@ -597,6 +674,11 @@ function CelestialBody({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
       stateRef.current.dragActive = false;
+      // Clear velocity if the user paused their pointer before releasing
+      if (performance.now() - stateRef.current.lastPointerTime > 80) {
+        stateRef.current.velLon = 0;
+        stateRef.current.velPitch = 0;
+      }
       scheduleFrameRef.current();
     },
     [interactive, webglUnavailable],

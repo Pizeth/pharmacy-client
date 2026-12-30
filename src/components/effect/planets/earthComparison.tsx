@@ -243,27 +243,37 @@ const CardTitle = styled("div", {
 
 type BadgeTone = "star" | "svg" | "webgl" | "rocky" | "ice";
 
-const BADGE_STYLES: Record<BadgeTone, { bg: string; fg: string }> = {
-  star: { bg: "rgba(251, 146, 60, 0.2)", fg: "#fb923c" },
-  svg: { bg: "rgba(52, 211, 153, 0.18)", fg: "#34d399" },
-  webgl: { bg: "rgba(56, 189, 248, 0.18)", fg: "#38bdf8" },
-  rocky: { bg: "rgba(245, 158, 11, 0.18)", fg: "#fbbf24" },
-  ice: { bg: "rgba(103, 232, 249, 0.18)", fg: "#67e8f9" },
-};
+function getBadgeColors(tone: BadgeTone): { bg: string; fg: string } {
+  switch (tone) {
+    case "star":
+      return { bg: "rgba(251, 146, 60, 0.2)", fg: "#fb923c" };
+    case "svg":
+      return { bg: "rgba(52, 211, 153, 0.18)", fg: "#34d399" };
+    case "webgl":
+      return { bg: "rgba(56, 189, 248, 0.18)", fg: "#38bdf8" };
+    case "rocky":
+      return { bg: "rgba(245, 158, 11, 0.18)", fg: "#fbbf24" };
+    case "ice":
+      return { bg: "rgba(103, 232, 249, 0.18)", fg: "#67e8f9" };
+  }
+}
 
 const Badge = styled("span", {
   name: PREFIX,
   slot: "Badge",
   shouldForwardProp: (prop: string) => prop !== "tone",
-})<{ tone: BadgeTone }>(({ tone }) => ({
-  fontSize: "0.68rem",
-  fontWeight: 600,
-  padding: "2px 8px",
-  borderRadius: 999,
-  letterSpacing: "0.02em",
-  backgroundColor: BADGE_STYLES[tone].bg,
-  color: BADGE_STYLES[tone].fg,
-}));
+})<{ tone: BadgeTone }>(({ tone }) => {
+  const colors = getBadgeColors(tone);
+  return {
+    fontSize: "0.68rem",
+    fontWeight: 600,
+    padding: "2px 8px",
+    borderRadius: 999,
+    letterSpacing: "0.02em",
+    backgroundColor: colors.bg,
+    color: colors.fg,
+  };
+});
 
 const TechMeta = styled("span", {
   name: PREFIX,
@@ -389,7 +399,9 @@ function ComparisonControlSliders({
           max={180}
           step={1}
           value={sunAngleDeg}
-          onChange={(event) => onSunAngleChange(Number(event.target.value))}
+          onChange={(event) => {
+            onSunAngleChange(Number(event.target.value));
+          }}
           aria-label="Sun angle in degrees"
         />
         <Readout>{sunAngleDeg}°</Readout>
@@ -403,7 +415,9 @@ function ComparisonControlSliders({
           max={35}
           step={0.5}
           value={axialTilt}
-          onChange={(event) => onAxialTiltChange(Number(event.target.value))}
+          onChange={(event) => {
+            onAxialTiltChange(Number(event.target.value));
+          }}
           aria-label="Axial tilt in degrees"
         />
         <Readout>{axialTilt.toFixed(1)}°</Readout>
@@ -518,15 +532,16 @@ function FullViewPlanetPanel({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (entry) {
+        for (const entry of entries) {
           setInView(entry.isIntersecting);
         }
       },
       { rootMargin: "320px 0px" },
     );
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   return (
@@ -564,8 +579,8 @@ function SolarSystemFullViewList({
         title="Sun"
         badge="G-Type Star"
         tone="star"
-        meta="4K SDO · Animated Corona & Prominences"
-        footer="Boiling 3D convective granulation · Magnetic limb prominences · Outward-streaming coronal plumes"
+        meta="4K SDO · Molten Convection · Animated Corona"
+        footer="Live bubbling cellular photosphere granulation · Turbulent plasma flow · Magnetic limb prominences & coronal plumes"
         eager
       >
         <Sun size={FULL_VIEW_PLANET_SIZE} paused={paused} interactive />
@@ -574,10 +589,10 @@ function SolarSystemFullViewList({
       <FullViewPlanetPanel
         sectionId="planet-mercury"
         title="Mercury"
-        badge="Terrestrial"
+        badge="NASA MESSENGER"
         tone="rocky"
-        meta="3D Voronoi Craters · Lommel-Seeliger"
-        footer="Multi-scale impact craters · Bright ejecta rays · Crisp infinite-zoom 3D regolith relief"
+        meta="Dark LRM · Volcanic Plains · Lommel-Seeliger"
+        footer="MESSENGER dark charcoal LRM & warm Caloris volcanic plains · Eroded craters & young ray systems · Smooth 1:1 drag"
       >
         <Mercury
           size={FULL_VIEW_PLANET_SIZE}
@@ -624,8 +639,8 @@ function SolarSystemFullViewList({
         title="Mars"
         badge="NASA MGS/Viking 4K"
         tone="rocky"
-        meta="Un-cropped 4K · Dusty Atmo · Polar Caps"
-        footer="Olympus Mons, Tharsis & Valles Marineris · Iron-oxide true-color grading · Polar CO₂ ice caps"
+        meta="Seamless 4K · Dusty Atmo · Polar Caps"
+        footer="Seamless un-cropped Mars global mosaic · Olympus Mons & Valles Marineris relief · Polar CO₂ ice caps"
       >
         <Mars
           size={FULL_VIEW_PLANET_SIZE}
@@ -654,10 +669,10 @@ function SolarSystemFullViewList({
       <FullViewPlanetPanel
         sectionId="planet-saturn"
         title="Saturn"
-        badge="Ray-Traced 3D"
+        badge="Cassini / Hubble 3D"
         tone="webgl"
-        meta="Oblate 0.902 · C/B/A Rings · Mutual Shadows"
-        footer="Polar hexagon · Cassini, Encke & Keeler divisions · Planet-on-ring and ring-on-planet shadows"
+        meta="Hexagon Vortex · Anti-Aliased D/C/B/A/F Rings"
+        footer="Cassini natural-color bands & Ribbon wave · North polar hexagon · Huygens/Encke/Keeler gaps · Mutual 3D shadows"
       >
         <Saturn
           size={FULL_VIEW_PLANET_SIZE}
@@ -670,10 +685,10 @@ function SolarSystemFullViewList({
       <FullViewPlanetPanel
         sectionId="planet-uranus"
         title="Uranus"
-        badge="Ice Giant"
+        badge="JWST NIRCam · 2024"
         tone="ice"
-        meta="97.77° Sideways Tilt · 3D Vertical Rings"
-        footer="Pale aquamarine methane bands · Summer polar hood · Epsilon/Delta/Gamma/Alpha vertical ring system"
+        meta="97.77° Tilt · Polar Cap & Storms · 13 Rings"
+        footer="JWST seasonal north polar cap & dark collar lane · Bright convective storms · Zeta through Epsilon vertical rings"
       >
         <Uranus
           size={FULL_VIEW_PLANET_SIZE}
@@ -686,10 +701,10 @@ function SolarSystemFullViewList({
       <FullViewPlanetPanel
         sectionId="planet-neptune"
         title="Neptune"
-        badge="Ice Giant"
+        badge="Voyager / JWST · 2024"
         tone="ice"
-        meta="Great Dark Spot · Methane Cirrus"
-        footer="Deep cobalt-azure methane bands · Anticyclonic Great Dark Spot · High-altitude icy cirrus streaks"
+        meta="Deep Cerulean · GDS & Wizard's Eye · Cirrus"
+        footer="Deep marine azure bands · Great Dark Spot & Scooter · JWST equatorial band & polar cloud ring · Methane cirrus"
       >
         <Neptune
           size={FULL_VIEW_PLANET_SIZE}
@@ -731,7 +746,9 @@ function EarthComparison({ planetSize = 46 }: EarthComparisonProps) {
         paused={paused}
         onSunAngleChange={setSunAngleDeg}
         onAxialTiltChange={setAxialTilt}
-        onTogglePause={() => setPaused((prev) => !prev)}
+        onTogglePause={() => {
+          setPaused((prev) => !prev);
+        }}
         onReset={handleReset}
       />
 

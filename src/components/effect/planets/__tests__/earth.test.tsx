@@ -137,13 +137,17 @@ describe("Earth and Solar System planets", () => {
     const { container, rerender, unmount } = render(
       <Earth size={80} interactive paused={false} />,
     );
-    const canvas = container.querySelector("canvas#earth") as HTMLCanvasElement;
-    const stage = canvas.parentElement as HTMLDivElement;
-    stage.setPointerCapture = jest.fn();
-    stage.releasePointerCapture = jest.fn();
-    stage.hasPointerCapture = jest.fn(() => true);
+    const canvasHtml = screen.getByRole("img", {
+      name: "Rotating planet Earth",
+    });
+    const stageHtml = canvasHtml.parentElement;
+    expect(stageHtml).not.toBeNull();
+    if (!stageHtml) return;
+    stageHtml.setPointerCapture = jest.fn();
+    stageHtml.releasePointerCapture = jest.fn();
+    stageHtml.hasPointerCapture = jest.fn(() => true);
 
-    expect(canvas).toBeInTheDocument();
+    expect(canvasHtml).toBeInTheDocument();
     expect(resizeMock).toHaveBeenCalled();
 
     for (let step = 1; step <= 6; step += 1) {
@@ -161,9 +165,21 @@ describe("Earth and Solar System planets", () => {
     expect(rafSpy.mock.calls.length).toBe(pausedCallsBefore);
 
     const rotBeforeDrag = renderMock.mock.calls.at(-1)?.[0].rotationRad;
-    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 100, clientY: 100 });
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 160, clientY: 120 });
-    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 160, clientY: 120 });
+    fireEvent.pointerDown(stageHtml, {
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(stageHtml, {
+      pointerId: 1,
+      clientX: 160,
+      clientY: 120,
+    });
+    fireEvent.pointerUp(stageHtml, {
+      pointerId: 1,
+      clientX: 160,
+      clientY: 120,
+    });
     while (rafCallbacks.length > 0) {
       rafCallbacks.shift()?.(performance.now() + 1000);
     }
@@ -175,8 +191,8 @@ describe("Earth and Solar System planets", () => {
     rerender(<Earth size={80} interactive paused={false} />);
     texturesLoaded = false;
     act(() => {
-      canvas.dispatchEvent(new Event("webglcontextlost"));
-      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      canvasHtml.dispatchEvent(new Event("webglcontextlost"));
+      canvasHtml.dispatchEvent(new Event("webglcontextrestored"));
     });
     expect(cancelSpy).toHaveBeenCalled();
 
@@ -235,13 +251,15 @@ describe("Earth and Solar System planets", () => {
       />,
     );
 
-    const canvas = container.querySelector(
-      "canvas#jupiter",
-    ) as HTMLCanvasElement;
-    const stage = canvas.parentElement as HTMLDivElement;
-    stage.setPointerCapture = jest.fn();
-    stage.releasePointerCapture = jest.fn();
-    stage.hasPointerCapture = jest.fn(() => true);
+    const canvasHtml = screen.getByRole("img", {
+      name: "Rotating planet Jupiter",
+    });
+    const stageHtml = canvasHtml.parentElement;
+    expect(stageHtml).not.toBeNull();
+    if (!stageHtml) return;
+    stageHtml.setPointerCapture = jest.fn();
+    stageHtml.releasePointerCapture = jest.fn();
+    stageHtml.hasPointerCapture = jest.fn(() => true);
 
     for (let step = 1; step <= 4; step += 1) {
       rafCallbacks.shift()?.(performance.now() + step * 100);
@@ -249,17 +267,29 @@ describe("Earth and Solar System planets", () => {
     expect(renderMock).toHaveBeenCalled();
 
     const rotBeforeDrag = renderMock.mock.calls.at(-1)?.[0].rotationRad;
-    fireEvent.pointerDown(stage, { pointerId: 2, clientX: 50, clientY: 50 });
-    fireEvent.pointerMove(stage, { pointerId: 2, clientX: 110, clientY: 70 });
-    fireEvent.pointerUp(stage, { pointerId: 2, clientX: 110, clientY: 70 });
+    fireEvent.pointerDown(stageHtml, {
+      pointerId: 2,
+      clientX: 50,
+      clientY: 50,
+    });
+    fireEvent.pointerMove(stageHtml, {
+      pointerId: 2,
+      clientX: 110,
+      clientY: 70,
+    });
+    fireEvent.pointerUp(stageHtml, {
+      pointerId: 2,
+      clientX: 110,
+      clientY: 70,
+    });
     rafCallbacks.shift()?.(performance.now() + 600);
     expect(renderMock.mock.calls.at(-1)?.[0].rotationRad).not.toBe(
       rotBeforeDrag,
     );
 
     act(() => {
-      canvas.dispatchEvent(new Event("webglcontextlost"));
-      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      canvasHtml.dispatchEvent(new Event("webglcontextlost"));
+      canvasHtml.dispatchEvent(new Event("webglcontextrestored"));
     });
     expect(cancelSpy).toHaveBeenCalled();
 

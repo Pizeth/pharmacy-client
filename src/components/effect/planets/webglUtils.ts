@@ -71,7 +71,7 @@ export function linkWebGLProgram(
     return null;
   }
 
-  const program = gl.createProgram();
+  const program: WebGLProgram | null = gl.createProgram();
   if (!program) {
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
@@ -174,7 +174,7 @@ export function createPlaceholderTexture(
   gl: WebGLContext,
   rgba: readonly [number, number, number, number],
 ): WebGLTexture | null {
-  const tex = gl.createTexture();
+  const tex: WebGLTexture | null = gl.createTexture();
   if (!tex) return null;
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(
