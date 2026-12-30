@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Saturn from "@/components/effect/planets/saturn";
-import Earth from "@/components/effect/planets/earth";
+import EarthComparison from "@/components/effect/planets/earthComparison";
 import Moon from "@/components/effect/planets/moon";
 import Mars from "@/components/effect/planets/mars";
 import Jupyter from "@/components/effect/planets/jupiter";
@@ -133,7 +133,7 @@ export function NotFoundUI() {
         {/* <TestPlanet /> */}
         {/* <Sun /> */}
         {/* <Moon /> */}
-        <Earth size={100} />
+        <EarthComparison planetSize={36} />
         {/* <div
           style={{
             position: "absolute",
@@ -149,7 +149,7 @@ export function NotFoundUI() {
         <Earth />
       </div> */}
       {/* Text Content */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center pt-60 px-4 text-center z-20">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-60 px-4 text-center z-20">
         {/* <h1 className="mb-2 text-7xl font-bold text-white tracking-tighter drop-shadow-lg">
           404
         </h1> */}
