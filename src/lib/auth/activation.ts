@@ -114,11 +114,12 @@ export async function matchesSignup(user: { id?: string | number; email?: string
         try {
           if (user.email) {
             const matches = value.slice(6) === await emailDigest(user.email);
-            let latestPending = pending;
+            let latestPending: string | null;
             try {
               latestPending = localStorage.getItem(key);
             } catch {
-              // Keep the value captured before the digest when storage is unavailable.
+              // Fail closed rather than accepting a cached record when storage becomes unreadable.
+              return false;
             }
             return matches && readPendingValue(latestPending) === value && !isCompleted();
           }

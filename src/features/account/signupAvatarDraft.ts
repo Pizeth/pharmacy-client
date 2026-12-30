@@ -52,7 +52,7 @@ export function readSignupAvatar(userId: string | number): File | null {
 export function clearSignupAvatar(userId: string | number) {
   try {
     const raw = localStorage.getItem(draftKey(userId));
-    if (raw) localStorage.removeItem(draftKey(userId));
+    if (raw !== null) localStorage.removeItem(draftKey(userId));
   } catch {
     // Storage may be unavailable in private browsing.
     try { localStorage.removeItem(draftKey(userId)); } catch { /* Ignore blocked storage. */ }
