@@ -286,7 +286,8 @@ export const authProvider: AuthProvider = {
     try {
       const { data: session, error } = await authClient.getSession();
 
-      if (error || !session?.user) return null;
+      if (error) throw error;
+      if (!session?.user) return null;
       const user = session.user as ClientUser;
 
       return {
