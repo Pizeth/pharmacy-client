@@ -10,7 +10,13 @@ import {
 } from "./celestialRenderer";
 import { computeSvgLightingGeometry } from "./earthSvg";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
-import { computePlanetCanvasSide } from "./webglUtils";
+import {
+  clampPlanetPitch,
+  computePlanetCanvasSide,
+  PLANET_INERTIA_DECAY,
+  PLANET_INERTIA_STOP_EPS,
+  projectPlanetDragDelta,
+} from "./webglUtils";
 
 const PREFIX = "RazethCelestialBody";
 const DEG_TO_RAD = Math.PI / 180;
@@ -124,6 +130,8 @@ function getFallbackBaseColor(bodyKind: CelestialBodyKind): string {
       return "#88dce6";
     case "neptune":
       return "#2858c8";
+    default:
+      return "#8c8e94";
   }
 }
 
@@ -151,36 +159,38 @@ function CelestialFallbackDefs({
       <clipPath id={clipId}>
         <circle cx="50" cy="50" r={hasRings ? 26 : 48} />
       </clipPath>
-      <filter
-        id={warpId}
-        x="0"
-        y="0"
-        width="100"
-        height="100"
-        filterUnits="userSpaceOnUse"
-        primitiveUnits="userSpaceOnUse"
-        colorInterpolationFilters="sRGB"
-      >
-        <feImage
-          href={PLANET_TEXTURE_URLS.sphereDisplace}
+      <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5.5" />
+      </filter>
+      {textureUrl && (
+        <filter
+          id={warpId}
           x="0"
           y="0"
           width="100"
           height="100"
-          preserveAspectRatio="none"
-          result="sphereMap"
-        />
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="sphereMap"
-          scale="84"
-          xChannelSelector="R"
-          yChannelSelector="G"
-        />
-      </filter>
-      <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="5.5" />
-      </filter>
+          filterUnits="userSpaceOnUse"
+          primitiveUnits="userSpaceOnUse"
+          colorInterpolationFilters="sRGB"
+        >
+          <feImage
+            href={PLANET_TEXTURE_URLS.sphereDisplace}
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            preserveAspectRatio="none"
+            result="sphereMap"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="sphereMap"
+            scale="84"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      )}
       {textureUrl && (
         <pattern
           id={patId}
@@ -327,10 +337,6 @@ interface TextureLifecycleState {
   webglUnavailable: boolean;
   texturesReady: boolean;
 }
-
-const MAX_PITCH_RAD = 1.35;
-const INERTIA_DECAY = 5.4;
-const INERTIA_STOP_EPS = 0.002;
 
 function CelestialBody({
   bodyKind,
@@ -486,17 +492,15 @@ function CelestialBody({
       const st = stateRef.current;
 
       if (!st.dragActive) {
-        // Apply smooth inertial coast after pointer release
         if (
-          Math.abs(st.velLon) > INERTIA_STOP_EPS ||
-          Math.abs(st.velPitch) > INERTIA_STOP_EPS
+          Math.abs(st.velLon) > PLANET_INERTIA_STOP_EPS ||
+          Math.abs(st.velPitch) > PLANET_INERTIA_STOP_EPS
         ) {
           st.rotationRad = (st.rotationRad + st.velLon * dt) % TWO_PI;
-          st.pitchOffsetRad = Math.max(
-            -MAX_PITCH_RAD,
-            Math.min(MAX_PITCH_RAD, st.pitchOffsetRad + st.velPitch * dt),
+          st.pitchOffsetRad = clampPlanetPitch(
+            st.pitchOffsetRad + st.velPitch * dt,
           );
-          const damping = Math.exp(-dt * INERTIA_DECAY);
+          const damping = Math.exp(-dt * PLANET_INERTIA_DECAY);
           st.velLon *= damping;
           st.velPitch *= damping;
         } else {
@@ -516,27 +520,21 @@ function CelestialBody({
         st.readyBlend = Math.min(1, st.readyBlend + dt * 3.5);
       }
 
-      const clampedPitchRad = Math.max(
-        -MAX_PITCH_RAD,
-        Math.min(
-          MAX_PITCH_RAD,
-          cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
-        ),
-      );
-
       controller.render({
         bodyKind: cfg.bodyKind,
         rotationRad: st.rotationRad,
         timeSec: st.timeSec,
         axialTiltRad: cfg.axialTilt * DEG_TO_RAD,
-        pitchRad: clampedPitchRad,
+        pitchRad: clampPlanetPitch(
+          cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        ),
         sunDirection: cfg.sunDirection,
         texturesReady: st.readyBlend,
       });
 
       const isCoasting =
-        Math.abs(st.velLon) > INERTIA_STOP_EPS ||
-        Math.abs(st.velPitch) > INERTIA_STOP_EPS;
+        Math.abs(st.velLon) > PLANET_INERTIA_STOP_EPS ||
+        Math.abs(st.velPitch) > PLANET_INERTIA_STOP_EPS;
       const needsContinuousFrames =
         !cfg.effectivePaused ||
         st.dragActive ||
@@ -627,36 +625,33 @@ function CelestialBody({
         return;
       }
       const now = performance.now();
-      const dtSec = Math.max(0.008, (now - stateRef.current.lastPointerTime) / 1000);
+      const dtSec = Math.max(
+        0.008,
+        (now - stateRef.current.lastPointerTime) / 1000,
+      );
       const dx = event.clientX - stateRef.current.lastPointerX;
       const dy = event.clientY - stateRef.current.lastPointerY;
       stateRef.current.lastPointerX = event.clientX;
       stateRef.current.lastPointerY = event.clientY;
       stateRef.current.lastPointerTime = now;
 
-      // Scale radians to the planet's on-screen radius so surface tracks 1:1 under cursor
-      const rect = stageRef.current?.getBoundingClientRect();
-      const minDim = rect ? Math.min(rect.width, rect.height) : 0;
-      const radPerPx = minDim > 40 ? 2.4 / minDim : 0.0075;
-
-      // Project screen drag into the planet's tilted roll axis so dragging always follows the cursor
-      const tiltRad = configRef.current.axialTilt * DEG_TO_RAD;
-      const cosT = Math.cos(tiltRad);
-      const sinT = Math.sin(tiltRad);
-      const dLon = (dx * cosT + dy * sinT) * radPerPx;
-      const dPitch = (-dx * sinT + dy * cosT) * radPerPx * 0.9;
+      const { dLon, dPitch } = projectPlanetDragDelta(
+        dx,
+        dy,
+        configRef.current.axialTilt,
+        stageRef.current?.getBoundingClientRect(),
+      );
 
       stateRef.current.rotationRad =
         (stateRef.current.rotationRad + dLon) % TWO_PI;
-      stateRef.current.pitchOffsetRad = Math.max(
-        -MAX_PITCH_RAD,
-        Math.min(MAX_PITCH_RAD, stateRef.current.pitchOffsetRad + dPitch),
+      stateRef.current.pitchOffsetRad = clampPlanetPitch(
+        stateRef.current.pitchOffsetRad + dPitch,
       );
 
-      // Exponentially smoothed release velocity for natural inertial coast
       const instVelLon = Math.max(-5.5, Math.min(5.5, dLon / dtSec));
       const instVelPitch = Math.max(-4.0, Math.min(4.0, dPitch / dtSec));
-      stateRef.current.velLon = stateRef.current.velLon * 0.45 + instVelLon * 0.55;
+      stateRef.current.velLon =
+        stateRef.current.velLon * 0.45 + instVelLon * 0.55;
       stateRef.current.velPitch =
         stateRef.current.velPitch * 0.45 + instVelPitch * 0.55;
 

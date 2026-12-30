@@ -54,6 +54,10 @@ export function compileWebGLShader(
   return shader;
 }
 
+function toNullable<T>(value: T | null | undefined): T | null {
+  return value ?? null;
+}
+
 export function linkWebGLProgram(
   gl: WebGLContext,
   vertexSource: string,
@@ -71,7 +75,7 @@ export function linkWebGLProgram(
     return null;
   }
 
-  const program: WebGLProgram | null = gl.createProgram();
+  const program = toNullable(gl.createProgram());
   if (!program) {
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
@@ -174,7 +178,7 @@ export function createPlaceholderTexture(
   gl: WebGLContext,
   rgba: readonly [number, number, number, number],
 ): WebGLTexture | null {
-  const tex: WebGLTexture | null = gl.createTexture();
+  const tex = toNullable(gl.createTexture());
   if (!tex) return null;
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(
@@ -281,6 +285,9 @@ export function resizeWebGLCanvas(
 }
 
 const MAX_BACKING_SIDE = 2400;
+export const MAX_PLANET_PITCH_RAD = 1.35;
+export const PLANET_INERTIA_DECAY = 5.4;
+export const PLANET_INERTIA_STOP_EPS = 0.002;
 
 /**
  * Computes crisp canvas backing resolution up to 3x DPR (capped at 2400px) so
@@ -290,4 +297,34 @@ export function computePlanetCanvasSide(rect: DOMRect): number {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const side = Math.round(Math.min(rect.width, rect.height) * dpr);
   return Math.max(1, Math.min(MAX_BACKING_SIDE, side));
+}
+
+export interface ProjectedDragDelta {
+  dLon: number;
+  dPitch: number;
+}
+
+/**
+ * Projects screen-space pointer movement into a tilted planet's longitude & pitch
+ * deltas, scaled 1:1 to the rendered stage radius.
+ */
+export function projectPlanetDragDelta(
+  dx: number,
+  dy: number,
+  axialTiltDeg: number,
+  stageRect: DOMRect | undefined,
+): ProjectedDragDelta {
+  const minDim = stageRect ? Math.min(stageRect.width, stageRect.height) : 0;
+  const radPerPx = minDim > 40 ? 2.4 / minDim : 0.0075;
+  const tiltRad = (axialTiltDeg * Math.PI) / 180;
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  return {
+    dLon: (dx * cosT + dy * sinT) * radPerPx,
+    dPitch: (-dx * sinT + dy * cosT) * radPerPx * 0.9,
+  };
+}
+
+export function clampPlanetPitch(pitchRad: number): number {
+  return Math.max(-MAX_PLANET_PITCH_RAD, Math.min(MAX_PLANET_PITCH_RAD, pitchRad));
 }

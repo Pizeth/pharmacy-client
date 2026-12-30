@@ -8,7 +8,13 @@ import {
 } from "./earthRenderer";
 import EarthSvg from "./earthSvg";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
-import { computePlanetCanvasSide } from "./webglUtils";
+import {
+  clampPlanetPitch,
+  computePlanetCanvasSide,
+  PLANET_INERTIA_DECAY,
+  PLANET_INERTIA_STOP_EPS,
+  projectPlanetDragDelta,
+} from "./webglUtils";
 
 const PREFIX = "RazethPlanetEarth";
 const DEG_TO_RAD = Math.PI / 180;
@@ -36,7 +42,7 @@ export interface EarthProps {
   paused?: boolean;
   /** Optional pointer drag to spin the globe interactively (WebGL mode). */
   interactive?: boolean;
-  /** Rendering engine preference: "auto" uses WebGL with improved SVG+feDisplacementMap fallback. */
+  /** Rendering engine preference: "auto" or "webgl" uses WebGL with SVG fallback if unavailable. */
   renderer?: "auto" | "webgl" | "svg";
   className?: string;
 }
@@ -112,8 +118,7 @@ function Earth({
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const effectivePaused = paused || prefersReducedMotion;
-  const useSvg =
-    renderer === "svg" || (renderer === "auto" && webglUnavailable);
+  const useSvg = renderer === "svg" || webglUnavailable;
 
   const configRef = useRef({
     rotationDuration,
@@ -128,9 +133,12 @@ function Earth({
     rotationRad: -initialLongitude * DEG_TO_RAD,
     cloudRotationRad: -(initialLongitude - 14) * DEG_TO_RAD,
     pitchOffsetRad: 0,
+    velLon: 0,
+    velPitch: 0,
     dragActive: false,
     lastPointerX: 0,
     lastPointerY: 0,
+    lastPointerTime: 0,
     readyBlend: 0,
   });
 
@@ -220,13 +228,32 @@ function Earth({
       const cfg = configRef.current;
       const st = stateRef.current;
 
-      if (!cfg.effectivePaused && !st.dragActive) {
-        const groundOmega =
-          cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
-        const cloudOmega =
-          cfg.cloudDuration > 0 ? TWO_PI / cfg.cloudDuration : 0;
-        st.rotationRad = (st.rotationRad + groundOmega * dt) % TWO_PI;
-        st.cloudRotationRad = (st.cloudRotationRad + cloudOmega * dt) % TWO_PI;
+      if (!st.dragActive) {
+        if (
+          Math.abs(st.velLon) > PLANET_INERTIA_STOP_EPS ||
+          Math.abs(st.velPitch) > PLANET_INERTIA_STOP_EPS
+        ) {
+          st.rotationRad = (st.rotationRad + st.velLon * dt) % TWO_PI;
+          st.cloudRotationRad = (st.cloudRotationRad + st.velLon * dt) % TWO_PI;
+          st.pitchOffsetRad = clampPlanetPitch(
+            st.pitchOffsetRad + st.velPitch * dt,
+          );
+          const damping = Math.exp(-dt * PLANET_INERTIA_DECAY);
+          st.velLon *= damping;
+          st.velPitch *= damping;
+        } else {
+          st.velLon = 0;
+          st.velPitch = 0;
+        }
+
+        if (!cfg.effectivePaused) {
+          const groundOmega =
+            cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
+          const cloudOmega =
+            cfg.cloudDuration > 0 ? TWO_PI / cfg.cloudDuration : 0;
+          st.rotationRad = (st.rotationRad + groundOmega * dt) % TWO_PI;
+          st.cloudRotationRad = (st.cloudRotationRad + cloudOmega * dt) % TWO_PI;
+        }
       }
 
       if (controller.isTexturesLoaded() && st.readyBlend < 1) {
@@ -237,14 +264,20 @@ function Earth({
         rotationRad: st.rotationRad,
         cloudRotationRad: st.cloudRotationRad,
         axialTiltRad: cfg.axialTilt * DEG_TO_RAD,
-        pitchRad: cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        pitchRad: clampPlanetPitch(
+          cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        ),
         sunDirection: cfg.sunDirection,
         texturesReady: st.readyBlend,
       });
 
+      const isCoasting =
+        Math.abs(st.velLon) > PLANET_INERTIA_STOP_EPS ||
+        Math.abs(st.velPitch) > PLANET_INERTIA_STOP_EPS;
       const needsContinuousFrames =
         !cfg.effectivePaused ||
         st.dragActive ||
+        isCoasting ||
         (controller.isTexturesLoaded() && st.readyBlend < 1);
 
       if (needsContinuousFrames) {
@@ -311,8 +344,11 @@ function Earth({
       if (!interactive || useSvg) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       stateRef.current.dragActive = true;
+      stateRef.current.velLon = 0;
+      stateRef.current.velPitch = 0;
       stateRef.current.lastPointerX = event.clientX;
       stateRef.current.lastPointerY = event.clientY;
+      stateRef.current.lastPointerTime = performance.now();
       scheduleFrameRef.current();
     },
     [interactive, useSvg],
@@ -321,18 +357,37 @@ function Earth({
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!interactive || useSvg || !stateRef.current.dragActive) return;
+      const now = performance.now();
+      const dtSec = Math.max(
+        0.008,
+        (now - stateRef.current.lastPointerTime) / 1000,
+      );
       const dx = event.clientX - stateRef.current.lastPointerX;
       const dy = event.clientY - stateRef.current.lastPointerY;
       stateRef.current.lastPointerX = event.clientX;
       stateRef.current.lastPointerY = event.clientY;
+      stateRef.current.lastPointerTime = now;
 
-      const deltaLon = dx * 0.0055;
-      stateRef.current.rotationRad += deltaLon;
-      stateRef.current.cloudRotationRad += deltaLon;
-      stateRef.current.pitchOffsetRad = Math.max(
-        -0.85,
-        Math.min(0.85, stateRef.current.pitchOffsetRad + dy * 0.0045),
+      const { dLon, dPitch } = projectPlanetDragDelta(
+        dx,
+        dy,
+        configRef.current.axialTilt,
+        stageRef.current?.getBoundingClientRect(),
       );
+      stateRef.current.rotationRad =
+        (stateRef.current.rotationRad + dLon) % TWO_PI;
+      stateRef.current.cloudRotationRad =
+        (stateRef.current.cloudRotationRad + dLon) % TWO_PI;
+      stateRef.current.pitchOffsetRad = clampPlanetPitch(
+        stateRef.current.pitchOffsetRad + dPitch,
+      );
+
+      const instVelLon = Math.max(-5.5, Math.min(5.5, dLon / dtSec));
+      const instVelPitch = Math.max(-4.0, Math.min(4.0, dPitch / dtSec));
+      stateRef.current.velLon =
+        stateRef.current.velLon * 0.45 + instVelLon * 0.55;
+      stateRef.current.velPitch =
+        stateRef.current.velPitch * 0.45 + instVelPitch * 0.55;
       scheduleFrameRef.current();
     },
     [interactive, useSvg],
@@ -345,6 +400,10 @@ function Earth({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
       stateRef.current.dragActive = false;
+      if (performance.now() - stateRef.current.lastPointerTime > 80) {
+        stateRef.current.velLon = 0;
+        stateRef.current.velPitch = 0;
+      }
       scheduleFrameRef.current();
     },
     [interactive, useSvg],

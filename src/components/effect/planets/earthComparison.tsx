@@ -255,6 +255,8 @@ function getBadgeColors(tone: BadgeTone): { bg: string; fg: string } {
       return { bg: "rgba(245, 158, 11, 0.18)", fg: "#fbbf24" };
     case "ice":
       return { bg: "rgba(103, 232, 249, 0.18)", fg: "#67e8f9" };
+    default:
+      return { bg: "rgba(56, 189, 248, 0.18)", fg: "#38bdf8" };
   }
 }
 
@@ -536,7 +538,7 @@ function FullViewPlanetPanel({
           setInView(entry.isIntersecting);
         }
       },
-      { rootMargin: "320px 0px" },
+      { rootMargin: "600px 0px" },
     );
     observer.observe(node);
     return () => {
@@ -579,8 +581,8 @@ function SolarSystemFullViewList({
         title="Sun"
         badge="G-Type Star"
         tone="star"
-        meta="4K SDO · Molten Convection · Animated Corona"
-        footer="Live bubbling cellular photosphere granulation · Turbulent plasma flow · Magnetic limb prominences & coronal plumes"
+        meta="4K SDO · Subtle Convection · Animated Corona"
+        footer="4K NASA SDO photosphere with subtle convective plasma shimmer · Magnetic limb prominences & coronal plumes"
         eager
       >
         <Sun size={FULL_VIEW_PLANET_SIZE} paused={paused} interactive />

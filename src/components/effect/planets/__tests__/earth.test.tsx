@@ -137,17 +137,17 @@ describe("Earth and Solar System planets", () => {
     const { container, rerender, unmount } = render(
       <Earth size={80} interactive paused={false} />,
     );
-    const canvasHtml = screen.getByRole("img", {
+    const earthEl = screen.getByRole("img", {
       name: "Rotating planet Earth",
     });
-    const stageHtml = canvasHtml.parentElement;
-    expect(stageHtml).not.toBeNull();
-    if (!stageHtml) return;
-    stageHtml.setPointerCapture = jest.fn();
-    stageHtml.releasePointerCapture = jest.fn();
-    stageHtml.hasPointerCapture = jest.fn(() => true);
+    const earthStage = earthEl.parentElement;
+    expect(earthStage).not.toBeNull();
+    if (!earthStage) return;
+    earthStage.setPointerCapture = jest.fn();
+    earthStage.releasePointerCapture = jest.fn();
+    earthStage.hasPointerCapture = jest.fn(() => true);
 
-    expect(canvasHtml).toBeInTheDocument();
+    expect(earthEl).toBeInTheDocument();
     expect(resizeMock).toHaveBeenCalled();
 
     for (let step = 1; step <= 6; step += 1) {
@@ -165,24 +165,22 @@ describe("Earth and Solar System planets", () => {
     expect(rafSpy.mock.calls.length).toBe(pausedCallsBefore);
 
     const rotBeforeDrag = renderMock.mock.calls.at(-1)?.[0].rotationRad;
-    fireEvent.pointerDown(stageHtml, {
+    fireEvent.pointerDown(earthStage, {
       pointerId: 1,
       clientX: 100,
       clientY: 100,
     });
-    fireEvent.pointerMove(stageHtml, {
+    fireEvent.pointerMove(earthStage, {
       pointerId: 1,
       clientX: 160,
       clientY: 120,
     });
-    fireEvent.pointerUp(stageHtml, {
+    fireEvent.pointerUp(earthStage, {
       pointerId: 1,
       clientX: 160,
       clientY: 120,
     });
-    while (rafCallbacks.length > 0) {
-      rafCallbacks.shift()?.(performance.now() + 1000);
-    }
+    rafCallbacks.shift()?.(performance.now() + 1000);
     expect(renderMock.mock.calls.at(-1)?.[0].rotationRad).not.toBe(
       rotBeforeDrag,
     );
@@ -191,8 +189,8 @@ describe("Earth and Solar System planets", () => {
     rerender(<Earth size={80} interactive paused={false} />);
     texturesLoaded = false;
     act(() => {
-      canvasHtml.dispatchEvent(new Event("webglcontextlost"));
-      canvasHtml.dispatchEvent(new Event("webglcontextrestored"));
+      earthEl.dispatchEvent(new Event("webglcontextlost"));
+      earthEl.dispatchEvent(new Event("webglcontextrestored"));
     });
     expect(cancelSpy).toHaveBeenCalled();
 
@@ -251,15 +249,15 @@ describe("Earth and Solar System planets", () => {
       />,
     );
 
-    const canvasHtml = screen.getByRole("img", {
+    const jupiterEl = screen.getByRole("img", {
       name: "Rotating planet Jupiter",
     });
-    const stageHtml = canvasHtml.parentElement;
-    expect(stageHtml).not.toBeNull();
-    if (!stageHtml) return;
-    stageHtml.setPointerCapture = jest.fn();
-    stageHtml.releasePointerCapture = jest.fn();
-    stageHtml.hasPointerCapture = jest.fn(() => true);
+    const jupiterStage = jupiterEl.parentElement;
+    expect(jupiterStage).not.toBeNull();
+    if (!jupiterStage) return;
+    jupiterStage.setPointerCapture = jest.fn();
+    jupiterStage.releasePointerCapture = jest.fn();
+    jupiterStage.hasPointerCapture = jest.fn(() => true);
 
     for (let step = 1; step <= 4; step += 1) {
       rafCallbacks.shift()?.(performance.now() + step * 100);
@@ -267,17 +265,17 @@ describe("Earth and Solar System planets", () => {
     expect(renderMock).toHaveBeenCalled();
 
     const rotBeforeDrag = renderMock.mock.calls.at(-1)?.[0].rotationRad;
-    fireEvent.pointerDown(stageHtml, {
+    fireEvent.pointerDown(jupiterStage, {
       pointerId: 2,
       clientX: 50,
       clientY: 50,
     });
-    fireEvent.pointerMove(stageHtml, {
+    fireEvent.pointerMove(jupiterStage, {
       pointerId: 2,
       clientX: 110,
       clientY: 70,
     });
-    fireEvent.pointerUp(stageHtml, {
+    fireEvent.pointerUp(jupiterStage, {
       pointerId: 2,
       clientX: 110,
       clientY: 70,
@@ -288,8 +286,8 @@ describe("Earth and Solar System planets", () => {
     );
 
     act(() => {
-      canvasHtml.dispatchEvent(new Event("webglcontextlost"));
-      canvasHtml.dispatchEvent(new Event("webglcontextrestored"));
+      jupiterEl.dispatchEvent(new Event("webglcontextlost"));
+      jupiterEl.dispatchEvent(new Event("webglcontextrestored"));
     });
     expect(cancelSpy).toHaveBeenCalled();
 
@@ -330,29 +328,82 @@ describe("Earth and Solar System planets", () => {
     expect(container.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("renders EarthComparison with 2-way Earth and all 9 full-view Solar System bodies", () => {
+  it("lazily mounts and unmounts full-view Solar System planets via IntersectionObserver", () => {
     mockedCreateEarthWebGLRenderer.mockReturnValue(null);
     mockedCreateCelestialWebGLRenderer.mockReturnValue(null);
 
-    render(<EarthComparison planetSize={46} />);
+    const observerCallbacks = new Map<Element, IntersectionObserverCallback>();
+    const originalIO = global.IntersectionObserver;
+    class MockIntersectionObserver {
+      private callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback;
+      }
+      observe(target: Element) {
+        observerCallbacks.set(target, this.callback);
+      }
+      disconnect() {
+        observerCallbacks.clear();
+      }
+      unobserve() {
+        // noop
+      }
+    }
+    global.IntersectionObserver =
+      MockIntersectionObserver as unknown as typeof IntersectionObserver;
 
-    expect(screen.queryByText("1. Original SVG")).not.toBeInTheDocument();
-    expect(screen.getByText("1. Improved Pure SVG")).toBeInTheDocument();
-    expect(screen.getByText("2. Improved WebGL")).toBeInTheDocument();
+    try {
+      const { container } = render(<EarthComparison planetSize={46} />);
 
-    const expectedNames = [
-      "Sun",
-      "Mercury",
-      "Venus",
-      "Moon",
-      "Mars",
-      "Jupiter",
-      "Saturn",
-      "Uranus",
-      "Neptune",
-    ];
-    for (const planetName of expectedNames) {
-      expect(screen.getAllByText(planetName).length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText("1. Original SVG")).not.toBeInTheDocument();
+      expect(screen.getByText("1. Improved Pure SVG")).toBeInTheDocument();
+      expect(screen.getByText("2. Improved WebGL")).toBeInTheDocument();
+
+      // Eager Sun is mounted immediately, while offscreen Neptune waits for intersection
+      expect(
+        screen.getByRole("img", { name: "Glowing rotating Sun" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("img", { name: "Rotating ice giant planet Neptune" }),
+      ).not.toBeInTheDocument();
+
+      const neptuneSection = container.querySelector("#planet-neptune");
+      expect(neptuneSection).not.toBeNull();
+      if (!neptuneSection) return;
+      const notifyNeptune = observerCallbacks.get(neptuneSection);
+      expect(notifyNeptune).toBeDefined();
+
+      act(() => {
+        notifyNeptune?.(
+          [
+            {
+              isIntersecting: true,
+              target: neptuneSection,
+            } as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(
+        screen.getByRole("img", { name: "Rotating ice giant planet Neptune" }),
+      ).toBeInTheDocument();
+
+      act(() => {
+        notifyNeptune?.(
+          [
+            {
+              isIntersecting: false,
+              target: neptuneSection,
+            } as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(
+        screen.queryByRole("img", { name: "Rotating ice giant planet Neptune" }),
+      ).not.toBeInTheDocument();
+    } finally {
+      global.IntersectionObserver = originalIO;
     }
   });
 
