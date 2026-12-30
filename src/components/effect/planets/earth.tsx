@@ -14,6 +14,8 @@ import {
   PLANET_INERTIA_DECAY,
   PLANET_INERTIA_STOP_EPS,
   projectPlanetDragDelta,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
 } from "./webglUtils";
 
 const PREFIX = "RazethPlanetEarth";
@@ -182,7 +184,7 @@ function Earth({
     let controller: EarthWebGLController | null = null;
     let rafId = 0;
     let lastTime = performance.now();
-    let scheduleFrame: () => void = () => undefined;
+    let contextLost = false;
 
     const cleanupController = () => {
       if (rafId !== 0) {
@@ -193,34 +195,9 @@ function Earth({
       controller = null;
     };
 
-    const mountController = (): EarthWebGLController | null => {
-      try {
-        return createEarthWebGLRenderer(
-          canvas,
-          () => {
-            setTexturesReady(true);
-            scheduleFrame();
-          },
-          () => {
-            cleanupController();
-            setWebglUnavailable(true);
-          },
-        );
-      } catch {
-        return null;
-      }
-    };
-
-    const syncSize = () => {
-      if (!controller) return;
-      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
-      controller.resize(side, side);
-      scheduleFrame();
-    };
-
     const renderFrame = (now: number) => {
       rafId = 0;
-      if (!controller) return;
+      if (!controller || contextLost) return;
 
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -285,10 +262,35 @@ function Earth({
       }
     };
 
-    scheduleFrame = () => {
-      if (!controller || rafId !== 0) return;
+    const scheduleFrame = () => {
+      if (!controller || contextLost || rafId !== 0) return;
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    const mountController = (): EarthWebGLController | null => {
+      try {
+        return createEarthWebGLRenderer(
+          canvas,
+          () => {
+            setTexturesReady(true);
+            scheduleFrame();
+          },
+          () => {
+            cleanupController();
+            setWebglUnavailable(true);
+          },
+        );
+      } catch {
+        return null;
+      }
+    };
+
+    const syncSize = () => {
+      if (!controller || contextLost) return;
+      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
+      controller.resize(side, side);
+      scheduleFrame();
     };
 
     scheduleFrameRef.current = scheduleFrame;
@@ -309,6 +311,7 @@ function Earth({
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
+      contextLost = true;
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
@@ -316,6 +319,7 @@ function Earth({
     };
 
     const handleContextRestored = () => {
+      contextLost = false;
       cleanupController();
       stateRef.current.readyBlend = 0;
       setTexturesReady(false);
@@ -342,7 +346,8 @@ function Earth({
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!interactive || useSvg) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      trySetPointerCapture(event.currentTarget, event.pointerId);
       stateRef.current.dragActive = true;
       stateRef.current.velLon = 0;
       stateRef.current.velPitch = 0;
@@ -396,9 +401,7 @@ function Earth({
   const handlePointerEnd = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!interactive || useSvg || !stateRef.current.dragActive) return;
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
+      tryReleasePointerCapture(event.currentTarget, event.pointerId);
       stateRef.current.dragActive = false;
       if (performance.now() - stateRef.current.lastPointerTime > 80) {
         stateRef.current.velLon = 0;

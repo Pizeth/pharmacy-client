@@ -16,6 +16,8 @@ import {
   PLANET_INERTIA_DECAY,
   PLANET_INERTIA_STOP_EPS,
   projectPlanetDragDelta,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
 } from "./webglUtils";
 
 const PREFIX = "RazethCelestialBody";
@@ -434,7 +436,7 @@ function CelestialBody({
     let controller: CelestialWebGLController | null = null;
     let rafId = 0;
     let lastTime = performance.now();
-    let scheduleFrame: () => void = () => undefined;
+    let contextLost = false;
 
     const cleanupController = () => {
       if (rafId !== 0) {
@@ -454,36 +456,9 @@ function CelestialBody({
       });
     };
 
-    const mountController = (): CelestialWebGLController | null => {
-      try {
-        return createCelestialWebGLRenderer(
-          canvas,
-          textureUrl,
-          () => {
-            setLifecycle({
-              forUrl: textureUrl,
-              webglUnavailable: false,
-              texturesReady: true,
-            });
-            scheduleFrame();
-          },
-          markUnavailable,
-        );
-      } catch {
-        return null;
-      }
-    };
-
-    const syncSize = () => {
-      if (!controller) return;
-      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
-      controller.resize(side, side);
-      scheduleFrame();
-    };
-
     const renderFrame = (now: number) => {
       rafId = 0;
-      if (!controller) return;
+      if (!controller || contextLost) return;
 
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -546,10 +521,37 @@ function CelestialBody({
       }
     };
 
-    scheduleFrame = () => {
-      if (!controller || rafId !== 0) return;
+    const scheduleFrame = () => {
+      if (!controller || contextLost || rafId !== 0) return;
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    const mountController = (): CelestialWebGLController | null => {
+      try {
+        return createCelestialWebGLRenderer(
+          canvas,
+          textureUrl,
+          () => {
+            setLifecycle({
+              forUrl: textureUrl,
+              webglUnavailable: false,
+              texturesReady: true,
+            });
+            scheduleFrame();
+          },
+          markUnavailable,
+        );
+      } catch {
+        return null;
+      }
+    };
+
+    const syncSize = () => {
+      if (!controller || contextLost) return;
+      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
+      controller.resize(side, side);
+      scheduleFrame();
     };
 
     scheduleFrameRef.current = scheduleFrame;
@@ -570,6 +572,7 @@ function CelestialBody({
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
+      contextLost = true;
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
@@ -577,6 +580,7 @@ function CelestialBody({
     };
 
     const handleContextRestored = () => {
+      contextLost = false;
       cleanupController();
       stateRef.current.readyBlend = textureUrl === null ? 1 : 0;
       setLifecycle({
@@ -607,7 +611,8 @@ function CelestialBody({
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!interactive || webglUnavailable) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      trySetPointerCapture(event.currentTarget, event.pointerId);
       stateRef.current.dragActive = true;
       stateRef.current.velLon = 0;
       stateRef.current.velPitch = 0;
@@ -665,9 +670,7 @@ function CelestialBody({
       if (!interactive || webglUnavailable || !stateRef.current.dragActive) {
         return;
       }
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
+      tryReleasePointerCapture(event.currentTarget, event.pointerId);
       stateRef.current.dragActive = false;
       // Clear velocity if the user paused their pointer before releasing
       if (performance.now() - stateRef.current.lastPointerTime > 80) {

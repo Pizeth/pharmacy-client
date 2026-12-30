@@ -238,15 +238,19 @@ vec3 mercuryCraterLayer(vec3 p, float scale, float depth, float prob, float rayB
   return vec3(heightSum, clamp(rays, 0.0, 1.0), freshMask);
 }
 
-// NASA MESSENGER MDIS-inspired Mercury geology: dark LRM, warm tan volcanic plains (Caloris),
-// irregular overlapping highlands, and delicate bright ray craters
-vec4 mercurySurface(vec3 pRot) {
-  // Regional geologic units (smooth volcanic plains vs dark Low-Reflectance Material vs highlands)
-  vec3 warp = vec3(
+// Shared regional geologic warp for Mercury so albedo and normal-mapped crater relief align
+vec3 mercuryWarp(vec3 pRot) {
+  return vec3(
     fbm3(pRot * 2.1 + vec3(1.2, 4.5, -2.1)),
     fbm3(pRot * 2.1 + vec3(-3.4, 1.7, 5.2)),
     fbm3(pRot * 2.1 + vec3(2.8, -4.1, 0.9))
   ) - 0.5;
+}
+
+// NASA MESSENGER MDIS-inspired Mercury geology: dark LRM, warm tan volcanic plains (Caloris),
+// irregular overlapping highlands, and delicate bright ray craters
+vec4 mercurySurface(vec3 pRot, vec3 warp) {
+  // Regional geologic units (smooth volcanic plains vs dark Low-Reflectance Material vs highlands)
   vec3 pGeo = normalize(pRot + warp * 0.14);
 
   float geology = fbm3(pGeo * 2.4 + vec3(0.8, -1.2, 2.5));
@@ -293,13 +297,14 @@ vec4 mercurySurface(vec3 pRot) {
   return vec4(col, height);
 }
 
-// Lightweight height-only tap for Mercury finite-difference normals (skips color, LRM, and ejecta rays)
-float mercuryReliefHeight(vec3 pRot) {
+// Lightweight height-only tap for Mercury finite-difference normals (reuses shared warp, skips color & ejecta rays)
+float mercuryReliefHeight(vec3 pRot, vec3 warp) {
+  vec3 pGeo = normalize(pRot + warp * 0.14);
   float calorisDist = length(pRot - normalize(vec3(0.42, 0.36, 0.83)));
   float smoothPlain = smoothstep(0.56, 0.24, calorisDist) * 0.85;
   float craterDamp = mix(1.0, 0.34, smoothPlain);
-  float cBasinH = mercuryCraterLayer(pRot, 2.3, 0.44 * craterDamp, 0.52, 0.0).x;
-  float cMedH = mercuryCraterLayer(pRot + vec3(2.1, -1.9, 3.3), 6.2, 0.24 * craterDamp, 0.64, 0.0).x;
+  float cBasinH = mercuryCraterLayer(pGeo, 2.3, 0.44 * craterDamp, 0.52, 0.0).x;
+  float cMedH = mercuryCraterLayer(pGeo + vec3(2.1, -1.9, 3.3), 6.2, 0.24 * craterDamp, 0.64, 0.0).x;
   float cSmallH = mercuryCraterLayer(pRot + vec3(-3.7, 4.1, 1.5), 16.5, 0.11 * mix(1.0, 0.55, smoothPlain), 0.70, 0.0).x;
   float calorisRim = exp(-pow((calorisDist - 0.42) / 0.055, 2.0)) * 0.18;
   float microGrain = noise3(pRot * 26.0) * 0.065;
@@ -961,15 +966,16 @@ void main() {
     float rimShimmer = 0.88 + 0.12 * sin(atan(p.y, p.x) * 14.0 + uTime * 0.75 + flowX * 3.0);
     planetColor += vec3(1.0, 0.34, 0.05) * pow(1.0 - mu, 3.5) * 0.96 * rimShimmer;
   } else if (uBodyKind == 5) {
-    // --- MERCURY: Authentic NASA MESSENGER geology, dark LRM, volcanic plains & lightweight relief taps ---
+    // --- MERCURY: Authentic NASA MESSENGER geology, dark LRM, volcanic plains & aligned relief taps ---
     vec3 pRot = rotY(uRotation) * pLocal;
-    vec4 surf = mercurySurface(pRot);
+    vec3 mWarp = mercuryWarp(pRot);
+    vec4 surf = mercurySurface(pRot, mWarp);
     float eps = 0.0038;
     vec3 eRot = rotY(uRotation) * eastLocal;
     vec3 nRot = rotY(uRotation) * northLocal;
-    float h0 = mercuryReliefHeight(pRot);
-    float hE = mercuryReliefHeight(normalize(pRot + eRot * eps));
-    float hN = mercuryReliefHeight(normalize(pRot + nRot * eps));
+    float h0 = mercuryReliefHeight(pRot, mWarp);
+    float hE = mercuryReliefHeight(normalize(pRot + eRot * eps), mWarp);
+    float hN = mercuryReliefHeight(normalize(pRot + nRot * eps), mWarp);
     vec3 nSurf = normalize(N - T * ((hE - h0) / eps) * 0.036 - B * ((hN - h0) / eps) * 0.036);
 
     float surfNdotL = dot(nSurf, L);
@@ -1134,7 +1140,8 @@ void main() {
     planetColor = mix(vec3(1.2, 0.48, 0.06), plasma, uTexturesReady) * limbDark * 2.15
                 + vec3(1.0, 0.34, 0.05) * pow(1.0 - mu, 3.5) * 0.96;
   } else if (uBodyKind == 5) {
-    vec4 surf = mercurySurface(rotY(uRotation) * pLocal);
+    vec3 pRot = rotY(uRotation) * pLocal;
+    vec4 surf = mercurySurface(pRot, mercuryWarp(pRot));
     float lommel = max(nDotL, 0.0) / max(max(nDotL, 0.0) + nDotV * 0.64 + 0.08, 0.08);
     planetColor = surf.rgb * lommel * smoothstep(-0.04, 0.08, nDotL) * 2.05 + surf.rgb * vec3(0.014, 0.015, 0.020);
   } else if (uBodyKind == 6) {

@@ -336,17 +336,23 @@ describe("Earth and Solar System planets", () => {
     const originalIO = global.IntersectionObserver;
     class MockIntersectionObserver {
       private callback: IntersectionObserverCallback;
+      private targets = new Set<Element>();
       constructor(callback: IntersectionObserverCallback) {
         this.callback = callback;
       }
       observe(target: Element) {
+        this.targets.add(target);
         observerCallbacks.set(target, this.callback);
       }
       disconnect() {
-        observerCallbacks.clear();
+        for (const target of this.targets) {
+          observerCallbacks.delete(target);
+        }
+        this.targets.clear();
       }
-      unobserve() {
-        // noop
+      unobserve(target: Element) {
+        this.targets.delete(target);
+        observerCallbacks.delete(target);
       }
     }
     global.IntersectionObserver =

@@ -328,3 +328,38 @@ export function projectPlanetDragDelta(
 export function clampPlanetPitch(pitchRad: number): number {
   return Math.max(-MAX_PLANET_PITCH_RAD, Math.min(MAX_PLANET_PITCH_RAD, pitchRad));
 }
+
+export function trySetPointerCapture(target: Element, pointerId: number): void {
+  const capture = (target as { setPointerCapture?: (id: number) => void })
+    .setPointerCapture;
+  if (typeof capture === "function") {
+    try {
+      capture.call(target, pointerId);
+    } catch {
+      // Ignore synthetic or unsupported pointer capture errors
+    }
+  }
+}
+
+export function tryReleasePointerCapture(
+  target: Element,
+  pointerId: number,
+): void {
+  const hasCapture = (
+    target as { hasPointerCapture?: (id: number) => boolean }
+  ).hasPointerCapture;
+  const releaseCapture = (
+    target as { releasePointerCapture?: (id: number) => void }
+  ).releasePointerCapture;
+  if (
+    typeof hasCapture === "function" &&
+    typeof releaseCapture === "function" &&
+    hasCapture.call(target, pointerId)
+  ) {
+    try {
+      releaseCapture.call(target, pointerId);
+    } catch {
+      // Ignore synthetic or unsupported pointer release errors
+    }
+  }
+}
