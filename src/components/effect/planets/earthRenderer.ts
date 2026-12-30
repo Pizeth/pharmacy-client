@@ -1,3 +1,10 @@
+import {
+  createPlaceholderTexture,
+  initFullscreenWebGLProgram,
+  resizeWebGLCanvas,
+  uploadEquirectTexture,
+} from "./webglUtils";
+
 export const EARTH_TEXTURE_URLS = {
   day: "/static/textures/earth_day_4k.webp",
   clouds: "/static/textures/earth_clouds_2k.webp",
@@ -14,24 +21,6 @@ export interface EarthRenderParams {
   sunDirection: readonly [number, number, number];
   texturesReady: number;
 }
-
-const VERTEX_SHADER_WEBGL2 = `#version 300 es
-precision highp float;
-
-const vec2 POSITIONS[3] = vec2[3](
-  vec2(-1.0, -1.0),
-  vec2( 3.0, -1.0),
-  vec2(-1.0,  3.0)
-);
-
-out vec2 vNdc;
-
-void main() {
-  vec2 pos = POSITIONS[gl_VertexID];
-  vNdc = pos;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`;
 
 const FRAGMENT_SHADER_WEBGL2 = `#version 300 es
 precision highp float;
@@ -341,17 +330,6 @@ void main() {
 }
 `;
 
-const VERTEX_SHADER_WEBGL1 = `
-precision highp float;
-attribute vec2 aPos;
-varying vec2 vNdc;
-
-void main() {
-  vNdc = aPos;
-  gl_Position = vec4(aPos, 0.0, 1.0);
-}
-`;
-
 const FRAGMENT_SHADER_WEBGL1 = `
 precision highp float;
 
@@ -498,80 +476,6 @@ void main() {
 }
 `;
 
-function compileShader(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  type: number,
-  source: string,
-): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
-function createProgram(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  vertexSource: string,
-  fragmentSource: string,
-): WebGLProgram | null {
-  const vs = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  if (!vs || !fs) {
-    if (vs) gl.deleteShader(vs);
-    if (fs) gl.deleteShader(fs);
-    return null;
-  }
-
-  const program = gl.createProgram();
-  if (!program) {
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    return null;
-  }
-
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  return program;
-}
-
-function createPlaceholderTexture(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  rgba: [number, number, number, number],
-): WebGLTexture | null {
-  const tex = gl.createTexture();
-  if (!tex) return null;
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGBA,
-    1,
-    1,
-    0,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    new Uint8Array(rgba),
-  );
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  return tex;
-}
-
 export interface EarthWebGLController {
   render: (params: EarthRenderParams) => void;
   resize: (width: number, height: number) => void;
@@ -584,54 +488,14 @@ export function createEarthWebGLRenderer(
   onTexturesReady?: () => void,
   onTextureError?: () => void,
 ): EarthWebGLController | null {
-  const contextOptions: WebGLContextAttributes = {
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    premultipliedAlpha: true,
-    preserveDrawingBuffer: false,
-    powerPreference: "high-performance",
-  };
-
-  let isWebGL2 = true;
-  let gl: WebGL2RenderingContext | WebGLRenderingContext | null =
-    canvas.getContext("webgl2", contextOptions);
-
-  if (!gl) {
-    isWebGL2 = false;
-    gl =
-      canvas.getContext("webgl", contextOptions) ||
-      (canvas.getContext(
-        "experimental-webgl",
-        contextOptions,
-      ) as WebGLRenderingContext | null);
-  }
-
-  if (!gl) return null;
-
-  const program = createProgram(
-    gl,
-    isWebGL2 ? VERTEX_SHADER_WEBGL2 : VERTEX_SHADER_WEBGL1,
-    isWebGL2 ? FRAGMENT_SHADER_WEBGL2 : FRAGMENT_SHADER_WEBGL1,
+  const bundle = initFullscreenWebGLProgram(
+    canvas,
+    FRAGMENT_SHADER_WEBGL2,
+    FRAGMENT_SHADER_WEBGL1,
   );
-  if (!program) return null;
+  if (!bundle) return null;
 
-  gl.useProgram(program);
-
-  let quadBuffer: WebGLBuffer | null = null;
-  if (!isWebGL2) {
-    quadBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const aPos = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  }
+  const { gl, program, quadBuffer } = bundle;
 
   const uniforms = {
     dayTex: gl.getUniformLocation(program, "uDayTex"),
@@ -654,18 +518,6 @@ export function createEarthWebGLRenderer(
     oceanMask: createPlaceholderTexture(gl, [255, 255, 255, 255]),
   };
 
-  const anisoExt =
-    gl.getExtension("EXT_texture_filter_anisotropic") ||
-    gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic") ||
-    gl.getExtension("MOZ_EXT_texture_filter_anisotropic");
-  const maxAnisotropy = anisoExt
-    ? Math.min(
-        8,
-        (gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) ||
-          1,
-      )
-    : 1;
-
   gl.uniform1i(uniforms.dayTex, 0);
   gl.uniform1i(uniforms.cloudsTex, 1);
   gl.uniform1i(uniforms.lightsTex, 2);
@@ -684,88 +536,41 @@ export function createEarthWebGLRenderer(
     }
   };
 
-  const uploadTexture = (
+  const loadLayer = (
     unit: number,
     targetTex: WebGLTexture | null,
     url: string,
     critical: boolean,
   ) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (disposed || !gl || !targetTex) return;
-      try {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, targetTex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          gl.RGBA,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          img,
-        );
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-        if (isWebGL2) {
-          gl.generateMipmap(gl.TEXTURE_2D);
-          gl.texParameteri(
-            gl.TEXTURE_2D,
-            gl.TEXTURE_MIN_FILTER,
-            gl.LINEAR_MIPMAP_LINEAR,
-          );
-          if (anisoExt && maxAnisotropy > 1) {
-            gl.texParameterf(
-              gl.TEXTURE_2D,
-              anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,
-              maxAnisotropy,
-            );
-          }
-        } else {
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        }
-        markTextureSettled();
-      } catch {
+    uploadEquirectTexture({
+      bundle,
+      unit,
+      targetTex,
+      url,
+      isDisposed: () => disposed,
+      onSuccess: markTextureSettled,
+      onError: () => {
         if (critical) {
           onTextureError?.();
         } else {
           markTextureSettled();
         }
-      }
-    };
-    img.onerror = () => {
-      if (disposed) return;
-      if (critical) {
-        onTextureError?.();
-      } else {
-        markTextureSettled();
-      }
-    };
-    img.src = url;
+      },
+    });
   };
 
-  uploadTexture(0, textures.day, EARTH_TEXTURE_URLS.day, true);
-  uploadTexture(1, textures.clouds, EARTH_TEXTURE_URLS.clouds, false);
-  uploadTexture(2, textures.lights, EARTH_TEXTURE_URLS.lights, false);
-  uploadTexture(3, textures.oceanMask, EARTH_TEXTURE_URLS.oceanMask, false);
+  loadLayer(0, textures.day, EARTH_TEXTURE_URLS.day, true);
+  loadLayer(1, textures.clouds, EARTH_TEXTURE_URLS.clouds, false);
+  loadLayer(2, textures.lights, EARTH_TEXTURE_URLS.lights, false);
+  loadLayer(3, textures.oceanMask, EARTH_TEXTURE_URLS.oceanMask, false);
 
   const resize = (width: number, height: number) => {
-    if (disposed || !gl) return;
-    const clampedWidth = Math.max(1, Math.round(width));
-    const clampedHeight = Math.max(1, Math.round(height));
-    if (canvas.width !== clampedWidth || canvas.height !== clampedHeight) {
-      canvas.width = clampedWidth;
-      canvas.height = clampedHeight;
-    }
-    gl.viewport(0, 0, clampedWidth, clampedHeight);
+    if (disposed) return;
+    resizeWebGLCanvas(canvas, gl, width, height);
   };
 
   const render = (params: EarthRenderParams) => {
-    if (disposed || !gl) return;
+    if (disposed) return;
     gl.useProgram(program);
 
     gl.activeTexture(gl.TEXTURE0);
@@ -798,7 +603,6 @@ export function createEarthWebGLRenderer(
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    if (!gl) return;
     if (textures.day) gl.deleteTexture(textures.day);
     if (textures.clouds) gl.deleteTexture(textures.clouds);
     if (textures.lights) gl.deleteTexture(textures.lights);

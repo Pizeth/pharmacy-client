@@ -8,6 +8,7 @@ import {
 } from "./earthRenderer";
 import EarthSvg from "./earthSvg";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { computePlanetCanvasSide } from "./webglUtils";
 
 const PREFIX = "RazethPlanetEarth";
 const DEG_TO_RAD = Math.PI / 180;
@@ -165,7 +166,7 @@ function Earth({
   ]);
 
   useEffect(() => {
-    if (renderer === "svg") return undefined;
+    if (useSvg) return undefined;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
@@ -173,6 +174,16 @@ function Earth({
     let controller: EarthWebGLController | null = null;
     let rafId = 0;
     let lastTime = performance.now();
+    let scheduleFrame: () => void = () => undefined;
+
+    const cleanupController = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      controller?.dispose();
+      controller = null;
+    };
 
     const mountController = (): EarthWebGLController | null => {
       try {
@@ -183,6 +194,7 @@ function Earth({
             scheduleFrame();
           },
           () => {
+            cleanupController();
             setWebglUnavailable(true);
           },
         );
@@ -193,12 +205,7 @@ function Earth({
 
     const syncSize = () => {
       if (!controller) return;
-      const rect = stage.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const side = Math.max(
-        1,
-        Math.round(Math.min(rect.width, rect.height) * dpr),
-      );
+      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
       controller.resize(side, side);
       scheduleFrame();
     };
@@ -245,7 +252,7 @@ function Earth({
       }
     };
 
-    const scheduleFrame = () => {
+    scheduleFrame = () => {
       if (!controller || rafId !== 0) return;
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(renderFrame);
@@ -276,7 +283,7 @@ function Earth({
     };
 
     const handleContextRestored = () => {
-      controller?.dispose();
+      cleanupController();
       stateRef.current.readyBlend = 0;
       setTexturesReady(false);
       controller = mountController();
@@ -292,16 +299,12 @@ function Earth({
 
     return () => {
       scheduleFrameRef.current = () => undefined;
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
       resizeObserver?.disconnect();
       canvas.removeEventListener("webglcontextlost", handleContextLost);
       canvas.removeEventListener("webglcontextrestored", handleContextRestored);
-      controller?.dispose();
-      controller = null;
+      cleanupController();
     };
-  }, [renderer]);
+  }, [useSvg]);
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {

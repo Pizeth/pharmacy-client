@@ -1,21 +1,25 @@
 "use client";
 
 import { styled } from "@mui/material";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Earth, { EarthSvg } from "./earth";
-import EarthOriginal from "./earthOriginal";
 import Jupiter from "./jupiter";
 import Mars from "./mars";
+import Mercury from "./mercury";
 import Moon from "./moon";
+import Neptune from "./neptune";
 import Saturn from "./saturn";
 import Sun from "./sun";
+import Uranus from "./uranus";
+import Venus from "./venus";
 
 const PREFIX = "RazethEarthComparison";
 const DEG_TO_RAD = Math.PI / 180;
 const DEFAULT_SUN_ANGLE_DEG = -53;
 const DEFAULT_AXIAL_TILT = 23.44;
+const FULL_VIEW_PLANET_SIZE = 90;
 
-const ComparisonRoot = styled("section", {
+const ShowcaseRoot = styled("section", {
   name: PREFIX,
   slot: "Root",
   overridesResolver: (_props, styles) => styles.root,
@@ -23,30 +27,42 @@ const ComparisonRoot = styled("section", {
   position: "relative",
   zIndex: 30,
   width: "100%",
-  maxWidth: 1440,
+  maxWidth: 1600,
   margin: "0 auto",
-  padding: theme.spacing(3, 2.5, 4),
+  padding: theme.spacing(2, 2.5, 6),
   display: "flex",
   flexDirection: "column",
-  gap: theme.spacing(2),
+  gap: theme.spacing(3),
 }));
 
-const ControlBar = styled("div", {
+const StickyBar = styled("div", {
   name: PREFIX,
   slot: "ControlBar",
   overridesResolver: (_props, styles) => styles.controlBar,
+})(({ theme }) => ({
+  position: "sticky",
+  top: 12,
+  zIndex: 45,
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing(1.25),
+  padding: theme.spacing(1.5, 2),
+  borderRadius: 16,
+  backgroundColor: "rgba(9, 13, 24, 0.86)",
+  border: "1px solid rgba(148, 163, 184, 0.24)",
+  backdropFilter: "blur(14px)",
+  color: "#f1f5f9",
+}));
+
+const TopBarRow = styled("div", {
+  name: PREFIX,
+  slot: "TopBarRow",
 })(({ theme }) => ({
   display: "flex",
   flexWrap: "wrap",
   alignItems: "center",
   justifyContent: "space-between",
   gap: theme.spacing(1.5),
-  padding: theme.spacing(1.5, 2),
-  borderRadius: 14,
-  backgroundColor: "rgba(12, 16, 28, 0.82)",
-  border: "1px solid rgba(148, 163, 184, 0.22)",
-  backdropFilter: "blur(12px)",
-  color: "#f1f5f9",
 }));
 
 const TitleGroup = styled("div", {
@@ -63,7 +79,7 @@ const Heading = styled("h2", {
   slot: "Heading",
 })(() => ({
   margin: 0,
-  fontSize: "1rem",
+  fontSize: "1.02rem",
   fontWeight: 600,
   letterSpacing: "-0.01em",
   color: "#f8fafc",
@@ -133,7 +149,7 @@ const ControlButton = styled("button", {
   color: active ? "#38bdf8" : "#f1f5f9",
   fontSize: "0.78rem",
   fontWeight: 500,
-  padding: "6px 11px",
+  padding: "6px 12px",
   borderRadius: 8,
   cursor: "pointer",
   transition: "background-color 150ms ease, border-color 150ms ease",
@@ -143,17 +159,46 @@ const ControlButton = styled("button", {
   },
 }));
 
-const CardsGrid = styled("div", {
+const JumpNav = styled("nav", {
+  name: PREFIX,
+  slot: "JumpNav",
+})(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing(0.75),
+  paddingTop: theme.spacing(0.75),
+  borderTop: "1px solid rgba(148, 163, 184, 0.14)",
+}));
+
+const JumpLink = styled("a", {
+  name: PREFIX,
+  slot: "JumpLink",
+})(() => ({
+  fontSize: "0.74rem",
+  fontWeight: 500,
+  color: "#cbd5e1",
+  textDecoration: "none",
+  padding: "4px 10px",
+  borderRadius: 999,
+  backgroundColor: "rgba(148, 163, 184, 0.1)",
+  border: "1px solid rgba(148, 163, 184, 0.18)",
+  transition: "background-color 150ms ease, color 150ms ease",
+  "&:hover": {
+    backgroundColor: "rgba(56, 189, 248, 0.2)",
+    borderColor: "rgba(56, 189, 248, 0.45)",
+    color: "#f8fafc",
+  },
+}));
+
+const EarthTwoWayGrid = styled("div", {
   name: PREFIX,
   slot: "Grid",
 })(({ theme }) => ({
   display: "grid",
-  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-  gap: theme.spacing(2),
-  [theme.breakpoints.down("lg")]: {
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  },
-  [theme.breakpoints.down("sm")]: {
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gap: theme.spacing(2.5),
+  [theme.breakpoints.down("md")]: {
     gridTemplateColumns: "1fr",
   },
 }));
@@ -164,8 +209,8 @@ const ComparisonCard = styled("article", {
 })(() => ({
   display: "flex",
   flexDirection: "column",
-  borderRadius: 16,
-  backgroundColor: "rgba(10, 14, 24, 0.84)",
+  borderRadius: 18,
+  backgroundColor: "rgba(8, 12, 22, 0.84)",
   border: "1px solid rgba(148, 163, 184, 0.2)",
   backdropFilter: "blur(10px)",
   overflow: "hidden",
@@ -180,7 +225,7 @@ const CardHeader = styled("div", {
   alignItems: "center",
   justifyContent: "space-between",
   gap: theme.spacing(1),
-  padding: theme.spacing(1.25, 1.75),
+  padding: theme.spacing(1.5, 2),
   borderBottom: "1px solid rgba(148, 163, 184, 0.16)",
 }));
 
@@ -191,29 +236,33 @@ const CardTitle = styled("div", {
   display: "flex",
   alignItems: "center",
   gap: 8,
-  fontSize: "0.85rem",
+  fontSize: "0.9rem",
   fontWeight: 600,
   color: "#f8fafc",
 }));
+
+type BadgeTone = "star" | "svg" | "webgl" | "rocky" | "ice";
+
+const BADGE_STYLES: Record<BadgeTone, { bg: string; fg: string }> = {
+  star: { bg: "rgba(251, 146, 60, 0.2)", fg: "#fb923c" },
+  svg: { bg: "rgba(52, 211, 153, 0.18)", fg: "#34d399" },
+  webgl: { bg: "rgba(56, 189, 248, 0.18)", fg: "#38bdf8" },
+  rocky: { bg: "rgba(245, 158, 11, 0.18)", fg: "#fbbf24" },
+  ice: { bg: "rgba(103, 232, 249, 0.18)", fg: "#67e8f9" },
+};
 
 const Badge = styled("span", {
   name: PREFIX,
   slot: "Badge",
   shouldForwardProp: (prop: string) => prop !== "tone",
-})<{ tone: "legacy" | "svg" | "webgl" }>(({ tone }) => ({
+})<{ tone: BadgeTone }>(({ tone }) => ({
   fontSize: "0.68rem",
   fontWeight: 600,
   padding: "2px 8px",
   borderRadius: 999,
   letterSpacing: "0.02em",
-  backgroundColor:
-    tone === "legacy"
-      ? "rgba(245, 158, 11, 0.18)"
-      : tone === "svg"
-        ? "rgba(52, 211, 153, 0.18)"
-        : "rgba(56, 189, 248, 0.18)",
-  color:
-    tone === "legacy" ? "#fbbf24" : tone === "svg" ? "#34d399" : "#38bdf8",
+  backgroundColor: BADGE_STYLES[tone].bg,
+  color: BADGE_STYLES[tone].fg,
 }));
 
 const TechMeta = styled("span", {
@@ -221,7 +270,7 @@ const TechMeta = styled("span", {
   slot: "TechMeta",
 })(() => ({
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-  fontSize: "0.7rem",
+  fontSize: "0.72rem",
   color: "#94a3b8",
 }));
 
@@ -233,7 +282,7 @@ const PlanetStage = styled("div", {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: theme.spacing(2.5, 2),
+  padding: theme.spacing(3, 2),
   position: "relative",
   overflow: "hidden",
 }));
@@ -242,11 +291,74 @@ const CardFooter = styled("div", {
   name: PREFIX,
   slot: "CardFooter",
 })(({ theme }) => ({
-  padding: theme.spacing(1, 1.75),
+  padding: theme.spacing(1.1, 2),
   borderTop: "1px solid rgba(148, 163, 184, 0.16)",
-  fontSize: "0.72rem",
+  fontSize: "0.74rem",
   color: "#94a3b8",
 }));
+
+const FullViewSection = styled("article", {
+  name: PREFIX,
+  slot: "FullViewSection",
+})(({ theme }) => ({
+  minHeight: "100vh",
+  width: "100%",
+  scrollMarginTop: 108,
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "space-between",
+  borderRadius: 24,
+  backgroundColor: "rgba(5, 8, 16, 0.86)",
+  border: "1px solid rgba(148, 163, 184, 0.18)",
+  backdropFilter: "blur(10px)",
+  overflow: "hidden",
+  padding: theme.spacing(0),
+}));
+
+const FullViewStage = styled("div", {
+  name: PREFIX,
+  slot: "FullViewStage",
+})(({ theme }) => ({
+  flex: 1,
+  width: "100%",
+  minHeight: "calc(100vh - 110px)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: theme.spacing(2),
+  position: "relative",
+}));
+
+const PlaceholderOrb = styled("div", {
+  name: PREFIX,
+  slot: "PlaceholderOrb",
+})(() => ({
+  width: `${FULL_VIEW_PLANET_SIZE}vmin`,
+  maxWidth: "100%",
+  aspectRatio: "1 / 1",
+  borderRadius: "50%",
+  background:
+    "radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.12), rgba(15, 23, 42, 0.45) 68%, transparent 72%)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  color: "#64748b",
+  fontSize: "0.82rem",
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+}));
+
+const JUMP_ITEMS = [
+  { id: "planet-earth", label: "Earth (2-Way)" },
+  { id: "planet-sun", label: "Sun" },
+  { id: "planet-mercury", label: "Mercury" },
+  { id: "planet-venus", label: "Venus" },
+  { id: "planet-moon", label: "Moon" },
+  { id: "planet-mars", label: "Mars" },
+  { id: "planet-jupiter", label: "Jupiter" },
+  { id: "planet-saturn", label: "Saturn" },
+  { id: "planet-uranus", label: "Uranus" },
+  { id: "planet-neptune", label: "Neptune" },
+] as const;
 
 interface ComparisonControlsProps {
   sunAngleDeg: number;
@@ -258,7 +370,7 @@ interface ComparisonControlsProps {
   onReset: () => void;
 }
 
-function ComparisonControls({
+function ComparisonControlSliders({
   sunAngleDeg,
   axialTilt,
   paused,
@@ -268,60 +380,78 @@ function ComparisonControls({
   onReset,
 }: ComparisonControlsProps) {
   return (
-    <ControlBar>
-      <TitleGroup>
-        <Heading>Earth 3-Way Comparison</Heading>
-        <Subheading>
-          Pause syncs all 3 globes · Sun Angle &amp; Tilt drive the Improved SVG
-          &amp; WebGL globes · Drag WebGL to spin
-        </Subheading>
-      </TitleGroup>
+    <ControlsRow>
+      <SliderLabel>
+        Sun Angle
+        <RangeInput
+          type="range"
+          min={-180}
+          max={180}
+          step={1}
+          value={sunAngleDeg}
+          onChange={(event) => onSunAngleChange(Number(event.target.value))}
+          aria-label="Sun angle in degrees"
+        />
+        <Readout>{sunAngleDeg}°</Readout>
+      </SliderLabel>
 
-      <ControlsRow>
-        <SliderLabel>
-          Sun Angle
-          <RangeInput
-            type="range"
-            min={-180}
-            max={180}
-            step={1}
-            value={sunAngleDeg}
-            onChange={(event) => onSunAngleChange(Number(event.target.value))}
-            aria-label="Sun angle in degrees"
-          />
-          <Readout>{sunAngleDeg}°</Readout>
-        </SliderLabel>
+      <SliderLabel>
+        Earth Tilt
+        <RangeInput
+          type="range"
+          min={-35}
+          max={35}
+          step={0.5}
+          value={axialTilt}
+          onChange={(event) => onAxialTiltChange(Number(event.target.value))}
+          aria-label="Axial tilt in degrees"
+        />
+        <Readout>{axialTilt.toFixed(1)}°</Readout>
+      </SliderLabel>
 
-        <SliderLabel>
-          Tilt
-          <RangeInput
-            type="range"
-            min={-35}
-            max={35}
-            step={0.5}
-            value={axialTilt}
-            onChange={(event) => onAxialTiltChange(Number(event.target.value))}
-            aria-label="Axial tilt in degrees"
-          />
-          <Readout>{axialTilt.toFixed(1)}°</Readout>
-        </SliderLabel>
+      <ControlButton type="button" active={paused} onClick={onTogglePause}>
+        {paused ? "Play" : "Pause"}
+      </ControlButton>
 
-        <ControlButton type="button" active={paused} onClick={onTogglePause}>
-          {paused ? "Play" : "Pause"}
-        </ControlButton>
+      <ControlButton type="button" onClick={onReset}>
+        Reset
+      </ControlButton>
+    </ControlsRow>
+  );
+}
 
-        <ControlButton type="button" onClick={onReset}>
-          Reset
-        </ControlButton>
-      </ControlsRow>
-    </ControlBar>
+function ComparisonControls(props: ComparisonControlsProps) {
+  return (
+    <StickyBar>
+      <TopBarRow>
+        <TitleGroup>
+          <Heading>
+            Solar System Showcase — 2-Way Earth + 100% Full-View Planets
+          </Heading>
+          <Subheading>
+            Sun Angle &amp; Pause sync all worlds · Drag any WebGL planet to
+            spin or tilt · Zoom freely
+          </Subheading>
+        </TitleGroup>
+
+        <ComparisonControlSliders {...props} />
+      </TopBarRow>
+
+      <JumpNav aria-label="Solar System planet jump links">
+        {JUMP_ITEMS.map((item) => (
+          <JumpLink key={item.id} href={`#${item.id}`}>
+            {item.label}
+          </JumpLink>
+        ))}
+      </JumpNav>
+    </StickyBar>
   );
 }
 
 interface ComparisonPanelProps {
   title: string;
   badge: string;
-  tone: "legacy" | "svg" | "webgl";
+  tone: BadgeTone;
   meta: string;
   footer: string;
   children: ReactNode;
@@ -350,117 +480,234 @@ function ComparisonPanel({
   );
 }
 
-const SolarGrid = styled("div", {
-  name: PREFIX,
-  slot: "SolarGrid",
-})(({ theme }) => ({
-  display: "grid",
-  gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-  gap: theme.spacing(1.75),
-  [theme.breakpoints.down("lg")]: {
-    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-  },
-  [theme.breakpoints.down("sm")]: {
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  },
-}));
+interface FullViewPlanetPanelProps {
+  sectionId: string;
+  title: string;
+  badge: string;
+  tone: BadgeTone;
+  meta: string;
+  footer: string;
+  eager?: boolean;
+  children: ReactNode;
+}
 
-const SectionLabel = styled("h3", {
-  name: PREFIX,
-  slot: "SectionLabel",
-})(({ theme }) => ({
-  margin: theme.spacing(1, 0, 0),
-  fontSize: "0.86rem",
-  fontWeight: 600,
-  color: "#cbd5e1",
-  letterSpacing: "0.01em",
-}));
+/**
+ * Full-viewport (100% view size) planet stage that activates its WebGL canvas only
+ * when near the viewport via IntersectionObserver, preventing browser WebGL context
+ * limits while keeping every planet crisp at full screen.
+ */
+function FullViewPlanetPanel({
+  sectionId,
+  title,
+  badge,
+  tone,
+  meta,
+  footer,
+  eager = false,
+  children,
+}: FullViewPlanetPanelProps) {
+  const hostRef = useRef<HTMLElement | null>(null);
+  const [inView, setInView] = useState(
+    () => eager || typeof IntersectionObserver === "undefined",
+  );
 
-interface SolarSystemShowcaseProps {
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const node = hostRef.current;
+    if (!node) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setInView(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <FullViewSection ref={hostRef} id={sectionId}>
+      <CardHeader>
+        <CardTitle>
+          <span>{title}</span>
+          <Badge tone={tone}>{badge}</Badge>
+        </CardTitle>
+        <TechMeta>{meta}</TechMeta>
+      </CardHeader>
+
+      <FullViewStage>
+        {inView ? children : <PlaceholderOrb>{title}</PlaceholderOrb>}
+      </FullViewStage>
+
+      <CardFooter>{footer}</CardFooter>
+    </FullViewSection>
+  );
+}
+
+interface SolarSystemFullViewListProps {
   sunDirection: readonly [number, number, number];
   paused: boolean;
 }
 
-function SolarSystemShowcase({
+function SolarSystemFullViewList({
   sunDirection,
   paused,
-}: SolarSystemShowcaseProps) {
+}: SolarSystemFullViewListProps) {
   return (
     <>
-      <SectionLabel>
-        Refined Solar System — Drag any planet to spin / tilt
-      </SectionLabel>
-      <SolarGrid>
-        <ComparisonPanel
-          title="Sun"
-          badge="Star"
-          tone="legacy"
-          meta="Corona · Eddington"
-          footer="Convective plasma · Volumetric corona"
-        >
-          <Sun size={24} paused={paused} interactive />
-        </ComparisonPanel>
+      <FullViewPlanetPanel
+        sectionId="planet-sun"
+        title="Sun"
+        badge="G-Type Star"
+        tone="star"
+        meta="4K SDO · Animated Corona & Prominences"
+        footer="Boiling 3D convective granulation · Magnetic limb prominences · Outward-streaming coronal plumes"
+        eager
+      >
+        <Sun size={FULL_VIEW_PLANET_SIZE} paused={paused} interactive />
+      </FullViewPlanetPanel>
 
-        <ComparisonPanel
-          title="Moon"
-          badge="LRO"
-          tone="svg"
-          meta="Lommel-Seeliger"
-          footer="Crater relief · Earthshine"
-        >
-          <Moon size={24} sunDirection={sunDirection} paused={paused} interactive />
-        </ComparisonPanel>
+      <FullViewPlanetPanel
+        sectionId="planet-mercury"
+        title="Mercury"
+        badge="Terrestrial"
+        tone="rocky"
+        meta="3D Voronoi Craters · Lommel-Seeliger"
+        footer="Multi-scale impact craters · Bright ejecta rays · Crisp infinite-zoom 3D regolith relief"
+      >
+        <Mercury
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
 
-        <ComparisonPanel
-          title="Mars"
-          badge="MRO"
-          tone="legacy"
-          meta="Dusty Atmo · Polar Ice"
-          footer="Iron-oxide terrain · Canyon relief"
-        >
-          <Mars size={24} sunDirection={sunDirection} paused={paused} interactive />
-        </ComparisonPanel>
+      <FullViewPlanetPanel
+        sectionId="planet-venus"
+        title="Venus"
+        badge="Terrestrial"
+        tone="rocky"
+        meta="Super-Rotating Sulfuric Clouds"
+        footer="Mariner 10 / Akatsuki Y-chevron Rossby waves · Dense golden-cream atmospheric scattering"
+      >
+        <Venus
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
 
-        <ComparisonPanel
-          title="Jupiter"
-          badge="Gas Giant"
-          tone="webgl"
-          meta="Oblate · Zonal Shear"
-          footer="Great Red Spot · Polar flattening"
-        >
-          <Jupiter
-            size={24}
-            sunDirection={sunDirection}
-            paused={paused}
-            interactive
-          />
-        </ComparisonPanel>
+      <FullViewPlanetPanel
+        sectionId="planet-moon"
+        title="Moon"
+        badge="NASA LRO 4K"
+        tone="svg"
+        meta="8K→4K Albedo · Lommel-Seeliger · Earthshine"
+        footer="Un-cropped NASA LRO global mosaic · High-frequency crater normal relief · Cool Earthshine"
+      >
+        <Moon
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
 
-        <ComparisonPanel
-          title="Saturn"
-          badge="Ray-Traced"
-          tone="webgl"
-          meta="3D Rings · Mutual Shadows"
-          footer="Cassini/Encke gaps · Ring shadows"
-        >
-          <Saturn
-            size={24}
-            sunDirection={sunDirection}
-            paused={paused}
-            interactive
-          />
-        </ComparisonPanel>
-      </SolarGrid>
+      <FullViewPlanetPanel
+        sectionId="planet-mars"
+        title="Mars"
+        badge="NASA MGS/Viking 4K"
+        tone="rocky"
+        meta="Un-cropped 4K · Dusty Atmo · Polar Caps"
+        footer="Olympus Mons, Tharsis & Valles Marineris · Iron-oxide true-color grading · Polar CO₂ ice caps"
+      >
+        <Mars
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
+
+      <FullViewPlanetPanel
+        sectionId="planet-jupiter"
+        title="Jupiter"
+        badge="Cassini / Juno 4K"
+        tone="webgl"
+        meta="True Latitude 4K · Oblate 0.935 · Zonal Shear"
+        footer="Un-squeezed full-latitude Cassini mosaic with Juno polar caps · Great Red Spot · Micro-turbulence"
+      >
+        <Jupiter
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
+
+      <FullViewPlanetPanel
+        sectionId="planet-saturn"
+        title="Saturn"
+        badge="Ray-Traced 3D"
+        tone="webgl"
+        meta="Oblate 0.902 · C/B/A Rings · Mutual Shadows"
+        footer="Polar hexagon · Cassini, Encke & Keeler divisions · Planet-on-ring and ring-on-planet shadows"
+      >
+        <Saturn
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
+
+      <FullViewPlanetPanel
+        sectionId="planet-uranus"
+        title="Uranus"
+        badge="Ice Giant"
+        tone="ice"
+        meta="97.77° Sideways Tilt · 3D Vertical Rings"
+        footer="Pale aquamarine methane bands · Summer polar hood · Epsilon/Delta/Gamma/Alpha vertical ring system"
+      >
+        <Uranus
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
+
+      <FullViewPlanetPanel
+        sectionId="planet-neptune"
+        title="Neptune"
+        badge="Ice Giant"
+        tone="ice"
+        meta="Great Dark Spot · Methane Cirrus"
+        footer="Deep cobalt-azure methane bands · Anticyclonic Great Dark Spot · High-altitude icy cirrus streaks"
+      >
+        <Neptune
+          size={FULL_VIEW_PLANET_SIZE}
+          sunDirection={sunDirection}
+          paused={paused}
+          interactive
+        />
+      </FullViewPlanetPanel>
     </>
   );
 }
 
 export interface EarthComparisonProps {
-  /** Shared maximum planet stage size in `vmin` units (responsively capped to card width). */
+  /** Shared maximum Earth stage size in `vmin` units (responsively capped to card width). */
   planetSize?: number;
 }
 
-function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
+function EarthComparison({ planetSize = 46 }: EarthComparisonProps) {
   const [sunAngleDeg, setSunAngleDeg] = useState(DEFAULT_SUN_ANGLE_DEG);
   const [axialTilt, setAxialTilt] = useState(DEFAULT_AXIAL_TILT);
   const [paused, setPaused] = useState(false);
@@ -477,7 +724,7 @@ function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
   };
 
   return (
-    <ComparisonRoot aria-label="Earth renderer three-way comparison">
+    <ShowcaseRoot aria-label="Earth comparison and full-view Solar System showcase">
       <ComparisonControls
         sunAngleDeg={sunAngleDeg}
         axialTilt={axialTilt}
@@ -488,23 +735,13 @@ function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
         onReset={handleReset}
       />
 
-      <CardsGrid>
+      <EarthTwoWayGrid id="planet-earth">
         <ComparisonPanel
-          title="1. Original SVG"
-          badge="master"
-          tone="legacy"
-          meta="Legacy SVG + CSS"
-          footer="Approx gradient warp · Legacy static shadow · Pause synced"
-        >
-          <EarthOriginal size={planetSize} paused={paused} />
-        </ComparisonPanel>
-
-        <ComparisonPanel
-          title="2. Improved SVG"
+          title="1. Improved Pure SVG"
           badge="feDisplacementMap"
           tone="svg"
           meta="Pure Vector SVG Warp · sRGB"
-          footer="Pure SVG sphere warp · 3D ellipse terminator · Ocean glint · City lights"
+          footer="Pure SVG orthographic warp · 3D ellipse terminator · Ocean glint · Black Marble city lights"
         >
           <EarthSvg
             size={planetSize}
@@ -515,11 +752,11 @@ function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
         </ComparisonPanel>
 
         <ComparisonPanel
-          title="3. Improved WebGL"
+          title="2. Improved WebGL"
           badge="NASA Blue Marble"
           tone="webgl"
           meta="WebGL2 · ACES · 4K/2K"
-          footer="ACES linear · Relief shading · Cloud parallax & shadows · Rayleigh"
+          footer="ACES linear · Relief shading · Cloud parallax & shadows · Rayleigh atmosphere · Drag to spin"
         >
           <Earth
             size={planetSize}
@@ -529,10 +766,10 @@ function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
             interactive
           />
         </ComparisonPanel>
-      </CardsGrid>
+      </EarthTwoWayGrid>
 
-      <SolarSystemShowcase sunDirection={sunDirection} paused={paused} />
-    </ComparisonRoot>
+      <SolarSystemFullViewList sunDirection={sunDirection} paused={paused} />
+    </ShowcaseRoot>
   );
 }
 

@@ -10,6 +10,7 @@ import {
 } from "./celestialRenderer";
 import { computeSvgLightingGeometry } from "./earthSvg";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { computePlanetCanvasSide } from "./webglUtils";
 
 const PREFIX = "RazethCelestialBody";
 const DEG_TO_RAD = Math.PI / 180;
@@ -105,11 +106,102 @@ const FallbackSvg = styled("svg", {
 
 const FALLBACK_BASE_COLORS: Record<CelestialBodyKind, string> = {
   sun: "#ff7b1c",
+  mercury: "#8a857e",
+  venus: "#dfb772",
   moon: "#8c8e94",
   mars: "#b44f2c",
   jupiter: "#c8a47c",
   saturn: "#d6be8a",
+  uranus: "#88dce6",
+  neptune: "#2f62d6",
 };
+
+interface FallbackDefsProps {
+  clipId: string;
+  warpId: string;
+  patId: string;
+  blurId: string;
+  hasRings: boolean;
+  textureUrl: string | null;
+  rotationDuration: number;
+}
+
+function CelestialFallbackDefs({
+  clipId,
+  warpId,
+  patId,
+  blurId,
+  hasRings,
+  textureUrl,
+  rotationDuration,
+}: FallbackDefsProps) {
+  return (
+    <defs>
+      <clipPath id={clipId}>
+        <circle cx="50" cy="50" r={hasRings ? 26 : 48} />
+      </clipPath>
+      <filter
+        id={warpId}
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        filterUnits="userSpaceOnUse"
+        primitiveUnits="userSpaceOnUse"
+        colorInterpolationFilters="sRGB"
+      >
+        <feImage
+          href={PLANET_TEXTURE_URLS.sphereDisplace}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          preserveAspectRatio="none"
+          result="sphereMap"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="sphereMap"
+          scale="84"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+      <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5.5" />
+      </filter>
+      {textureUrl && (
+        <pattern
+          id={patId}
+          patternUnits="userSpaceOnUse"
+          patternContentUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="200"
+          height="100"
+        >
+          {rotationDuration > 0 && (
+            <animate
+              attributeName="x"
+              from="0"
+              to="200"
+              dur={`${rotationDuration}s`}
+              repeatCount="indefinite"
+            />
+          )}
+          <image
+            x="0"
+            y="0"
+            width="200"
+            height="100"
+            href={textureUrl}
+            preserveAspectRatio="none"
+          />
+        </pattern>
+      )}
+    </defs>
+  );
+}
 
 interface FallbackProps {
   bodyKind: CelestialBodyKind;
@@ -134,7 +226,8 @@ function CelestialSvgFallback({
   const uid = useId().replace(/:/g, "");
   const geo = computeSvgLightingGeometry(sunDirection);
   const isSun = bodyKind === "sun";
-  const isSaturn = bodyKind === "saturn";
+  const hasRings = bodyKind === "saturn" || bodyKind === "uranus";
+  const isUranus = bodyKind === "uranus";
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -158,81 +251,30 @@ function CelestialSvgFallback({
       role="img"
       aria-label={label}
     >
-      <defs>
-        <clipPath id={clipId}>
-          <circle cx="50" cy="50" r={isSaturn ? 26 : 48} />
-        </clipPath>
-        <filter
-          id={warpId}
-          x="0"
-          y="0"
-          width="100"
-          height="100"
-          filterUnits="userSpaceOnUse"
-          primitiveUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB"
-        >
-          <feImage
-            href={PLANET_TEXTURE_URLS.sphereDisplace}
-            x="0"
-            y="0"
-            width="100"
-            height="100"
-            preserveAspectRatio="none"
-            result="sphereMap"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="sphereMap"
-            scale="84"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-        <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="5.5" />
-        </filter>
-        {textureUrl && (
-          <pattern
-            id={patId}
-            patternUnits="userSpaceOnUse"
-            patternContentUnits="userSpaceOnUse"
-            x="0"
-            y="0"
-            width="200"
-            height="100"
-          >
-            {rotationDuration > 0 && (
-              <animate
-                attributeName="x"
-                from="0"
-                to="200"
-                dur={`${rotationDuration}s`}
-                repeatCount="indefinite"
-              />
-            )}
-            <image
-              x="0"
-              y="0"
-              width="200"
-              height="100"
-              href={textureUrl}
-              preserveAspectRatio="none"
-            />
-          </pattern>
-        )}
-      </defs>
+      <CelestialFallbackDefs
+        clipId={clipId}
+        warpId={warpId}
+        patId={patId}
+        blurId={blurId}
+        hasRings={hasRings}
+        textureUrl={textureUrl}
+        rotationDuration={rotationDuration}
+      />
 
-      {isSaturn && (
+      {hasRings && (
         <ellipse
           cx="50"
           cy="50"
-          rx="54"
-          ry="16"
+          rx={isUranus ? 48 : 54}
+          ry={isUranus ? 13 : 16}
           fill="none"
-          stroke="rgba(218, 198, 158, 0.72)"
-          strokeWidth="10"
-          transform={`rotate(${-axialTilt}, 50, 50)`}
+          stroke={
+            isUranus
+              ? "rgba(180, 224, 238, 0.58)"
+              : "rgba(218, 198, 158, 0.72)"
+          }
+          strokeWidth={isUranus ? 3 : 10}
+          transform={`rotate(${axialTilt}, 50, 50)`}
         />
       )}
 
@@ -240,7 +282,7 @@ function CelestialSvgFallback({
         <circle
           cx="50"
           cy="50"
-          r={isSaturn ? 26 : 48}
+          r={hasRings ? 26 : 48}
           fill={FALLBACK_BASE_COLORS[bodyKind]}
         />
         {textureUrl && (
@@ -269,6 +311,12 @@ function CelestialSvgFallback({
   );
 }
 
+interface TextureLifecycleState {
+  forUrl: string | null;
+  webglUnavailable: boolean;
+  texturesReady: boolean;
+}
+
 function CelestialBody({
   bodyKind,
   textureUrl,
@@ -286,8 +334,20 @@ function CelestialBody({
 }: CelestialBodyProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [texturesReady, setTexturesReady] = useState(textureUrl === null);
+  const [lifecycle, setLifecycle] = useState<TextureLifecycleState>({
+    forUrl: textureUrl,
+    webglUnavailable: false,
+    texturesReady: textureUrl === null,
+  });
+
+  // Automatically reset fallback/ready status when textureUrl prop changes
+  const webglUnavailable =
+    lifecycle.forUrl === textureUrl ? lifecycle.webglUnavailable : false;
+  const texturesReady =
+    lifecycle.forUrl === textureUrl
+      ? lifecycle.texturesReady
+      : textureUrl === null;
+
   const prefersReducedMotion = usePrefersReducedMotion();
   const effectivePaused = paused || prefersReducedMotion;
 
@@ -340,13 +400,35 @@ function CelestialBody({
   ]);
 
   useEffect(() => {
+    if (webglUnavailable) return undefined;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
 
+    stateRef.current.readyBlend = textureUrl === null ? 1 : 0;
+
     let controller: CelestialWebGLController | null = null;
     let rafId = 0;
     let lastTime = performance.now();
+    let scheduleFrame: () => void = () => undefined;
+
+    const cleanupController = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      controller?.dispose();
+      controller = null;
+    };
+
+    const markUnavailable = () => {
+      cleanupController();
+      setLifecycle({
+        forUrl: textureUrl,
+        webglUnavailable: true,
+        texturesReady: false,
+      });
+    };
 
     const mountController = (): CelestialWebGLController | null => {
       try {
@@ -354,12 +436,14 @@ function CelestialBody({
           canvas,
           textureUrl,
           () => {
-            setTexturesReady(true);
+            setLifecycle({
+              forUrl: textureUrl,
+              webglUnavailable: false,
+              texturesReady: true,
+            });
             scheduleFrame();
           },
-          () => {
-            setWebglUnavailable(true);
-          },
+          markUnavailable,
         );
       } catch {
         return null;
@@ -368,12 +452,7 @@ function CelestialBody({
 
     const syncSize = () => {
       if (!controller) return;
-      const rect = stage.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const side = Math.max(
-        1,
-        Math.round(Math.min(rect.width, rect.height) * dpr),
-      );
+      const side = computePlanetCanvasSide(stage.getBoundingClientRect());
       controller.resize(side, side);
       scheduleFrame();
     };
@@ -419,7 +498,7 @@ function CelestialBody({
       }
     };
 
-    const scheduleFrame = () => {
+    scheduleFrame = () => {
       if (!controller || rafId !== 0) return;
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(renderFrame);
@@ -429,7 +508,7 @@ function CelestialBody({
 
     controller = mountController();
     if (!controller) {
-      setWebglUnavailable(true);
+      markUnavailable();
       return undefined;
     }
 
@@ -450,12 +529,16 @@ function CelestialBody({
     };
 
     const handleContextRestored = () => {
-      controller?.dispose();
+      cleanupController();
       stateRef.current.readyBlend = textureUrl === null ? 1 : 0;
-      setTexturesReady(textureUrl === null);
+      setLifecycle({
+        forUrl: textureUrl,
+        webglUnavailable: false,
+        texturesReady: textureUrl === null,
+      });
       controller = mountController();
       if (!controller) {
-        setWebglUnavailable(true);
+        markUnavailable();
         return;
       }
       syncSize();
@@ -466,14 +549,12 @@ function CelestialBody({
 
     return () => {
       scheduleFrameRef.current = () => undefined;
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
       canvas.removeEventListener("webglcontextlost", handleContextLost);
       canvas.removeEventListener("webglcontextrestored", handleContextRestored);
-      controller?.dispose();
-      controller = null;
+      cleanupController();
     };
-  }, [textureUrl]);
+  }, [textureUrl, webglUnavailable]);
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -489,8 +570,9 @@ function CelestialBody({
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!interactive || webglUnavailable || !stateRef.current.dragActive)
+      if (!interactive || webglUnavailable || !stateRef.current.dragActive) {
         return;
+      }
       const dx = event.clientX - stateRef.current.lastPointerX;
       const dy = event.clientY - stateRef.current.lastPointerY;
       stateRef.current.lastPointerX = event.clientX;
@@ -508,8 +590,9 @@ function CelestialBody({
 
   const handlePointerEnd = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!interactive || webglUnavailable || !stateRef.current.dragActive)
+      if (!interactive || webglUnavailable || !stateRef.current.dragActive) {
         return;
+      }
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }

@@ -179,7 +179,6 @@ interface EarthSvgIds {
 interface ScrollingPatternProps {
   id: string;
   startX: number;
-  pitchOffsetY: number;
   duration: number;
   href: string;
 }
@@ -187,7 +186,6 @@ interface ScrollingPatternProps {
 function ScrollingEquirectPattern({
   id,
   startX,
-  pitchOffsetY,
   duration,
   href,
 }: ScrollingPatternProps) {
@@ -197,7 +195,7 @@ function ScrollingEquirectPattern({
       patternUnits="userSpaceOnUse"
       patternContentUnits="userSpaceOnUse"
       x={startX}
-      y={pitchOffsetY}
+      y={0}
       width="200"
       height="100"
     >
@@ -266,7 +264,6 @@ interface EarthSvgDefsProps {
   axialTilt: number;
   dayStartX: number;
   cloudStartX: number;
-  pitchOffsetY: number;
   rotationDuration: number;
   cloudDuration: number;
 }
@@ -277,7 +274,6 @@ function EarthSvgDefs({
   axialTilt,
   dayStartX,
   cloudStartX,
-  pitchOffsetY,
   rotationDuration,
   cloudDuration,
 }: EarthSvgDefsProps) {
@@ -416,28 +412,24 @@ function EarthSvgDefs({
       <ScrollingEquirectPattern
         id={ids.dayPattern}
         startX={dayStartX}
-        pitchOffsetY={pitchOffsetY}
         duration={rotationDuration}
         href={EARTH_TEXTURE_URLS.day}
       />
       <ScrollingEquirectPattern
         id={ids.oceanPattern}
         startX={dayStartX}
-        pitchOffsetY={pitchOffsetY}
         duration={rotationDuration}
         href={EARTH_TEXTURE_URLS.oceanMask}
       />
       <ScrollingEquirectPattern
         id={ids.lightsPattern}
         startX={dayStartX}
-        pitchOffsetY={pitchOffsetY}
         duration={rotationDuration}
         href={EARTH_TEXTURE_URLS.lights}
       />
       <ScrollingEquirectPattern
         id={ids.cloudsPattern}
         startX={cloudStartX}
-        pitchOffsetY={pitchOffsetY}
         duration={cloudDuration}
         href={EARTH_TEXTURE_URLS.clouds}
       />
@@ -670,7 +662,7 @@ function EarthSvg({
   rotationDuration = 90,
   cloudDuration = 74,
   axialTilt = 23.44,
-  viewerPitch = 10,
+  viewerPitch: _viewerPitch = 10,
   initialLongitude = 22,
   sunDirection = DEFAULT_SUN_DIRECTION,
   paused = false,
@@ -716,12 +708,9 @@ function EarthSvg({
     limbShadeGrad: `${PREFIX}-${uid}-limb-shade-grad`,
   };
 
-  // Match WebGL initial sub-camera longitude (200 SVG units = 360°) and gentle pitch shift
+  // Match WebGL initial sub-camera longitude (200 SVG units = 360°); keep y=0 to avoid polar wrap tiling
   const dayStartX = -50 - (initialLongitude / 360) * 200;
   const cloudStartX = -50 - ((initialLongitude - 14) / 360) * 200;
-  const clampedPitch = Math.max(-22, Math.min(22, viewerPitch));
-  const pitchOffsetY = (clampedPitch / 180) * 45;
-
   const geo = computeSvgLightingGeometry(sunDirection);
 
   return (
@@ -739,7 +728,6 @@ function EarthSvg({
           axialTilt={axialTilt}
           dayStartX={dayStartX}
           cloudStartX={cloudStartX}
-          pitchOffsetY={pitchOffsetY}
           rotationDuration={rotationDuration}
           cloudDuration={cloudDuration}
         />

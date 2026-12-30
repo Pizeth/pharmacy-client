@@ -1,0 +1,293 @@
+export type WebGLContext = WebGLRenderingContext | WebGL2RenderingContext;
+
+export const FULLSCREEN_VERTEX_SHADER_WEBGL2 = `#version 300 es
+precision highp float;
+
+const vec2 POSITIONS[3] = vec2[3](
+  vec2(-1.0, -1.0),
+  vec2( 3.0, -1.0),
+  vec2(-1.0,  3.0)
+);
+
+out vec2 vNdc;
+
+void main() {
+  vec2 pos = POSITIONS[gl_VertexID];
+  vNdc = pos;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}
+`;
+
+export const FULLSCREEN_VERTEX_SHADER_WEBGL1 = `
+precision highp float;
+attribute vec2 aPos;
+varying vec2 vNdc;
+
+void main() {
+  vNdc = aPos;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
+
+export interface WebGLProgramBundle {
+  gl: WebGLContext;
+  isWebGL2: boolean;
+  program: WebGLProgram;
+  quadBuffer: WebGLBuffer | null;
+  anisoExt: EXT_texture_filter_anisotropic | null;
+  maxAnisotropy: number;
+}
+
+export function compileWebGLShader(
+  gl: WebGLContext,
+  type: number,
+  source: string,
+): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+export function linkWebGLProgram(
+  gl: WebGLContext,
+  vertexSource: string,
+  fragmentSource: string,
+): WebGLProgram | null {
+  const vertexShader = compileWebGLShader(gl, gl.VERTEX_SHADER, vertexSource);
+  const fragmentShader = compileWebGLShader(
+    gl,
+    gl.FRAGMENT_SHADER,
+    fragmentSource,
+  );
+  if (!vertexShader || !fragmentShader) {
+    if (vertexShader) gl.deleteShader(vertexShader);
+    if (fragmentShader) gl.deleteShader(fragmentShader);
+    return null;
+  }
+
+  const program = gl.createProgram();
+  if (!program) {
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    return null;
+  }
+
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
+/**
+ * Initializes a WebGL2 (with WebGL1 fallback) fullscreen-triangle program on a canvas,
+ * including anisotropy extension lookup for crisp oblique sphere sampling.
+ */
+export function initFullscreenWebGLProgram(
+  canvas: HTMLCanvasElement,
+  fragmentWebGL2: string,
+  fragmentWebGL1: string,
+): WebGLProgramBundle | null {
+  const contextOptions: WebGLContextAttributes = {
+    alpha: true,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: true,
+    preserveDrawingBuffer: false,
+    powerPreference: "high-performance",
+  };
+
+  let isWebGL2 = true;
+  let gl: WebGLContext | null = canvas.getContext("webgl2", contextOptions);
+
+  if (!gl) {
+    isWebGL2 = false;
+    gl =
+      canvas.getContext("webgl", contextOptions) ||
+      (canvas.getContext(
+        "experimental-webgl",
+        contextOptions,
+      ) as WebGLRenderingContext | null);
+  }
+
+  if (!gl) return null;
+
+  const program = linkWebGLProgram(
+    gl,
+    isWebGL2 ? FULLSCREEN_VERTEX_SHADER_WEBGL2 : FULLSCREEN_VERTEX_SHADER_WEBGL1,
+    isWebGL2 ? fragmentWebGL2 : fragmentWebGL1,
+  );
+  if (!program) return null;
+
+  gl.useProgram(program);
+
+  let quadBuffer: WebGLBuffer | null = null;
+  if (!isWebGL2) {
+    quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
+    const positionAttr = gl.getAttribLocation(program, "aPos");
+    gl.enableVertexAttribArray(positionAttr);
+    gl.vertexAttribPointer(positionAttr, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  const anisoExt =
+    gl.getExtension("EXT_texture_filter_anisotropic") ||
+    gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic") ||
+    gl.getExtension("MOZ_EXT_texture_filter_anisotropic");
+  const maxAnisotropy = anisoExt
+    ? Math.min(
+        16,
+        (gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) ||
+          1,
+      )
+    : 1;
+
+  return {
+    gl,
+    isWebGL2,
+    program,
+    quadBuffer,
+    anisoExt,
+    maxAnisotropy,
+  };
+}
+
+export function createPlaceholderTexture(
+  gl: WebGLContext,
+  rgba: readonly [number, number, number, number],
+): WebGLTexture | null {
+  const tex = gl.createTexture();
+  if (!tex) return null;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    1,
+    1,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(rgba),
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return tex;
+}
+
+export interface UploadTextureOptions {
+  bundle: WebGLProgramBundle;
+  unit: number;
+  targetTex: WebGLTexture | null;
+  url: string;
+  isDisposed: () => boolean;
+  onSuccess: () => void;
+  onError: () => void;
+}
+
+export function uploadEquirectTexture({
+  bundle,
+  unit,
+  targetTex,
+  url,
+  isDisposed,
+  onSuccess,
+  onError,
+}: UploadTextureOptions): void {
+  const { gl, isWebGL2, anisoExt, maxAnisotropy } = bundle;
+  const img = new Image();
+  img.decoding = "async";
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    if (isDisposed() || !targetTex) return;
+    try {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, targetTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        img,
+      );
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      if (isWebGL2) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MIN_FILTER,
+          gl.LINEAR_MIPMAP_LINEAR,
+        );
+        if (anisoExt && maxAnisotropy > 1) {
+          gl.texParameterf(
+            gl.TEXTURE_2D,
+            anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,
+            maxAnisotropy,
+          );
+        }
+      } else {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
+      onSuccess();
+    } catch {
+      onError();
+    }
+  };
+  img.onerror = () => {
+    if (isDisposed()) return;
+    onError();
+  };
+  img.src = url;
+}
+
+export function resizeWebGLCanvas(
+  canvas: HTMLCanvasElement,
+  gl: WebGLContext,
+  width: number,
+  height: number,
+): void {
+  const clampedWidth = Math.max(1, Math.round(width));
+  const clampedHeight = Math.max(1, Math.round(height));
+  if (canvas.width !== clampedWidth || canvas.height !== clampedHeight) {
+    canvas.width = clampedWidth;
+    canvas.height = clampedHeight;
+  }
+  gl.viewport(0, 0, clampedWidth, clampedHeight);
+}
+
+const MAX_BACKING_SIDE = 2400;
+
+/**
+ * Computes crisp canvas backing resolution up to 3x DPR (capped at 2400px) so
+ * planets stay sharp even when users zoom in the browser.
+ */
+export function computePlanetCanvasSide(rect: DOMRect): number {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const side = Math.round(Math.min(rect.width, rect.height) * dpr);
+  return Math.max(1, Math.min(MAX_BACKING_SIDE, side));
+}
