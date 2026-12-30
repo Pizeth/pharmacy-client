@@ -8,3 +8,12 @@ it("keeps generated avatar URLs out of the user-entered URL field", () => {
   expect(result.current.image).toBe("https://api.example.com/avatar.png");
   expect(result.current.url).toBe("");
 });
+
+it("clears the dialog selection without replacing the original avatar", () => {
+  const { result } = renderHook(() => useRegistrationAvatar(false));
+  act(() => { result.current.chooseGenerated("https://api.example.com/avatar.png"); });
+  const draft = renderHook(() => useRegistrationAvatar(false, result.current));
+  act(() => { draft.result.current.chooseUrl(""); });
+  expect(draft.result.current.image).toBeNull();
+  expect(result.current.image).toBe("https://api.example.com/avatar.png");
+});

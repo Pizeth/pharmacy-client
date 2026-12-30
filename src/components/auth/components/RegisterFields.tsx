@@ -85,6 +85,9 @@ function RegistrationAvatarDialog({ avatar, seed, onClose }: {
         selectedGeneratedUrl={draft.generated} onUrlChange={draft.chooseUrl} onFileChange={draft.chooseFile}
         onGenerated={(_style, url) => { draft.chooseGenerated(url); }} />
       <DialogActions>
+        {(draft.file || draft.image) && <Button type="button" onClick={() => { draft.chooseUrl(""); }}>
+          Remove avatar
+        </Button>}
         <Button type="button" onClick={onClose}>Cancel</Button>
         <Button type="button" variant="contained" onClick={apply} disabled={Boolean(draft.error)}>Use avatar</Button>
       </DialogActions>
