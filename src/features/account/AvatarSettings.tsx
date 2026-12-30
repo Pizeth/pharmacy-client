@@ -114,6 +114,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
 }) {
   const { refetch: refreshIdentity } = useGetIdentity<{ id: string | number; avatar?: string }>({ queryOptions: { enabled: false } });
   const latestImage = useRef(user.image);
+  const lastSave = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
     latestImage.current = user.image;
   }, [user.image]);
@@ -128,6 +129,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const submitting = useRef(false);
   const upload = useRef<AbortController | null>(null);
   useEffect(() => () => {
+    lastSave.current = null;
     upload.current?.abort();
     upload.current = null;
   }, []);
@@ -166,24 +168,28 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
-      let currentImage = uploadedImage;
-      let identityConfirmed = false;
-      if (user.image !== latestImage.current) {
-        const refreshed = await refreshIdentity({ throwOnError: false }).catch(() => undefined);
-        if (upload.current !== controller) return;
-        if (refreshed?.data && String(refreshed.data.id) === String(user.id)) {
-          currentImage = refreshed.data.avatar || uploadedImage;
-          identityConfirmed = true;
+      const saved = { base: latestImage.current, value: uploadedImage };
+      lastSave.current = controller;
+      setSavedImage(saved);
+      const concurrentRefresh = user.image !== saved.base;
+      const refresh = () => refreshIdentity({ throwOnError: false }).catch(() => undefined);
+      const reconcile = async () => {
+        let result = await refresh();
+        if (lastSave.current !== controller) return;
+        if (concurrentRefresh && (!result?.data || String(result.data.id) !== String(user.id))) {
+          result = await refresh();
         }
-      }
-      setSavedImage({ base: latestImage.current, value: currentImage });
+        if (lastSave.current !== controller || !result?.data || String(result.data.id) !== String(user.id)) return;
+        const avatar = result.data.avatar;
+        if (avatar) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
+      };
+      reconcile().catch(() => undefined);
       setFile(null);
       setGenerated(null);
       setUrlInput("");
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
-      onSaved?.(currentImage);
-      if (!identityConfirmed) refreshIdentity({ throwOnError: false }).catch(() => undefined);
+      onSaved?.(uploadedImage);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);

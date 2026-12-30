@@ -115,7 +115,7 @@ it("reflects an externally refreshed avatar while mounted", () => {
 it.each([
   { current: savedImage, failed: false },
   { current: "https://storage.example.com/newer.png", failed: false },
-  { current: savedImage, failed: true },
+  { current: "https://storage.example.com/retry.png", failed: true },
 ])("uses the current avatar after a concurrent refresh: $current, failed: $failed", async ({ current, failed }) => {
   mockRefresh.mockResolvedValue({ data: { id: 42, avatar: current } });
   if (failed) mockRefresh.mockRejectedValueOnce(new Error("Refresh failed"));
@@ -139,7 +139,9 @@ it.each([
     rerender(view("https://storage.example.com/refreshed.png"));
     expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
     expect(mockRefresh).toHaveBeenCalledTimes(failed ? 2 : 1);
-    expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", current);
+    await waitFor(() => {
+      expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", current);
+    });
     rerender(view("https://storage.example.com/external.png"));
     expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/external.png");
   } finally {

@@ -45,10 +45,13 @@ const RegistrationAvatar = styled(Avatar, { name: "RazethAuthForm", slot: "Avata
 });
 
 const AvatarFrame = styled("div", { name: "RazethAuthForm", slot: "AvatarFrame" })({ position: "relative", width: "fit-content" });
+const CameraTarget = styled("span", { name: "RazethAuthForm", slot: "AvatarCameraTarget" })({
+  position: "absolute", insetInlineEnd: 0, insetBlockEnd: 0,
+  display: "inline-flex",
+});
 const CameraButton = styled(IconButton, { name: "RazethAuthForm", slot: "AvatarCamera" })(({ theme }) => {
   const palette = resolvePalette(theme);
   return {
-  position: "absolute", insetInlineEnd: 0, insetBlockEnd: 0,
   width: 36, height: 36,
   backgroundColor: palette.background.paper,
   boxShadow: avatarShadow(palette),
@@ -101,11 +104,11 @@ function RegistrationAvatarPreview({ image }: { image?: string }) {
 function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   return (
     <Tooltip title="Change avatar">
-      <span>
+      <CameraTarget>
       <CameraButton type="button" aria-label="Change avatar" disabled={pending} onClick={onClick}>
         <CameraAltOutlined fontSize="small" />
       </CameraButton>
-      </span>
+      </CameraTarget>
     </Tooltip>
   );
 }
