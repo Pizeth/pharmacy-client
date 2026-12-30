@@ -5,8 +5,9 @@ import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { TOKEN_KEY } from "@/types/constants";
 import { AvatarSettings, saveCurrentAvatar } from "./AvatarSettings";
 
+const mockRefresh = jest.fn();
 jest.mock("@refinedev/core", () => ({
-  useGetIdentity: () => ({ refetch: () => Promise.resolve() }),
+  useGetIdentity: () => ({ refetch: mockRefresh }),
 }));
 
 const imageUrl = "https://images.example.com/avatar.png";
@@ -15,6 +16,7 @@ const originalFetch = globalThis.fetch;
 const fetchMock = jest.fn();
 
 beforeEach(() => {
+  mockRefresh.mockReset().mockResolvedValue(undefined);
   fetchMock.mockReset();
   sessionStorage.setItem(TOKEN_KEY, "initiating-session");
   globalThis.fetch = fetchMock;
@@ -110,7 +112,8 @@ it("reflects an externally refreshed avatar while mounted", () => {
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/new.png");
 });
 
-it("stops overriding the avatar after the parent image changes", async () => {
+it.each([savedImage, "https://storage.example.com/newer.png"])("uses the current avatar after a concurrent refresh: %s", async current => {
+  mockRefresh.mockResolvedValue({ data: { id: 42, avatar: current } });
   const theme = createTheme();
   const onSaved = jest.fn();
   const view = (image: string) => <ThemeProvider theme={theme}>
@@ -130,7 +133,7 @@ it("stops overriding the avatar after the parent image changes", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
     rerender(view("https://storage.example.com/refreshed.png"));
     expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", savedImage);
+    expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", current);
     rerender(view("https://storage.example.com/external.png"));
     expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/external.png");
   } finally {

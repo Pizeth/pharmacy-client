@@ -12,7 +12,7 @@ export function ActivationForm({ initialEmail, failed }: { initialEmail: string;
   const [email, setEmail] = useState(() => activationEmail(initialEmail));
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   useEffect(() => {
-    if (!initialEmail) setEmail(readActivationEmail());
+    if (!activationEmail(initialEmail)) setEmail(readActivationEmail());
   }, [initialEmail]);
   const sending = status === "sending";
   const valid = activationEmail(email);

@@ -112,7 +112,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   readonly onPendingChange?: (pending: boolean) => void;
   readonly onCancel?: () => void;
 }) {
-  const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
+  const { refetch: refreshIdentity } = useGetIdentity<{ id: string | number; avatar?: string }>({ queryOptions: { enabled: false } });
   const latestImage = useRef(user.image);
   useLayoutEffect(() => {
     latestImage.current = user.image;
@@ -166,13 +166,23 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
-      setSavedImage({ base: latestImage.current, value: uploadedImage });
+      let currentImage = uploadedImage;
+      const concurrentRefresh = user.image !== latestImage.current;
+      if (concurrentRefresh) {
+        const refreshed = await refreshIdentity({ throwOnError: false }).catch(() => undefined);
+        if (upload.current !== controller) return;
+        if (refreshed?.data && String(refreshed.data.id) === String(user.id)) {
+          currentImage = refreshed.data.avatar || uploadedImage;
+        }
+      }
+      setSavedImage({ base: latestImage.current, value: currentImage });
       setFile(null);
       setGenerated(null);
       setUrlInput("");
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
-      onSaved?.(uploadedImage);
+      onSaved?.(currentImage);
+      if (!concurrentRefresh) refreshIdentity({ throwOnError: false }).catch(() => undefined);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
@@ -190,7 +200,6 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         onPendingChange?.(false);
       }
     }
-    refreshIdentity({ throwOnError: false }).catch(() => undefined);
   }
 
   const content = (

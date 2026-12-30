@@ -101,9 +101,11 @@ function RegistrationAvatarPreview({ image }: { image?: string }) {
 function RegistrationAvatarButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
   return (
     <Tooltip title="Change avatar">
+      <span>
       <CameraButton type="button" aria-label="Change avatar" disabled={pending} onClick={onClick}>
         <CameraAltOutlined fontSize="small" />
       </CameraButton>
+      </span>
     </Tooltip>
   );
 }
