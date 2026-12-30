@@ -16,7 +16,7 @@ const originalFetch = globalThis.fetch;
 const fetchMock = jest.fn();
 
 beforeEach(() => {
-  mockRefresh.mockReset().mockResolvedValue(undefined);
+  mockRefresh.mockReset().mockResolvedValue({ data: null });
   fetchMock.mockReset();
   sessionStorage.setItem(TOKEN_KEY, "initiating-session");
   globalThis.fetch = fetchMock;
