@@ -1,0 +1,556 @@
+"use client";
+
+import { styled } from "@mui/material";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type CelestialBodyKind,
+  type CelestialWebGLController,
+  createCelestialWebGLRenderer,
+  PLANET_TEXTURE_URLS,
+} from "./celestialRenderer";
+import { computeSvgLightingGeometry } from "./earthSvg";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+
+const PREFIX = "RazethCelestialBody";
+const DEG_TO_RAD = Math.PI / 180;
+const TWO_PI = Math.PI * 2;
+const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
+  -0.78, 0.22, 0.58,
+];
+
+export interface CelestialBodyProps {
+  bodyKind: CelestialBodyKind;
+  textureUrl: string | null;
+  label: string;
+  canvasId: string;
+  /** Maximum square stage size in `vmin` units (responsively fits parent width without clipping). */
+  size?: number;
+  /** Full rotation period in seconds. */
+  rotationDuration?: number;
+  /** Axial obliquity in degrees. */
+  axialTilt?: number;
+  /** Viewer latitude pitch in degrees. */
+  viewerPitch?: number;
+  /** Starting sub-camera longitude in degrees East. */
+  initialLongitude?: number;
+  /** View-space sun vector [x, y, z]. */
+  sunDirection?: readonly [number, number, number];
+  /** Pause rotation (also respects `prefers-reduced-motion`). */
+  paused?: boolean;
+  /** Optional pointer drag to spin/tilt the celestial body. */
+  interactive?: boolean;
+  className?: string;
+}
+
+const Root = styled("div", {
+  name: PREFIX,
+  slot: "Root",
+  shouldForwardProp: (prop: string) => prop !== "size",
+  overridesResolver: (_props, styles) => styles.root,
+})<{ size: number }>(({ size }) => ({
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "center",
+  alignItems: "center",
+  width: "100%",
+  maxWidth: `${size}vmin`,
+  aspectRatio: "1 / 1",
+  minHeight: "5vmin",
+  position: "relative",
+  overflow: "visible",
+}));
+
+const Stage = styled("div", {
+  name: PREFIX,
+  slot: "Content",
+  shouldForwardProp: (prop: string) => prop !== "interactive",
+  overridesResolver: (_props, styles) => styles.content,
+})<{ interactive: boolean }>(({ interactive }) => ({
+  position: "relative",
+  width: "100%",
+  height: "100%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  userSelect: "none",
+  cursor: interactive ? "grab" : "default",
+  touchAction: interactive ? "none" : "auto",
+  "&:active": {
+    cursor: interactive ? "grabbing" : "default",
+  },
+}));
+
+const CelestialCanvas = styled("canvas", {
+  name: PREFIX,
+  slot: "Canvas",
+  shouldForwardProp: (prop: string) => prop !== "ready",
+  overridesResolver: (_props, styles) => styles.canvas,
+})<{ ready: boolean }>(({ ready }) => ({
+  display: "block",
+  width: "100%",
+  height: "100%",
+  opacity: ready ? 1 : 0.92,
+  transition: "opacity 320ms ease-out",
+}));
+
+const FallbackSvg = styled("svg", {
+  name: PREFIX,
+  slot: "Fallback",
+})(() => ({
+  display: "block",
+  width: "100%",
+  height: "100%",
+  overflow: "visible",
+}));
+
+const FALLBACK_BASE_COLORS: Record<CelestialBodyKind, string> = {
+  sun: "#ff7b1c",
+  moon: "#8c8e94",
+  mars: "#b44f2c",
+  jupiter: "#c8a47c",
+  saturn: "#d6be8a",
+};
+
+interface FallbackProps {
+  bodyKind: CelestialBodyKind;
+  textureUrl: string | null;
+  label: string;
+  axialTilt: number;
+  sunDirection: readonly [number, number, number];
+  rotationDuration: number;
+  paused: boolean;
+}
+
+function CelestialSvgFallback({
+  bodyKind,
+  textureUrl,
+  label,
+  axialTilt,
+  sunDirection,
+  rotationDuration,
+  paused,
+}: FallbackProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const uid = useId().replace(/:/g, "");
+  const geo = computeSvgLightingGeometry(sunDirection);
+  const isSun = bodyKind === "sun";
+  const isSaturn = bodyKind === "saturn";
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    if (paused) {
+      if (typeof svg.pauseAnimations === "function") svg.pauseAnimations();
+    } else if (typeof svg.unpauseAnimations === "function") {
+      svg.unpauseAnimations();
+    }
+  }, [paused]);
+
+  const clipId = `${PREFIX}-${uid}-clip`;
+  const warpId = `${PREFIX}-${uid}-warp`;
+  const patId = `${PREFIX}-${uid}-pat`;
+  const blurId = `${PREFIX}-${uid}-blur`;
+
+  return (
+    <FallbackSvg
+      ref={svgRef}
+      viewBox="-12 -12 124 124"
+      role="img"
+      aria-label={label}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="50" cy="50" r={isSaturn ? 26 : 48} />
+        </clipPath>
+        <filter
+          id={warpId}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          filterUnits="userSpaceOnUse"
+          primitiveUnits="userSpaceOnUse"
+          colorInterpolationFilters="sRGB"
+        >
+          <feImage
+            href={PLANET_TEXTURE_URLS.sphereDisplace}
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            preserveAspectRatio="none"
+            result="sphereMap"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="sphereMap"
+            scale="84"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5.5" />
+        </filter>
+        {textureUrl && (
+          <pattern
+            id={patId}
+            patternUnits="userSpaceOnUse"
+            patternContentUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width="200"
+            height="100"
+          >
+            {rotationDuration > 0 && (
+              <animate
+                attributeName="x"
+                from="0"
+                to="200"
+                dur={`${rotationDuration}s`}
+                repeatCount="indefinite"
+              />
+            )}
+            <image
+              x="0"
+              y="0"
+              width="200"
+              height="100"
+              href={textureUrl}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        )}
+      </defs>
+
+      {isSaturn && (
+        <ellipse
+          cx="50"
+          cy="50"
+          rx="54"
+          ry="16"
+          fill="none"
+          stroke="rgba(218, 198, 158, 0.72)"
+          strokeWidth="10"
+          transform={`rotate(${-axialTilt}, 50, 50)`}
+        />
+      )}
+
+      <g clipPath={`url(#${clipId})`} style={{ isolation: "isolate" }}>
+        <circle
+          cx="50"
+          cy="50"
+          r={isSaturn ? 26 : 48}
+          fill={FALLBACK_BASE_COLORS[bodyKind]}
+        />
+        {textureUrl && (
+          <rect
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            fill={`url(#${patId})`}
+            transform={`rotate(${axialTilt}, 50, 50)`}
+            filter={`url(#${warpId})`}
+          />
+        )}
+        {!isSun && (
+          <path
+            d={geo.nightPathD}
+            fill="rgb(3, 5, 14)"
+            opacity="0.94"
+            transform={`rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`}
+            filter={`url(#${blurId})`}
+            style={{ mixBlendMode: "multiply" }}
+          />
+        )}
+      </g>
+    </FallbackSvg>
+  );
+}
+
+function CelestialBody({
+  bodyKind,
+  textureUrl,
+  label,
+  canvasId,
+  size = 50,
+  rotationDuration = 75,
+  axialTilt = 0,
+  viewerPitch = 8,
+  initialLongitude = 0,
+  sunDirection = DEFAULT_SUN_DIRECTION,
+  paused = false,
+  interactive = false,
+  className,
+}: CelestialBodyProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [texturesReady, setTexturesReady] = useState(textureUrl === null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const effectivePaused = paused || prefersReducedMotion;
+
+  const configRef = useRef({
+    bodyKind,
+    rotationDuration,
+    axialTilt,
+    viewerPitch,
+    sunDirection,
+    effectivePaused,
+  });
+
+  const stateRef = useRef({
+    rotationRad: -initialLongitude * DEG_TO_RAD,
+    timeSec: 0,
+    pitchOffsetRad: 0,
+    dragActive: false,
+    lastPointerX: 0,
+    lastPointerY: 0,
+    readyBlend: textureUrl === null ? 1 : 0,
+  });
+
+  const scheduleFrameRef = useRef<() => void>(() => undefined);
+
+  const prevLongitudeRef = useRef(initialLongitude);
+  useEffect(() => {
+    if (prevLongitudeRef.current === initialLongitude) return;
+    prevLongitudeRef.current = initialLongitude;
+    stateRef.current.rotationRad = -initialLongitude * DEG_TO_RAD;
+    scheduleFrameRef.current();
+  }, [initialLongitude]);
+
+  useEffect(() => {
+    configRef.current = {
+      bodyKind,
+      rotationDuration,
+      axialTilt,
+      viewerPitch,
+      sunDirection,
+      effectivePaused,
+    };
+    scheduleFrameRef.current();
+  }, [
+    bodyKind,
+    rotationDuration,
+    axialTilt,
+    viewerPitch,
+    sunDirection,
+    effectivePaused,
+  ]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return undefined;
+
+    let controller: CelestialWebGLController | null = null;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const mountController = (): CelestialWebGLController | null => {
+      try {
+        return createCelestialWebGLRenderer(
+          canvas,
+          textureUrl,
+          () => {
+            setTexturesReady(true);
+            scheduleFrame();
+          },
+          () => {
+            setWebglUnavailable(true);
+          },
+        );
+      } catch {
+        return null;
+      }
+    };
+
+    const syncSize = () => {
+      if (!controller) return;
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const side = Math.max(
+        1,
+        Math.round(Math.min(rect.width, rect.height) * dpr),
+      );
+      controller.resize(side, side);
+      scheduleFrame();
+    };
+
+    const renderFrame = (now: number) => {
+      rafId = 0;
+      if (!controller) return;
+
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      const cfg = configRef.current;
+      const st = stateRef.current;
+
+      if (!cfg.effectivePaused && !st.dragActive) {
+        const omega =
+          cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
+        st.rotationRad = (st.rotationRad + omega * dt) % TWO_PI;
+        st.timeSec += dt;
+      }
+
+      if (controller.isTexturesLoaded() && st.readyBlend < 1) {
+        st.readyBlend = Math.min(1, st.readyBlend + dt * 3.5);
+      }
+
+      controller.render({
+        bodyKind: cfg.bodyKind,
+        rotationRad: st.rotationRad,
+        timeSec: st.timeSec,
+        axialTiltRad: cfg.axialTilt * DEG_TO_RAD,
+        pitchRad: cfg.viewerPitch * DEG_TO_RAD + st.pitchOffsetRad,
+        sunDirection: cfg.sunDirection,
+        texturesReady: st.readyBlend,
+      });
+
+      const needsContinuousFrames =
+        !cfg.effectivePaused ||
+        st.dragActive ||
+        (controller.isTexturesLoaded() && st.readyBlend < 1);
+
+      if (needsContinuousFrames) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (!controller || rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    scheduleFrameRef.current = scheduleFrame;
+
+    controller = mountController();
+    if (!controller) {
+      setWebglUnavailable(true);
+      return undefined;
+    }
+
+    syncSize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncSize)
+        : null;
+    resizeObserver?.observe(stage);
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const handleContextRestored = () => {
+      controller?.dispose();
+      stateRef.current.readyBlend = textureUrl === null ? 1 : 0;
+      setTexturesReady(textureUrl === null);
+      controller = mountController();
+      if (!controller) {
+        setWebglUnavailable(true);
+        return;
+      }
+      syncSize();
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
+
+    return () => {
+      scheduleFrameRef.current = () => undefined;
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+      controller?.dispose();
+      controller = null;
+    };
+  }, [textureUrl]);
+
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || webglUnavailable) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      stateRef.current.dragActive = true;
+      stateRef.current.lastPointerX = event.clientX;
+      stateRef.current.lastPointerY = event.clientY;
+      scheduleFrameRef.current();
+    },
+    [interactive, webglUnavailable],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || webglUnavailable || !stateRef.current.dragActive)
+        return;
+      const dx = event.clientX - stateRef.current.lastPointerX;
+      const dy = event.clientY - stateRef.current.lastPointerY;
+      stateRef.current.lastPointerX = event.clientX;
+      stateRef.current.lastPointerY = event.clientY;
+
+      stateRef.current.rotationRad += dx * 0.0055;
+      stateRef.current.pitchOffsetRad = Math.max(
+        -0.85,
+        Math.min(0.85, stateRef.current.pitchOffsetRad + dy * 0.0045),
+      );
+      scheduleFrameRef.current();
+    },
+    [interactive, webglUnavailable],
+  );
+
+  const handlePointerEnd = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || webglUnavailable || !stateRef.current.dragActive)
+        return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      stateRef.current.dragActive = false;
+      scheduleFrameRef.current();
+    },
+    [interactive, webglUnavailable],
+  );
+
+  return (
+    <Root size={size} className={className}>
+      <Stage
+        ref={stageRef}
+        interactive={interactive && !webglUnavailable}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      >
+        {webglUnavailable ? (
+          <CelestialSvgFallback
+            bodyKind={bodyKind}
+            textureUrl={textureUrl}
+            label={label}
+            axialTilt={axialTilt}
+            sunDirection={sunDirection}
+            rotationDuration={rotationDuration}
+            paused={effectivePaused}
+          />
+        ) : (
+          <CelestialCanvas
+            ref={canvasRef}
+            id={canvasId}
+            role="img"
+            aria-label={label}
+            ready={texturesReady}
+          />
+        )}
+      </Stage>
+    </Root>
+  );
+}
+
+export default CelestialBody;

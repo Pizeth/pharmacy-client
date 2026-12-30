@@ -1,12 +1,13 @@
 "use client";
 
 import { styled } from "@mui/material";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createEarthWebGLRenderer,
   type EarthWebGLController,
 } from "./earthRenderer";
 import EarthSvg from "./earthSvg";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 const PREFIX = "RazethPlanetEarth";
 const DEG_TO_RAD = Math.PI / 180;
@@ -16,7 +17,7 @@ const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
 ];
 
 export interface EarthProps {
-  /** Overall stage size in `vmin` units (planet sphere spans ~85.5% of the stage, leaving room for the atmospheric corona). */
+  /** Overall stage max size in `vmin` units (responsively fits parent container without clipping). */
   size?: number;
   /** Full rotation period in seconds (default 90s for calm, realistic orbital motion). */
   rotationDuration?: number;
@@ -26,7 +27,7 @@ export interface EarthProps {
   axialTilt?: number;
   /** Viewer latitude pitch in degrees (positive tilts the northern hemisphere slightly toward the viewer). */
   viewerPitch?: number;
-  /** Starting sub-camera longitude in degrees East (default 22°E frames Europe, Africa, the Nile, Middle East, and India across day & dusk). */
+  /** Starting sub-camera longitude in degrees East (default 22°E). */
   initialLongitude?: number;
   /** Normalized or unnormalized view-space sun vector [x, y, z]. */
   sunDirection?: readonly [number, number, number];
@@ -49,8 +50,10 @@ const Root = styled("div", {
   flexDirection: "column",
   justifyContent: "center",
   alignItems: "center",
+  width: "100%",
+  maxWidth: `${size}vmin`,
+  aspectRatio: "1 / 1",
   minHeight: "5vmin",
-  height: `${size}vmin`,
   position: "relative",
   overflow: "visible",
 }));
@@ -62,7 +65,7 @@ const EarthStage = styled("div", {
   overridesResolver: (_props, styles) => styles.content,
 })<{ interactive: boolean }>(({ interactive }) => ({
   position: "relative",
-  aspectRatio: "1 / 1",
+  width: "100%",
   height: "100%",
   display: "flex",
   alignItems: "center",
@@ -105,35 +108,20 @@ function Earth({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [texturesReady, setTexturesReady] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
-  const useSvg = renderer === "svg" || (renderer === "auto" && webglUnavailable);
+  const effectivePaused = paused || prefersReducedMotion;
+  const useSvg =
+    renderer === "svg" || (renderer === "auto" && webglUnavailable);
 
-  // Refs for smooth animation & optional pointer drag without re-creating WebGL context
   const configRef = useRef({
     rotationDuration,
     cloudDuration,
     axialTilt,
     viewerPitch,
     sunDirection,
-    paused,
+    effectivePaused,
   });
-  useEffect(() => {
-    configRef.current = {
-      rotationDuration,
-      cloudDuration,
-      axialTilt,
-      viewerPitch,
-      sunDirection,
-      paused,
-    };
-  }, [
-    rotationDuration,
-    cloudDuration,
-    axialTilt,
-    viewerPitch,
-    sunDirection,
-    paused,
-  ]);
 
   const stateRef = useRef({
     rotationRad: -initialLongitude * DEG_TO_RAD,
@@ -145,25 +133,63 @@ function Earth({
     readyBlend: 0,
   });
 
+  const scheduleFrameRef = useRef<() => void>(() => undefined);
+
+  // Sync updated initialLongitude prop to the WebGL orientation state
+  const prevLongitudeRef = useRef(initialLongitude);
   useEffect(() => {
-    if (renderer === "svg") return;
+    if (prevLongitudeRef.current === initialLongitude) return;
+    prevLongitudeRef.current = initialLongitude;
+    stateRef.current.rotationRad = -initialLongitude * DEG_TO_RAD;
+    stateRef.current.cloudRotationRad = -(initialLongitude - 14) * DEG_TO_RAD;
+    scheduleFrameRef.current();
+  }, [initialLongitude]);
+
+  useEffect(() => {
+    configRef.current = {
+      rotationDuration,
+      cloudDuration,
+      axialTilt,
+      viewerPitch,
+      sunDirection,
+      effectivePaused,
+    };
+    scheduleFrameRef.current();
+  }, [
+    rotationDuration,
+    cloudDuration,
+    axialTilt,
+    viewerPitch,
+    sunDirection,
+    effectivePaused,
+  ]);
+
+  useEffect(() => {
+    if (renderer === "svg") return undefined;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
-    if (!canvas || !stage) return;
+    if (!canvas || !stage) return undefined;
 
     let controller: EarthWebGLController | null = null;
-    try {
-      controller = createEarthWebGLRenderer(canvas, () => {
-        setTexturesReady(true);
-      });
-    } catch {
-      controller = null;
-    }
+    let rafId = 0;
+    let lastTime = performance.now();
 
-    if (!controller) {
-      setWebglUnavailable(true);
-      return;
-    }
+    const mountController = (): EarthWebGLController | null => {
+      try {
+        return createEarthWebGLRenderer(
+          canvas,
+          () => {
+            setTexturesReady(true);
+            scheduleFrame();
+          },
+          () => {
+            setWebglUnavailable(true);
+          },
+        );
+      } catch {
+        return null;
+      }
+    };
 
     const syncSize = () => {
       if (!controller) return;
@@ -174,35 +200,20 @@ function Earth({
         Math.round(Math.min(rect.width, rect.height) * dpr),
       );
       controller.resize(side, side);
+      scheduleFrame();
     };
 
-    syncSize();
-
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(syncSize)
-        : null;
-    resizeObserver?.observe(stage);
-
-    const reducedMotionQuery =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-reduced-motion: reduce)")
-        : null;
-
-    let rafId = 0;
-    let lastTime = performance.now();
-
     const renderFrame = (now: number) => {
+      rafId = 0;
       if (!controller) return;
+
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
       const cfg = configRef.current;
       const st = stateRef.current;
-      const prefersReducedMotion = reducedMotionQuery?.matches ?? false;
-      const isPaused = cfg.paused || prefersReducedMotion;
 
-      if (!isPaused && !st.dragActive) {
+      if (!cfg.effectivePaused && !st.dragActive) {
         const groundOmega =
           cfg.rotationDuration > 0 ? TWO_PI / cfg.rotationDuration : 0;
         const cloudOmega =
@@ -224,35 +235,66 @@ function Earth({
         texturesReady: st.readyBlend,
       });
 
+      const needsContinuousFrames =
+        !cfg.effectivePaused ||
+        st.dragActive ||
+        (controller.isTexturesLoaded() && st.readyBlend < 1);
+
+      if (needsContinuousFrames) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (!controller || rafId !== 0) return;
+      lastTime = performance.now();
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
-    rafId = window.requestAnimationFrame(renderFrame);
+    scheduleFrameRef.current = scheduleFrame;
+
+    controller = mountController();
+    if (!controller) {
+      setWebglUnavailable(true);
+      return undefined;
+    }
+
+    syncSize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncSize)
+        : null;
+    resizeObserver?.observe(stage);
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
     const handleContextRestored = () => {
       controller?.dispose();
-      controller = createEarthWebGLRenderer(canvas, () => {
-        setTexturesReady(true);
-      });
+      stateRef.current.readyBlend = 0;
+      setTexturesReady(false);
+      controller = mountController();
       if (!controller) {
         setWebglUnavailable(true);
         return;
       }
       syncSize();
-      lastTime = performance.now();
-      rafId = window.requestAnimationFrame(renderFrame);
     };
 
     canvas.addEventListener("webglcontextlost", handleContextLost);
     canvas.addEventListener("webglcontextrestored", handleContextRestored);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      scheduleFrameRef.current = () => undefined;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
       resizeObserver?.disconnect();
       canvas.removeEventListener("webglcontextlost", handleContextLost);
       canvas.removeEventListener("webglcontextrestored", handleContextRestored);
@@ -261,37 +303,49 @@ function Earth({
     };
   }, [renderer]);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!interactive || useSvg) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    stateRef.current.dragActive = true;
-    stateRef.current.lastPointerX = event.clientX;
-    stateRef.current.lastPointerY = event.clientY;
-  };
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || useSvg) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      stateRef.current.dragActive = true;
+      stateRef.current.lastPointerX = event.clientX;
+      stateRef.current.lastPointerY = event.clientY;
+      scheduleFrameRef.current();
+    },
+    [interactive, useSvg],
+  );
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!interactive || useSvg || !stateRef.current.dragActive) return;
-    const dx = event.clientX - stateRef.current.lastPointerX;
-    const dy = event.clientY - stateRef.current.lastPointerY;
-    stateRef.current.lastPointerX = event.clientX;
-    stateRef.current.lastPointerY = event.clientY;
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || useSvg || !stateRef.current.dragActive) return;
+      const dx = event.clientX - stateRef.current.lastPointerX;
+      const dy = event.clientY - stateRef.current.lastPointerY;
+      stateRef.current.lastPointerX = event.clientX;
+      stateRef.current.lastPointerY = event.clientY;
 
-    const deltaLon = dx * 0.0055;
-    stateRef.current.rotationRad += deltaLon;
-    stateRef.current.cloudRotationRad += deltaLon;
-    stateRef.current.pitchOffsetRad = Math.max(
-      -0.85,
-      Math.min(0.85, stateRef.current.pitchOffsetRad + dy * 0.0045),
-    );
-  };
+      const deltaLon = dx * 0.0055;
+      stateRef.current.rotationRad += deltaLon;
+      stateRef.current.cloudRotationRad += deltaLon;
+      stateRef.current.pitchOffsetRad = Math.max(
+        -0.85,
+        Math.min(0.85, stateRef.current.pitchOffsetRad + dy * 0.0045),
+      );
+      scheduleFrameRef.current();
+    },
+    [interactive, useSvg],
+  );
 
-  const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!interactive || useSvg || !stateRef.current.dragActive) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    stateRef.current.dragActive = false;
-  };
+  const handlePointerEnd = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!interactive || useSvg || !stateRef.current.dragActive) return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      stateRef.current.dragActive = false;
+      scheduleFrameRef.current();
+    },
+    [interactive, useSvg],
+  );
 
   if (useSvg) {
     return (
@@ -300,9 +354,10 @@ function Earth({
         rotationDuration={rotationDuration}
         cloudDuration={cloudDuration}
         axialTilt={axialTilt}
+        viewerPitch={viewerPitch}
         initialLongitude={initialLongitude}
         sunDirection={sunDirection}
-        paused={paused}
+        paused={effectivePaused}
         className={className}
       />
     );

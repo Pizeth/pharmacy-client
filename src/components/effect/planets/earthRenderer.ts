@@ -3,7 +3,7 @@ export const EARTH_TEXTURE_URLS = {
   clouds: "/static/textures/earth_clouds_2k.webp",
   lights: "/static/textures/earth_lights_2k.webp",
   oceanMask: "/static/textures/earth_ocean_mask_2k.png",
-  sphereDisplace: "/static/textures/earth_sphere_displace.png",
+  sphereDisplace: "/static/textures/earth_sphere_displace.svg",
 } as const;
 
 export interface EarthRenderParams {
@@ -129,8 +129,8 @@ void main() {
     float twilightHorn = exp(-pow((limbSun + 0.04) / 0.24, 2.0));
 
     float innerRim = exp(-alt * 13.5);
-    float outerScatter = exp(-alt * 4.6) * smoothstep(1.0, 0.10, alt);
-    float density = (innerRim * 0.66 + outerScatter * 0.24) * smoothstep(1.0, 0.82, alt);
+    float outerScatter = exp(-alt * 4.6) * (1.0 - smoothstep(0.10, 1.0, alt));
+    float density = (innerRim * 0.66 + outerScatter * 0.24) * (1.0 - smoothstep(0.82, 1.0, alt));
 
     // Translucent NASA Blue Marble Rayleigh cobalt-periwinkle limb glow
     vec3 rayleighOuter = mix(
@@ -269,7 +269,7 @@ void main() {
 
   // --- Night Side City Lights (NASA Black Marble) ---
   // Emerge naturally after sunset rather than during bright dusk
-  float nightVisibility = smoothstep(0.015, -0.22, NdotL);
+  float nightVisibility = 1.0 - smoothstep(-0.22, 0.015, NdotL);
   // Subtle micro-bloom around metropolitan corridors
   vec2 lTexel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
   float lightsBlur = (
@@ -414,8 +414,8 @@ void main() {
     float limbSun = dot(vec3(radialDir, 0.18), L);
     float sunEnvelope = smoothstep(-0.32, 0.45, limbSun);
     float innerRim = exp(-alt * 13.5);
-    float outerScatter = exp(-alt * 4.6) * smoothstep(1.0, 0.10, alt);
-    float density = (innerRim * 0.66 + outerScatter * 0.24) * smoothstep(1.0, 0.82, alt);
+    float outerScatter = exp(-alt * 4.6) * (1.0 - smoothstep(0.10, 1.0, alt));
+    float density = (innerRim * 0.66 + outerScatter * 0.24) * (1.0 - smoothstep(0.82, 1.0, alt));
     vec3 rayleighOuter = mix(vec3(0.05, 0.16, 0.72), vec3(0.24, 0.50, 0.98), innerRim);
     float intensity = density * (0.01 + 0.99 * sunEnvelope);
     haloColor = rayleighOuter * intensity * 0.74;
@@ -473,7 +473,7 @@ void main() {
   float oceanSpecGate = oceanMask * smoothstep(0.0, 0.28, NdotL) * (1.0 - cloudAlpha * 0.88);
   vec3 specular = vec3(1.0, 0.96, 0.90) * (pow(NdotH, 14.0) * 0.062 + pow(NdotH, 110.0) * 0.21) * oceanSpecGate;
 
-  float nightVisibility = smoothstep(0.015, -0.22, NdotL);
+  float nightVisibility = 1.0 - smoothstep(-0.22, 0.015, NdotL);
   float cityCore = pow(max(lightsSample, 0.0), 0.95);
   vec3 cityColor = mix(vec3(1.0, 0.48, 0.12), vec3(1.0, 0.88, 0.62), smoothstep(0.22, 0.88, cityCore));
   vec3 cityLights = cityColor * cityCore * 1.15 * (1.0 - cloudAlpha * 0.82) * nightVisibility;
@@ -582,6 +582,7 @@ export interface EarthWebGLController {
 export function createEarthWebGLRenderer(
   canvas: HTMLCanvasElement,
   onTexturesReady?: () => void,
+  onTextureError?: () => void,
 ): EarthWebGLController | null {
   const contextOptions: WebGLContextAttributes = {
     alpha: true,
@@ -671,69 +672,96 @@ export function createEarthWebGLRenderer(
   gl.uniform1i(uniforms.oceanMaskTex, 3);
 
   let disposed = false;
-  let loadedCount = 0;
+  let settledCount = 0;
   const totalTextures = 4;
   let allLoaded = false;
+
+  const markTextureSettled = () => {
+    settledCount += 1;
+    if (settledCount >= totalTextures && !allLoaded) {
+      allLoaded = true;
+      onTexturesReady?.();
+    }
+  };
 
   const uploadTexture = (
     unit: number,
     targetTex: WebGLTexture | null,
     url: string,
+    critical: boolean,
   ) => {
     const img = new Image();
     img.decoding = "async";
     img.crossOrigin = "anonymous";
     img.onload = () => {
       if (disposed || !gl || !targetTex) return;
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, targetTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-      if (isWebGL2) {
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(
+      try {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, targetTex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+        gl.texImage2D(
           gl.TEXTURE_2D,
-          gl.TEXTURE_MIN_FILTER,
-          gl.LINEAR_MIPMAP_LINEAR,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          img,
         );
-        if (anisoExt && maxAnisotropy > 1) {
-          gl.texParameterf(
-            gl.TEXTURE_2D,
-            anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,
-            maxAnisotropy,
-          );
-        }
-      } else {
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      }
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-      loadedCount += 1;
-      if (loadedCount >= totalTextures) {
-        allLoaded = true;
-        onTexturesReady?.();
+        if (isWebGL2) {
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(
+            gl.TEXTURE_2D,
+            gl.TEXTURE_MIN_FILTER,
+            gl.LINEAR_MIPMAP_LINEAR,
+          );
+          if (anisoExt && maxAnisotropy > 1) {
+            gl.texParameterf(
+              gl.TEXTURE_2D,
+              anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,
+              maxAnisotropy,
+            );
+          }
+        } else {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        }
+        markTextureSettled();
+      } catch {
+        if (critical) {
+          onTextureError?.();
+        } else {
+          markTextureSettled();
+        }
+      }
+    };
+    img.onerror = () => {
+      if (disposed) return;
+      if (critical) {
+        onTextureError?.();
+      } else {
+        markTextureSettled();
       }
     };
     img.src = url;
   };
 
-  uploadTexture(0, textures.day, EARTH_TEXTURE_URLS.day);
-  uploadTexture(1, textures.clouds, EARTH_TEXTURE_URLS.clouds);
-  uploadTexture(2, textures.lights, EARTH_TEXTURE_URLS.lights);
-  uploadTexture(3, textures.oceanMask, EARTH_TEXTURE_URLS.oceanMask);
+  uploadTexture(0, textures.day, EARTH_TEXTURE_URLS.day, true);
+  uploadTexture(1, textures.clouds, EARTH_TEXTURE_URLS.clouds, false);
+  uploadTexture(2, textures.lights, EARTH_TEXTURE_URLS.lights, false);
+  uploadTexture(3, textures.oceanMask, EARTH_TEXTURE_URLS.oceanMask, false);
 
   const resize = (width: number, height: number) => {
     if (disposed || !gl) return;
-    const w = Math.max(1, Math.round(width));
-    const h = Math.max(1, Math.round(height));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    const clampedWidth = Math.max(1, Math.round(width));
+    const clampedHeight = Math.max(1, Math.round(height));
+    if (canvas.width !== clampedWidth || canvas.height !== clampedHeight) {
+      canvas.width = clampedWidth;
+      canvas.height = clampedHeight;
     }
-    gl.viewport(0, 0, w, h);
+    gl.viewport(0, 0, clampedWidth, clampedHeight);
   };
 
   const render = (params: EarthRenderParams) => {

@@ -1,8 +1,9 @@
 "use client";
 
 import { styled } from "@mui/material";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { EARTH_TEXTURE_URLS } from "./earthRenderer";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 const PREFIX = "RazethPlanetEarthSvg";
 const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
@@ -10,7 +11,7 @@ const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
 ];
 
 export interface EarthSvgProps {
-  /** Overall stage size in `vmin` units (planet sphere spans ~85.5% of the stage, matching the WebGL renderer). */
+  /** Overall stage max size in `vmin` units (responsively fits parent width so cards never clip). */
   size?: number;
   /** Full surface rotation period in seconds. */
   rotationDuration?: number;
@@ -18,11 +19,13 @@ export interface EarthSvgProps {
   cloudDuration?: number;
   /** Earth's axial obliquity in degrees (default 23.44°). */
   axialTilt?: number;
+  /** Viewer latitude pitch in degrees (positive shifts view slightly northward to match WebGL). */
+  viewerPitch?: number;
   /** Starting sub-camera longitude in degrees East (default 22°E). */
   initialLongitude?: number;
   /** View-space sun vector [x, y, z] (+X right, +Y up, +Z toward viewer). */
   sunDirection?: readonly [number, number, number];
-  /** Pause SVG SMIL rotation animations. */
+  /** Pause SVG SMIL rotation animations without resetting position. */
   paused?: boolean;
   className?: string;
 }
@@ -37,24 +40,12 @@ const Root = styled("div", {
   flexDirection: "column",
   justifyContent: "center",
   alignItems: "center",
+  width: "100%",
+  maxWidth: `${size}vmin`,
+  aspectRatio: "1 / 1",
   minHeight: "5vmin",
-  height: `${size}vmin`,
   position: "relative",
   overflow: "visible",
-}));
-
-const SvgStage = styled("div", {
-  name: PREFIX,
-  slot: "Content",
-  overridesResolver: (_props, styles) => styles.content,
-})(() => ({
-  position: "relative",
-  aspectRatio: "1 / 1",
-  height: "100%",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  userSelect: "none",
 }));
 
 const PlanetSvg = styled("svg", {
@@ -66,11 +57,33 @@ const PlanetSvg = styled("svg", {
   width: "100%",
   height: "100%",
   overflow: "visible",
+  userSelect: "none",
 }));
+
+export interface SvgLightingGeometry {
+  lx: number;
+  ly: number;
+  lz: number;
+  sunAngleDeg: number;
+  nightPathD: string;
+  cityNightPathD: string;
+  twilightArcD: string;
+  specCx: number;
+  specCy: number;
+  specOpacity: number;
+  subSolarCx: number;
+  subSolarCy: number;
+  shadowDx: number;
+  shadowDy: number;
+  atmoX1: number;
+  atmoY1: number;
+  atmoX2: number;
+  atmoY2: number;
+}
 
 export function computeSvgLightingGeometry(
   sunDirection: readonly [number, number, number],
-) {
+): SvgLightingGeometry {
   const len = Math.hypot(sunDirection[0], sunDirection[1], sunDirection[2]) || 1;
   const lx = sunDirection[0] / len;
   const ly = sunDirection[1] / len;
@@ -86,12 +99,11 @@ export function computeSvgLightingGeometry(
   // Night hemisphere path in sun-aligned coordinates (+X points toward Sun, -X into Night)
   const nightPathD = `M 50 0 A 50 50 0 0 0 50 100 A ${terminatorRx.toFixed(3)} 50 0 0 ${terminatorSweep} 50 0 Z`;
 
-  // Slightly deeper post-sunset path for city-lights emergence (shifted ~4.5 units toward night)
-  const cityRx = Math.max(
-    0.05,
-    Math.min(50, terminatorRx + (lz >= 0 ? 4.5 : -4.5)),
-  );
-  const cityNightPathD = `M 50 0 A 50 50 0 0 0 50 100 A ${cityRx.toFixed(3)} 50 0 0 ${terminatorSweep} 50 0 Z`;
+  // Signed post-sunset shift toward the night side (-X), handling the sign flip cleanly near lz = 0
+  const signedOffset = (lz >= 0 ? -terminatorRx : terminatorRx) - 4.5;
+  const cityRx = Math.max(0.05, Math.min(50, Math.abs(signedOffset)));
+  const citySweep = signedOffset <= 0 ? 1 : 0;
+  const cityNightPathD = `M 50 0 A 50 50 0 0 0 50 100 A ${cityRx.toFixed(3)} 50 0 0 ${citySweep} 50 0 Z`;
 
   // Open terminator arc stroked for subtle warm copper-amber twilight scattering
   const twilightArcD = `M 50 100 A ${terminatorRx.toFixed(3)} 50 0 0 ${terminatorSweep} 50 0`;
@@ -141,26 +153,547 @@ export function computeSvgLightingGeometry(
   };
 }
 
+interface EarthSvgIds {
+  planetClip: string;
+  sphereWarp: string;
+  dayWarp: string;
+  lightsWarp: string;
+  dayPattern: string;
+  cloudsPattern: string;
+  oceanPattern: string;
+  lightsPattern: string;
+  oceanMask: string;
+  cloudsMask: string;
+  cloudShadowMask: string;
+  terminatorBlur: string;
+  twilightBlur: string;
+  cityNightMask: string;
+  sunAtmoGrad: string;
+  sunAtmoMask: string;
+  outerHaloGrad: string;
+  innerAtmoGrad: string;
+  oceanSpecGrad: string;
+  limbShadeGrad: string;
+}
+
+interface ScrollingPatternProps {
+  id: string;
+  startX: number;
+  pitchOffsetY: number;
+  duration: number;
+  href: string;
+}
+
+function ScrollingEquirectPattern({
+  id,
+  startX,
+  pitchOffsetY,
+  duration,
+  href,
+}: ScrollingPatternProps) {
+  return (
+    <pattern
+      id={id}
+      patternUnits="userSpaceOnUse"
+      patternContentUnits="userSpaceOnUse"
+      x={startX}
+      y={pitchOffsetY}
+      width="200"
+      height="100"
+    >
+      {duration > 0 && (
+        <animate
+          attributeName="x"
+          from={startX}
+          to={startX + 200}
+          dur={`${duration}s`}
+          repeatCount="indefinite"
+        />
+      )}
+      <image
+        x="0"
+        y="0"
+        width="200"
+        height="100"
+        href={href}
+        preserveAspectRatio="none"
+      />
+    </pattern>
+  );
+}
+
+interface WarpedMaskProps {
+  id: string;
+  patternId: string;
+  sphereWarpId: string;
+  axialTilt: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+function WarpedSphereMask({
+  id,
+  patternId,
+  sphereWarpId,
+  axialTilt,
+  offsetX = 0,
+  offsetY = 0,
+}: WarpedMaskProps) {
+  const transform =
+    offsetX !== 0 || offsetY !== 0
+      ? `translate(${offsetX.toFixed(2)}, ${offsetY.toFixed(2)}) rotate(${axialTilt}, 50, 50)`
+      : `rotate(${axialTilt}, 50, 50)`;
+
+  return (
+    <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <g transform={transform}>
+        <rect
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          fill={`url(#${patternId})`}
+          filter={`url(#${sphereWarpId})`}
+        />
+      </g>
+    </mask>
+  );
+}
+
+interface EarthSvgDefsProps {
+  ids: EarthSvgIds;
+  geo: SvgLightingGeometry;
+  axialTilt: number;
+  dayStartX: number;
+  cloudStartX: number;
+  pitchOffsetY: number;
+  rotationDuration: number;
+  cloudDuration: number;
+}
+
+function EarthSvgDefs({
+  ids,
+  geo,
+  axialTilt,
+  dayStartX,
+  cloudStartX,
+  pitchOffsetY,
+  rotationDuration,
+  cloudDuration,
+}: EarthSvgDefsProps) {
+  return (
+    <defs>
+      <clipPath id={ids.planetClip}>
+        <circle cx="50" cy="50" r="50" />
+      </clipPath>
+
+      {/* Pure-vector orthographic sphere projection filter for masks */}
+      <filter
+        id={ids.sphereWarp}
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        filterUnits="userSpaceOnUse"
+        primitiveUnits="userSpaceOnUse"
+        colorInterpolationFilters="sRGB"
+      >
+        <feImage
+          href={EARTH_TEXTURE_URLS.sphereDisplace}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          preserveAspectRatio="none"
+          result="sphereMap"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="sphereMap"
+          scale="84"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+
+      {/* Single-pass sphere warp + NASA Blue Marble deep-ocean gamma contrast */}
+      <filter
+        id={ids.dayWarp}
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        filterUnits="userSpaceOnUse"
+        primitiveUnits="userSpaceOnUse"
+        colorInterpolationFilters="sRGB"
+      >
+        <feImage
+          href={EARTH_TEXTURE_URLS.sphereDisplace}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          preserveAspectRatio="none"
+          result="sphereMap"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="sphereMap"
+          scale="84"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result="warped"
+        />
+        <feComponentTransfer in="warped">
+          <feFuncR type="gamma" amplitude="1.12" exponent="1.22" offset="0" />
+          <feFuncG type="gamma" amplitude="1.12" exponent="1.20" offset="0" />
+          <feFuncB type="gamma" amplitude="1.14" exponent="1.12" offset="0" />
+        </feComponentTransfer>
+      </filter>
+
+      {/* Single-pass sphere warp + warm sodium-gold Black Marble city lights */}
+      <filter
+        id={ids.lightsWarp}
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        filterUnits="userSpaceOnUse"
+        primitiveUnits="userSpaceOnUse"
+        colorInterpolationFilters="sRGB"
+      >
+        <feImage
+          href={EARTH_TEXTURE_URLS.sphereDisplace}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          preserveAspectRatio="none"
+          result="sphereMap"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="sphereMap"
+          scale="84"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result="warpedLights"
+        />
+        <feColorMatrix
+          in="warpedLights"
+          type="matrix"
+          values="2.65 0 0 0 -0.04  1.72 0 0 0 -0.03  0.68 0 0 0 -0.02  0 0 0 1 0"
+          result="warmGold"
+        />
+        <feGaussianBlur in="warmGold" stdDeviation="0.35" result="bloom" />
+        <feMerge>
+          <feMergeNode in="bloom" />
+          <feMergeNode in="warmGold" />
+        </feMerge>
+      </filter>
+
+      <filter
+        id={ids.terminatorBlur}
+        x="-30%"
+        y="-30%"
+        width="160%"
+        height="160%"
+        colorInterpolationFilters="sRGB"
+      >
+        <feGaussianBlur stdDeviation="5.8" />
+      </filter>
+      <filter
+        id={ids.twilightBlur}
+        x="-30%"
+        y="-30%"
+        width="160%"
+        height="160%"
+        colorInterpolationFilters="sRGB"
+      >
+        <feGaussianBlur stdDeviation="3.0" />
+      </filter>
+
+      <ScrollingEquirectPattern
+        id={ids.dayPattern}
+        startX={dayStartX}
+        pitchOffsetY={pitchOffsetY}
+        duration={rotationDuration}
+        href={EARTH_TEXTURE_URLS.day}
+      />
+      <ScrollingEquirectPattern
+        id={ids.oceanPattern}
+        startX={dayStartX}
+        pitchOffsetY={pitchOffsetY}
+        duration={rotationDuration}
+        href={EARTH_TEXTURE_URLS.oceanMask}
+      />
+      <ScrollingEquirectPattern
+        id={ids.lightsPattern}
+        startX={dayStartX}
+        pitchOffsetY={pitchOffsetY}
+        duration={rotationDuration}
+        href={EARTH_TEXTURE_URLS.lights}
+      />
+      <ScrollingEquirectPattern
+        id={ids.cloudsPattern}
+        startX={cloudStartX}
+        pitchOffsetY={pitchOffsetY}
+        duration={cloudDuration}
+        href={EARTH_TEXTURE_URLS.clouds}
+      />
+
+      <WarpedSphereMask
+        id={ids.oceanMask}
+        patternId={ids.oceanPattern}
+        sphereWarpId={ids.sphereWarp}
+        axialTilt={axialTilt}
+      />
+      <WarpedSphereMask
+        id={ids.cloudsMask}
+        patternId={ids.cloudsPattern}
+        sphereWarpId={ids.sphereWarp}
+        axialTilt={axialTilt}
+      />
+      <WarpedSphereMask
+        id={ids.cloudShadowMask}
+        patternId={ids.cloudsPattern}
+        sphereWarpId={ids.sphereWarp}
+        axialTilt={axialTilt}
+        offsetX={geo.shadowDx}
+        offsetY={geo.shadowDy}
+      />
+
+      <mask
+        id={ids.cityNightMask}
+        maskUnits="userSpaceOnUse"
+        x="-10"
+        y="-10"
+        width="120"
+        height="120"
+      >
+        <rect x="-10" y="-10" width="120" height="120" fill="black" />
+        <path
+          d={geo.cityNightPathD}
+          fill="white"
+          transform={`rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`}
+          filter={`url(#${ids.terminatorBlur})`}
+        />
+      </mask>
+
+      <linearGradient
+        id={ids.sunAtmoGrad}
+        gradientUnits="userSpaceOnUse"
+        x1={geo.atmoX1}
+        y1={geo.atmoY1}
+        x2={geo.atmoX2}
+        y2={geo.atmoY2}
+      >
+        <stop offset="0%" stopColor="white" stopOpacity="1" />
+        <stop offset="48%" stopColor="white" stopOpacity="0.88" />
+        <stop offset="70%" stopColor="white" stopOpacity="0.22" />
+        <stop offset="86%" stopColor="white" stopOpacity="0.02" />
+        <stop offset="100%" stopColor="white" stopOpacity="0" />
+      </linearGradient>
+
+      <mask
+        id={ids.sunAtmoMask}
+        maskUnits="userSpaceOnUse"
+        x="-10"
+        y="-10"
+        width="120"
+        height="120"
+      >
+        <rect
+          x="-10"
+          y="-10"
+          width="120"
+          height="120"
+          fill={`url(#${ids.sunAtmoGrad})`}
+        />
+      </mask>
+
+      <radialGradient id={ids.outerHaloGrad} cx="50%" cy="50%" r="50%">
+        <stop offset="85%" stopColor="rgb(68, 138, 252)" stopOpacity="0.58" />
+        <stop offset="89%" stopColor="rgb(38, 102, 232)" stopOpacity="0.28" />
+        <stop offset="94%" stopColor="rgb(18, 56, 184)" stopOpacity="0.08" />
+        <stop offset="100%" stopColor="rgb(10, 34, 136)" stopOpacity="0" />
+      </radialGradient>
+
+      <radialGradient id={ids.innerAtmoGrad} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="rgb(36, 98, 232)" stopOpacity="0.01" />
+        <stop offset="72%" stopColor="rgb(36, 98, 232)" stopOpacity="0.04" />
+        <stop offset="88%" stopColor="rgb(54, 126, 248)" stopOpacity="0.20" />
+        <stop offset="96%" stopColor="rgb(92, 162, 255)" stopOpacity="0.50" />
+        <stop offset="100%" stopColor="rgb(132, 192, 255)" stopOpacity="0.68" />
+      </radialGradient>
+
+      <radialGradient id={ids.oceanSpecGrad} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="rgb(255, 250, 238)" stopOpacity="0.34" />
+        <stop offset="30%" stopColor="rgb(220, 236, 255)" stopOpacity="0.14" />
+        <stop offset="68%" stopColor="rgb(150, 198, 255)" stopOpacity="0.04" />
+        <stop offset="100%" stopColor="rgb(110, 168, 255)" stopOpacity="0" />
+      </radialGradient>
+
+      <radialGradient
+        id={ids.limbShadeGrad}
+        gradientUnits="userSpaceOnUse"
+        cx={geo.subSolarCx}
+        cy={geo.subSolarCy}
+        r="76"
+      >
+        <stop offset="0%" stopColor="rgb(255, 253, 248)" stopOpacity="1" />
+        <stop offset="56%" stopColor="rgb(236, 240, 248)" stopOpacity="1" />
+        <stop offset="82%" stopColor="rgb(156, 168, 194)" stopOpacity="1" />
+        <stop offset="100%" stopColor="rgb(68, 78, 108)" stopOpacity="1" />
+      </radialGradient>
+    </defs>
+  );
+}
+
+interface EarthSvgLayersProps {
+  ids: EarthSvgIds;
+  geo: SvgLightingGeometry;
+  axialTilt: number;
+}
+
+function EarthSvgLayers({ ids, geo, axialTilt }: EarthSvgLayersProps) {
+  const sunRotate = `rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`;
+  const tiltRotate = `rotate(${axialTilt}, 50, 50)`;
+
+  return (
+    <g clipPath={`url(#${ids.planetClip})`} style={{ isolation: "isolate" }}>
+      <circle cx="50" cy="50" r="50" fill="#050e28" />
+
+      <g transform={tiltRotate}>
+        <rect
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          fill={`url(#${ids.dayPattern})`}
+          filter={`url(#${ids.dayWarp})`}
+        />
+      </g>
+
+      <circle
+        cx={geo.specCx}
+        cy={geo.specCy}
+        r="28"
+        fill={`url(#${ids.oceanSpecGrad})`}
+        mask={`url(#${ids.oceanMask})`}
+        opacity={geo.specOpacity}
+        style={{ mixBlendMode: "screen" }}
+      />
+
+      <rect
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        fill="#020612"
+        opacity="0.34"
+        mask={`url(#${ids.cloudShadowMask})`}
+        style={{ mixBlendMode: "multiply" }}
+      />
+
+      <rect
+        x="0"
+        y="0"
+        width="100"
+        height="100"
+        fill="#fbfdff"
+        opacity="0.88"
+        mask={`url(#${ids.cloudsMask})`}
+      />
+
+      <circle
+        cx="50"
+        cy="50"
+        r="50"
+        fill={`url(#${ids.limbShadeGrad})`}
+        style={{ mixBlendMode: "multiply" }}
+      />
+
+      <path
+        d={geo.twilightArcD}
+        fill="none"
+        stroke="rgba(218, 92, 34, 0.48)"
+        strokeWidth="3.8"
+        transform={sunRotate}
+        filter={`url(#${ids.twilightBlur})`}
+        style={{ mixBlendMode: "screen" }}
+      />
+
+      <path
+        d={geo.nightPathD}
+        fill="rgb(2, 5, 14)"
+        opacity="0.97"
+        transform={sunRotate}
+        filter={`url(#${ids.terminatorBlur})`}
+        style={{ mixBlendMode: "multiply" }}
+      />
+
+      <g mask={`url(#${ids.cityNightMask})`} style={{ mixBlendMode: "screen" }}>
+        <g transform={tiltRotate}>
+          <rect
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            fill={`url(#${ids.lightsPattern})`}
+            filter={`url(#${ids.lightsWarp})`}
+          />
+        </g>
+      </g>
+
+      <circle
+        cx="50"
+        cy="50"
+        r="50"
+        fill={`url(#${ids.innerAtmoGrad})`}
+        mask={`url(#${ids.sunAtmoMask})`}
+        style={{ mixBlendMode: "screen" }}
+      />
+    </g>
+  );
+}
+
 /**
- * High-fidelity pure SVG + `feDisplacementMap` Earth renderer that mimics the
- * WebGL NASA Blue Marble pipeline using a pre-baked exact orthographic
- * displacement map (`color-interpolation-filters="sRGB"`), single-pass filter
- * grading, analytical 3D great-circle terminator geometry, water-masked ocean
- * sun glint, cloud parallax & shadows, warm twilight scattering, post-sunset
- * Black Marble city lights, and directional Rayleigh cobalt atmosphere.
+ * Pure SVG + `feDisplacementMap` Earth renderer using a pure-vector orthographic
+ * displacement map (`earth_sphere_displace.svg`), single-pass sRGB filter chains,
+ * analytical 3D great-circle terminator geometry, water-masked ocean sun glint,
+ * cloud parallax & drop shadows, post-sunset Black Marble city lights, and
+ * directional Rayleigh cobalt atmosphere.
  */
 function EarthSvg({
   size = 90,
   rotationDuration = 90,
   cloudDuration = 74,
   axialTilt = 23.44,
+  viewerPitch = 10,
   initialLongitude = 22,
   sunDirection = DEFAULT_SUN_DIRECTION,
   paused = false,
   className,
 }: EarthSvgProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const effectivePaused = paused || prefersReducedMotion;
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    if (effectivePaused) {
+      if (typeof svg.pauseAnimations === "function") {
+        svg.pauseAnimations();
+      }
+    } else if (typeof svg.unpauseAnimations === "function") {
+      svg.unpauseAnimations();
+    }
+  }, [effectivePaused]);
+
   const uid = useId().replace(/:/g, "");
-  const ids = {
+  const ids: EarthSvgIds = {
     planetClip: `${PREFIX}-${uid}-clip`,
     sphereWarp: `${PREFIX}-${uid}-sphere-warp`,
     dayWarp: `${PREFIX}-${uid}-day-warp`,
@@ -183,557 +716,44 @@ function EarthSvg({
     limbShadeGrad: `${PREFIX}-${uid}-limb-shade-grad`,
   };
 
-  // Match WebGL initial sub-camera longitude (200 SVG units = 360°)
+  // Match WebGL initial sub-camera longitude (200 SVG units = 360°) and gentle pitch shift
   const dayStartX = -50 - (initialLongitude / 360) * 200;
   const cloudStartX = -50 - ((initialLongitude - 14) / 360) * 200;
+  const clampedPitch = Math.max(-22, Math.min(22, viewerPitch));
+  const pitchOffsetY = (clampedPitch / 180) * 45;
 
   const geo = computeSvgLightingGeometry(sunDirection);
-  const canAnimate = !paused && rotationDuration > 0;
-  const canAnimateClouds = !paused && cloudDuration > 0;
 
   return (
     <Root size={size} className={className}>
-      <SvgStage>
-        <PlanetSvg
-          viewBox="-8.5 -8.5 117 117"
-          role="img"
-          aria-label="Rotating planet Earth"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <defs>
-            <clipPath id={ids.planetClip}>
-              <circle cx="50" cy="50" r="50" />
-            </clipPath>
+      <PlanetSvg
+        ref={svgRef}
+        viewBox="-8.5 -8.5 117 117"
+        role="img"
+        aria-label="Rotating planet Earth"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <EarthSvgDefs
+          ids={ids}
+          geo={geo}
+          axialTilt={axialTilt}
+          dayStartX={dayStartX}
+          cloudStartX={cloudStartX}
+          pitchOffsetY={pitchOffsetY}
+          rotationDuration={rotationDuration}
+          cloudDuration={cloudDuration}
+        />
 
-            {/* Exact orthographic sphere projection for masks (ocean specular, clouds, shadows) */}
-            <filter
-              id={ids.sphereWarp}
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              filterUnits="userSpaceOnUse"
-              primitiveUnits="userSpaceOnUse"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                href={EARTH_TEXTURE_URLS.sphereDisplace}
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                preserveAspectRatio="none"
-                result="sphereMap"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sphereMap"
-                scale="84"
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
+        <circle
+          cx="50"
+          cy="50"
+          r="58.5"
+          fill={`url(#${ids.outerHaloGrad})`}
+          mask={`url(#${ids.sunAtmoMask})`}
+        />
 
-            {/* Single-pass sphere warp + NASA Blue Marble deep-ocean gamma contrast (avoids double rasterization) */}
-            <filter
-              id={ids.dayWarp}
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              filterUnits="userSpaceOnUse"
-              primitiveUnits="userSpaceOnUse"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                href={EARTH_TEXTURE_URLS.sphereDisplace}
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                preserveAspectRatio="none"
-                result="sphereMap"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sphereMap"
-                scale="84"
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result="warped"
-              />
-              <feComponentTransfer in="warped">
-                <feFuncR type="gamma" amplitude="1.12" exponent="1.22" offset="0" />
-                <feFuncG type="gamma" amplitude="1.12" exponent="1.20" offset="0" />
-                <feFuncB type="gamma" amplitude="1.14" exponent="1.12" offset="0" />
-              </feComponentTransfer>
-            </filter>
-
-            {/* Single-pass sphere warp + vivid warm sodium-gold Black Marble city lights + subtle bloom */}
-            <filter
-              id={ids.lightsWarp}
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              filterUnits="userSpaceOnUse"
-              primitiveUnits="userSpaceOnUse"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                href={EARTH_TEXTURE_URLS.sphereDisplace}
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                preserveAspectRatio="none"
-                result="sphereMap"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="sphereMap"
-                scale="84"
-                xChannelSelector="R"
-                yChannelSelector="G"
-                result="warpedLights"
-              />
-              <feColorMatrix
-                in="warpedLights"
-                type="matrix"
-                values="
-                  2.65 0 0 0 -0.04
-                  1.72 0 0 0 -0.03
-                  0.68 0 0 0 -0.02
-                  0    0 0 1  0
-                "
-                result="warmGold"
-              />
-              <feGaussianBlur in="warmGold" stdDeviation="0.35" result="bloom" />
-              <feMerge>
-                <feMergeNode in="bloom" />
-                <feMergeNode in="warmGold" />
-              </feMerge>
-            </filter>
-
-            {/* Soft atmospheric penumbra blurs for 3D curved terminator and sunset arc */}
-            <filter
-              id={ids.terminatorBlur}
-              x="-30%"
-              y="-30%"
-              width="160%"
-              height="160%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feGaussianBlur stdDeviation="5.8" />
-            </filter>
-            <filter
-              id={ids.twilightBlur}
-              x="-30%"
-              y="-30%"
-              width="160%"
-              height="160%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feGaussianBlur stdDeviation="3.0" />
-            </filter>
-
-            {/* Scrolling equirectangular textures (West-to-East rotation) */}
-            <pattern
-              id={ids.dayPattern}
-              patternUnits="userSpaceOnUse"
-              patternContentUnits="userSpaceOnUse"
-              x={dayStartX}
-              y="0"
-              width="200"
-              height="100"
-            >
-              {canAnimate && (
-                <animate
-                  attributeName="x"
-                  from={dayStartX}
-                  to={dayStartX + 200}
-                  dur={`${rotationDuration}s`}
-                  repeatCount="indefinite"
-                />
-              )}
-              <image
-                x="0"
-                y="0"
-                width="200"
-                height="100"
-                href={EARTH_TEXTURE_URLS.day}
-                preserveAspectRatio="none"
-              />
-            </pattern>
-
-            <pattern
-              id={ids.oceanPattern}
-              patternUnits="userSpaceOnUse"
-              patternContentUnits="userSpaceOnUse"
-              x={dayStartX}
-              y="0"
-              width="200"
-              height="100"
-            >
-              {canAnimate && (
-                <animate
-                  attributeName="x"
-                  from={dayStartX}
-                  to={dayStartX + 200}
-                  dur={`${rotationDuration}s`}
-                  repeatCount="indefinite"
-                />
-              )}
-              <image
-                x="0"
-                y="0"
-                width="200"
-                height="100"
-                href={EARTH_TEXTURE_URLS.oceanMask}
-                preserveAspectRatio="none"
-              />
-            </pattern>
-
-            <pattern
-              id={ids.lightsPattern}
-              patternUnits="userSpaceOnUse"
-              patternContentUnits="userSpaceOnUse"
-              x={dayStartX}
-              y="0"
-              width="200"
-              height="100"
-            >
-              {canAnimate && (
-                <animate
-                  attributeName="x"
-                  from={dayStartX}
-                  to={dayStartX + 200}
-                  dur={`${rotationDuration}s`}
-                  repeatCount="indefinite"
-                />
-              )}
-              <image
-                x="0"
-                y="0"
-                width="200"
-                height="100"
-                href={EARTH_TEXTURE_URLS.lights}
-                preserveAspectRatio="none"
-              />
-            </pattern>
-
-            <pattern
-              id={ids.cloudsPattern}
-              patternUnits="userSpaceOnUse"
-              patternContentUnits="userSpaceOnUse"
-              x={cloudStartX}
-              y="0"
-              width="200"
-              height="100"
-            >
-              {canAnimateClouds && (
-                <animate
-                  attributeName="x"
-                  from={cloudStartX}
-                  to={cloudStartX + 200}
-                  dur={`${cloudDuration}s`}
-                  repeatCount="indefinite"
-                />
-              )}
-              <image
-                x="0"
-                y="0"
-                width="200"
-                height="100"
-                href={EARTH_TEXTURE_URLS.clouds}
-                preserveAspectRatio="none"
-              />
-            </pattern>
-
-            {/* Spherical-warped masks for water-only specular glint and airy cloud opacity */}
-            <mask
-              id={ids.oceanMask}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-            >
-              <g transform={`rotate(${axialTilt}, 50, 50)`}>
-                <g filter={`url(#${ids.sphereWarp})`}>
-                  <rect
-                    x="0"
-                    y="0"
-                    width="100"
-                    height="100"
-                    fill={`url(#${ids.oceanPattern})`}
-                  />
-                </g>
-              </g>
-            </mask>
-
-            <mask
-              id={ids.cloudsMask}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-            >
-              <g transform={`rotate(${axialTilt}, 50, 50)`}>
-                <g filter={`url(#${ids.sphereWarp})`}>
-                  <rect
-                    x="0"
-                    y="0"
-                    width="100"
-                    height="100"
-                    fill={`url(#${ids.cloudsPattern})`}
-                  />
-                </g>
-              </g>
-            </mask>
-
-            <mask
-              id={ids.cloudShadowMask}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-            >
-              <g
-                transform={`translate(${geo.shadowDx.toFixed(2)}, ${geo.shadowDy.toFixed(2)})`}
-              >
-                <g transform={`rotate(${axialTilt}, 50, 50)`}>
-                  <g filter={`url(#${ids.sphereWarp})`}>
-                    <rect
-                      x="0"
-                      y="0"
-                      width="100"
-                      height="100"
-                      fill={`url(#${ids.cloudsPattern})`}
-                    />
-                  </g>
-                </g>
-              </g>
-            </mask>
-
-            {/* Post-sunset night mask so city lights emerge strictly after dusk */}
-            <mask
-              id={ids.cityNightMask}
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-10"
-              width="120"
-              height="120"
-            >
-              <rect x="-10" y="-10" width="120" height="120" fill="black" />
-              <g transform={`rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`}>
-                <path
-                  d={geo.cityNightPathD}
-                  fill="white"
-                  filter={`url(#${ids.terminatorBlur})`}
-                />
-              </g>
-            </mask>
-
-            {/* Sun-facing directional mask for Rayleigh inner and outer atmosphere */}
-            <linearGradient
-              id={ids.sunAtmoGrad}
-              gradientUnits="userSpaceOnUse"
-              x1={geo.atmoX1}
-              y1={geo.atmoY1}
-              x2={geo.atmoX2}
-              y2={geo.atmoY2}
-            >
-              <stop offset="0%" stopColor="white" stopOpacity="1" />
-              <stop offset="48%" stopColor="white" stopOpacity="0.88" />
-              <stop offset="70%" stopColor="white" stopOpacity="0.22" />
-              <stop offset="86%" stopColor="white" stopOpacity="0.02" />
-              <stop offset="100%" stopColor="white" stopOpacity="0" />
-            </linearGradient>
-
-            <mask
-              id={ids.sunAtmoMask}
-              maskUnits="userSpaceOnUse"
-              x="-10"
-              y="-10"
-              width="120"
-              height="120"
-            >
-              <rect
-                x="-10"
-                y="-10"
-                width="120"
-                height="120"
-                fill={`url(#${ids.sunAtmoGrad})`}
-              />
-            </mask>
-
-            {/* Outer translucent NASA Blue Marble Rayleigh corona */}
-            <radialGradient id={ids.outerHaloGrad} cx="50%" cy="50%" r="50%">
-              <stop offset="85%" stopColor="rgb(68, 138, 252)" stopOpacity="0.58" />
-              <stop offset="89%" stopColor="rgb(38, 102, 232)" stopOpacity="0.28" />
-              <stop offset="94%" stopColor="rgb(18, 56, 184)" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="rgb(10, 34, 136)" stopOpacity="0" />
-            </radialGradient>
-
-            {/* Inner translucent Fresnel aerial haze (pristine clear center, rich cobalt horizon) */}
-            <radialGradient id={ids.innerAtmoGrad} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgb(36, 98, 232)" stopOpacity="0.01" />
-              <stop offset="72%" stopColor="rgb(36, 98, 232)" stopOpacity="0.04" />
-              <stop offset="88%" stopColor="rgb(54, 126, 248)" stopOpacity="0.20" />
-              <stop offset="96%" stopColor="rgb(92, 162, 255)" stopOpacity="0.50" />
-              <stop offset="100%" stopColor="rgb(132, 192, 255)" stopOpacity="0.68" />
-            </radialGradient>
-
-            {/* Refined ocean specular sun glint */}
-            <radialGradient id={ids.oceanSpecGrad} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgb(255, 250, 238)" stopOpacity="0.34" />
-              <stop offset="30%" stopColor="rgb(220, 236, 255)" stopOpacity="0.14" />
-              <stop offset="68%" stopColor="rgb(150, 198, 255)" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="rgb(110, 168, 255)" stopOpacity="0" />
-            </radialGradient>
-
-            {/* Soft 3D spherical cosine falloff centered near the sub-solar point */}
-            <radialGradient
-              id={ids.limbShadeGrad}
-              gradientUnits="userSpaceOnUse"
-              cx={geo.subSolarCx}
-              cy={geo.subSolarCy}
-              r="76"
-            >
-              <stop offset="0%" stopColor="rgb(255, 253, 248)" stopOpacity="1" />
-              <stop offset="56%" stopColor="rgb(236, 240, 248)" stopOpacity="1" />
-              <stop offset="82%" stopColor="rgb(156, 168, 194)" stopOpacity="1" />
-              <stop offset="100%" stopColor="rgb(68, 78, 108)" stopOpacity="1" />
-            </radialGradient>
-          </defs>
-
-          {/* 1. Outer Rayleigh Atmospheric Corona (behind planet, sunlit crescent only) */}
-          <circle
-            cx="50"
-            cy="50"
-            r="58.5"
-            fill={`url(#${ids.outerHaloGrad})`}
-            mask={`url(#${ids.sunAtmoMask})`}
-          />
-
-          {/* 2. Clipped 3D Spherical Planet Layers */}
-          <g
-            clipPath={`url(#${ids.planetClip})`}
-            style={{ isolation: "isolate" }}
-          >
-            {/* 2a. Deep ocean base + 4K NASA Blue Marble daytime albedo through single-pass orthographic feDisplacementMap */}
-            <circle cx="50" cy="50" r="50" fill="#050e28" />
-            <g transform={`rotate(${axialTilt}, 50, 50)`}>
-              <g filter={`url(#${ids.dayWarp})`}>
-                <rect
-                  x="0"
-                  y="0"
-                  width="100"
-                  height="100"
-                  fill={`url(#${ids.dayPattern})`}
-                />
-              </g>
-            </g>
-
-            {/* 2b. Water-masked ocean specular sun glint */}
-            <circle
-              cx={geo.specCx}
-              cy={geo.specCy}
-              r="28"
-              fill={`url(#${ids.oceanSpecGrad})`}
-              mask={`url(#${ids.oceanMask})`}
-              opacity={geo.specOpacity}
-              style={{ mixBlendMode: "screen" }}
-            />
-
-            {/* 2c. Projected cloud shadows onto ocean & continents */}
-            <rect
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              fill="#020612"
-              opacity="0.34"
-              mask={`url(#${ids.cloudShadowMask})`}
-              style={{ mixBlendMode: "multiply" }}
-            />
-
-            {/* 2d. Swirling cloud layer (warped with independent atmospheric drift) */}
-            <rect
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              fill="#fbfdff"
-              opacity="0.88"
-              mask={`url(#${ids.cloudsMask})`}
-            />
-
-            {/* 2e. Soft 3D spherical limb/cosine shading */}
-            <circle
-              cx="50"
-              cy="50"
-              r="50"
-              fill={`url(#${ids.limbShadeGrad})`}
-              style={{ mixBlendMode: "multiply" }}
-            />
-
-            {/* 2f. Subtle warm copper-amber twilight sunset scattering along curved 3D terminator */}
-            <g transform={`rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`}>
-              <path
-                d={geo.twilightArcD}
-                fill="none"
-                stroke="rgba(218, 92, 34, 0.48)"
-                strokeWidth="3.8"
-                filter={`url(#${ids.twilightBlur})`}
-                style={{ mixBlendMode: "screen" }}
-              />
-            </g>
-
-            {/* 2g. Analytical curved 3D Day/Night Terminator shadow (darkens both surface AND night-side clouds) */}
-            <g transform={`rotate(${geo.sunAngleDeg.toFixed(2)}, 50, 50)`}>
-              <path
-                d={geo.nightPathD}
-                fill="rgb(2, 5, 14)"
-                opacity="0.97"
-                filter={`url(#${ids.terminatorBlur})`}
-                style={{ mixBlendMode: "multiply" }}
-              />
-            </g>
-
-            {/* 2h. Warm golden NASA Black Marble city lights masked strictly past sunset (single-pass warp+grade) */}
-            <g
-              mask={`url(#${ids.cityNightMask})`}
-              style={{ mixBlendMode: "screen" }}
-            >
-              <g transform={`rotate(${axialTilt}, 50, 50)`}>
-                <g filter={`url(#${ids.lightsWarp})`}>
-                  <rect
-                    x="0"
-                    y="0"
-                    width="100"
-                    height="100"
-                    fill={`url(#${ids.lightsPattern})`}
-                  />
-                </g>
-              </g>
-            </g>
-
-            {/* 2i. Inner translucent Rayleigh atmospheric Fresnel haze (sunlit limb only) */}
-            <circle
-              cx="50"
-              cy="50"
-              r="50"
-              fill={`url(#${ids.innerAtmoGrad})`}
-              mask={`url(#${ids.sunAtmoMask})`}
-              style={{ mixBlendMode: "screen" }}
-            />
-          </g>
-        </PlanetSvg>
-      </SvgStage>
+        <EarthSvgLayers ids={ids} geo={geo} axialTilt={axialTilt} />
+      </PlanetSvg>
     </Root>
   );
 }

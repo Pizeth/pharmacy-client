@@ -1,9 +1,14 @@
 "use client";
 
 import { styled } from "@mui/material";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import Earth, { EarthSvg } from "./earth";
 import EarthOriginal from "./earthOriginal";
+import Jupiter from "./jupiter";
+import Mars from "./mars";
+import Moon from "./moon";
+import Saturn from "./saturn";
+import Sun from "./sun";
 
 const PREFIX = "RazethEarthComparison";
 const DEG_TO_RAD = Math.PI / 180;
@@ -228,7 +233,7 @@ const PlanetStage = styled("div", {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: theme.spacing(2.5, 1.5),
+  padding: theme.spacing(2.5, 2),
   position: "relative",
   overflow: "hidden",
 }));
@@ -241,14 +246,217 @@ const CardFooter = styled("div", {
   borderTop: "1px solid rgba(148, 163, 184, 0.16)",
   fontSize: "0.72rem",
   color: "#94a3b8",
-  display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "space-between",
-  gap: theme.spacing(1),
 }));
 
+interface ComparisonControlsProps {
+  sunAngleDeg: number;
+  axialTilt: number;
+  paused: boolean;
+  onSunAngleChange: (value: number) => void;
+  onAxialTiltChange: (value: number) => void;
+  onTogglePause: () => void;
+  onReset: () => void;
+}
+
+function ComparisonControls({
+  sunAngleDeg,
+  axialTilt,
+  paused,
+  onSunAngleChange,
+  onAxialTiltChange,
+  onTogglePause,
+  onReset,
+}: ComparisonControlsProps) {
+  return (
+    <ControlBar>
+      <TitleGroup>
+        <Heading>Earth 3-Way Comparison</Heading>
+        <Subheading>
+          Pause syncs all 3 globes · Sun Angle &amp; Tilt drive the Improved SVG
+          &amp; WebGL globes · Drag WebGL to spin
+        </Subheading>
+      </TitleGroup>
+
+      <ControlsRow>
+        <SliderLabel>
+          Sun Angle
+          <RangeInput
+            type="range"
+            min={-180}
+            max={180}
+            step={1}
+            value={sunAngleDeg}
+            onChange={(event) => onSunAngleChange(Number(event.target.value))}
+            aria-label="Sun angle in degrees"
+          />
+          <Readout>{sunAngleDeg}°</Readout>
+        </SliderLabel>
+
+        <SliderLabel>
+          Tilt
+          <RangeInput
+            type="range"
+            min={-35}
+            max={35}
+            step={0.5}
+            value={axialTilt}
+            onChange={(event) => onAxialTiltChange(Number(event.target.value))}
+            aria-label="Axial tilt in degrees"
+          />
+          <Readout>{axialTilt.toFixed(1)}°</Readout>
+        </SliderLabel>
+
+        <ControlButton type="button" active={paused} onClick={onTogglePause}>
+          {paused ? "Play" : "Pause"}
+        </ControlButton>
+
+        <ControlButton type="button" onClick={onReset}>
+          Reset
+        </ControlButton>
+      </ControlsRow>
+    </ControlBar>
+  );
+}
+
+interface ComparisonPanelProps {
+  title: string;
+  badge: string;
+  tone: "legacy" | "svg" | "webgl";
+  meta: string;
+  footer: string;
+  children: ReactNode;
+}
+
+function ComparisonPanel({
+  title,
+  badge,
+  tone,
+  meta,
+  footer,
+  children,
+}: ComparisonPanelProps) {
+  return (
+    <ComparisonCard>
+      <CardHeader>
+        <CardTitle>
+          <span>{title}</span>
+          <Badge tone={tone}>{badge}</Badge>
+        </CardTitle>
+        <TechMeta>{meta}</TechMeta>
+      </CardHeader>
+      <PlanetStage>{children}</PlanetStage>
+      <CardFooter>{footer}</CardFooter>
+    </ComparisonCard>
+  );
+}
+
+const SolarGrid = styled("div", {
+  name: PREFIX,
+  slot: "SolarGrid",
+})(({ theme }) => ({
+  display: "grid",
+  gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+  gap: theme.spacing(1.75),
+  [theme.breakpoints.down("lg")]: {
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+  },
+  [theme.breakpoints.down("sm")]: {
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  },
+}));
+
+const SectionLabel = styled("h3", {
+  name: PREFIX,
+  slot: "SectionLabel",
+})(({ theme }) => ({
+  margin: theme.spacing(1, 0, 0),
+  fontSize: "0.86rem",
+  fontWeight: 600,
+  color: "#cbd5e1",
+  letterSpacing: "0.01em",
+}));
+
+interface SolarSystemShowcaseProps {
+  sunDirection: readonly [number, number, number];
+  paused: boolean;
+}
+
+function SolarSystemShowcase({
+  sunDirection,
+  paused,
+}: SolarSystemShowcaseProps) {
+  return (
+    <>
+      <SectionLabel>
+        Refined Solar System — Drag any planet to spin / tilt
+      </SectionLabel>
+      <SolarGrid>
+        <ComparisonPanel
+          title="Sun"
+          badge="Star"
+          tone="legacy"
+          meta="Corona · Eddington"
+          footer="Convective plasma · Volumetric corona"
+        >
+          <Sun size={24} paused={paused} interactive />
+        </ComparisonPanel>
+
+        <ComparisonPanel
+          title="Moon"
+          badge="LRO"
+          tone="svg"
+          meta="Lommel-Seeliger"
+          footer="Crater relief · Earthshine"
+        >
+          <Moon size={24} sunDirection={sunDirection} paused={paused} interactive />
+        </ComparisonPanel>
+
+        <ComparisonPanel
+          title="Mars"
+          badge="MRO"
+          tone="legacy"
+          meta="Dusty Atmo · Polar Ice"
+          footer="Iron-oxide terrain · Canyon relief"
+        >
+          <Mars size={24} sunDirection={sunDirection} paused={paused} interactive />
+        </ComparisonPanel>
+
+        <ComparisonPanel
+          title="Jupiter"
+          badge="Gas Giant"
+          tone="webgl"
+          meta="Oblate · Zonal Shear"
+          footer="Great Red Spot · Polar flattening"
+        >
+          <Jupiter
+            size={24}
+            sunDirection={sunDirection}
+            paused={paused}
+            interactive
+          />
+        </ComparisonPanel>
+
+        <ComparisonPanel
+          title="Saturn"
+          badge="Ray-Traced"
+          tone="webgl"
+          meta="3D Rings · Mutual Shadows"
+          footer="Cassini/Encke gaps · Ring shadows"
+        >
+          <Saturn
+            size={24}
+            sunDirection={sunDirection}
+            paused={paused}
+            interactive
+          />
+        </ComparisonPanel>
+      </SolarGrid>
+    </>
+  );
+}
+
 export interface EarthComparisonProps {
-  /** Shared planet stage size in `vmin` units across all three comparison cards. */
+  /** Shared maximum planet stage size in `vmin` units (responsively capped to card width). */
   planetSize?: number;
 }
 
@@ -270,124 +478,60 @@ function EarthComparison({ planetSize = 36 }: EarthComparisonProps) {
 
   return (
     <ComparisonRoot aria-label="Earth renderer three-way comparison">
-      <ControlBar>
-        <TitleGroup>
-          <Heading>Earth 3-Way Comparison</Heading>
-          <Subheading>
-            Original SVG (master) vs. Improved SVG + feDisplacementMap vs.
-            Improved WebGL2 (drag WebGL globe to spin/tilt)
-          </Subheading>
-        </TitleGroup>
-
-        <ControlsRow>
-          <SliderLabel>
-            Sun Angle
-            <RangeInput
-              type="range"
-              min={-180}
-              max={180}
-              step={1}
-              value={sunAngleDeg}
-              onChange={(e) => setSunAngleDeg(Number(e.target.value))}
-              aria-label="Sun angle in degrees"
-            />
-            <Readout>{sunAngleDeg}°</Readout>
-          </SliderLabel>
-
-          <SliderLabel>
-            Tilt
-            <RangeInput
-              type="range"
-              min={-35}
-              max={35}
-              step={0.5}
-              value={axialTilt}
-              onChange={(e) => setAxialTilt(Number(e.target.value))}
-              aria-label="Axial tilt in degrees"
-            />
-            <Readout>{axialTilt.toFixed(1)}°</Readout>
-          </SliderLabel>
-
-          <ControlButton
-            type="button"
-            active={paused}
-            onClick={() => setPaused((prev) => !prev)}
-          >
-            {paused ? "Play" : "Pause"}
-          </ControlButton>
-
-          <ControlButton type="button" onClick={handleReset}>
-            Reset
-          </ControlButton>
-        </ControlsRow>
-      </ControlBar>
+      <ComparisonControls
+        sunAngleDeg={sunAngleDeg}
+        axialTilt={axialTilt}
+        paused={paused}
+        onSunAngleChange={setSunAngleDeg}
+        onAxialTiltChange={setAxialTilt}
+        onTogglePause={() => setPaused((prev) => !prev)}
+        onReset={handleReset}
+      />
 
       <CardsGrid>
-        <ComparisonCard>
-          <CardHeader>
-            <CardTitle>
-              <span>1. Original SVG</span>
-              <Badge tone="legacy">master</Badge>
-            </CardTitle>
-            <TechMeta>Legacy SVG + CSS</TechMeta>
-          </CardHeader>
-          <PlanetStage>
-            <EarthOriginal size={planetSize} />
-          </PlanetStage>
-          <CardFooter>
-            <span>Approx gradient warp · External URLs · CSS inset shadow</span>
-          </CardFooter>
-        </ComparisonCard>
+        <ComparisonPanel
+          title="1. Original SVG"
+          badge="master"
+          tone="legacy"
+          meta="Legacy SVG + CSS"
+          footer="Approx gradient warp · Legacy static shadow · Pause synced"
+        >
+          <EarthOriginal size={planetSize} paused={paused} />
+        </ComparisonPanel>
 
-        <ComparisonCard>
-          <CardHeader>
-            <CardTitle>
-              <span>2. Improved SVG</span>
-              <Badge tone="svg">feDisplacementMap</Badge>
-            </CardTitle>
-            <TechMeta>Exact Orthographic · sRGB</TechMeta>
-          </CardHeader>
-          <PlanetStage>
-            <EarthSvg
-              size={planetSize}
-              axialTilt={axialTilt}
-              sunDirection={sunDirection}
-              paused={paused}
-            />
-          </PlanetStage>
-          <CardFooter>
-            <span>
-              512px sphere warp · 3D ellipse terminator · Ocean glint · City
-              lights
-            </span>
-          </CardFooter>
-        </ComparisonCard>
+        <ComparisonPanel
+          title="2. Improved SVG"
+          badge="feDisplacementMap"
+          tone="svg"
+          meta="Pure Vector SVG Warp · sRGB"
+          footer="Pure SVG sphere warp · 3D ellipse terminator · Ocean glint · City lights"
+        >
+          <EarthSvg
+            size={planetSize}
+            axialTilt={axialTilt}
+            sunDirection={sunDirection}
+            paused={paused}
+          />
+        </ComparisonPanel>
 
-        <ComparisonCard>
-          <CardHeader>
-            <CardTitle>
-              <span>3. Improved WebGL</span>
-              <Badge tone="webgl">NASA Blue Marble</Badge>
-            </CardTitle>
-            <TechMeta>WebGL2 · ACES · 4K/2K</TechMeta>
-          </CardHeader>
-          <PlanetStage>
-            <Earth
-              size={planetSize}
-              axialTilt={axialTilt}
-              sunDirection={sunDirection}
-              paused={paused}
-              interactive
-            />
-          </PlanetStage>
-          <CardFooter>
-            <span>
-              ACES linear · Relief shading · Cloud parallax &amp; shadows ·
-              Rayleigh
-            </span>
-          </CardFooter>
-        </ComparisonCard>
+        <ComparisonPanel
+          title="3. Improved WebGL"
+          badge="NASA Blue Marble"
+          tone="webgl"
+          meta="WebGL2 · ACES · 4K/2K"
+          footer="ACES linear · Relief shading · Cloud parallax & shadows · Rayleigh"
+        >
+          <Earth
+            size={planetSize}
+            axialTilt={axialTilt}
+            sunDirection={sunDirection}
+            paused={paused}
+            interactive
+          />
+        </ComparisonPanel>
       </CardsGrid>
+
+      <SolarSystemShowcase sunDirection={sunDirection} paused={paused} />
     </ComparisonRoot>
   );
 }
