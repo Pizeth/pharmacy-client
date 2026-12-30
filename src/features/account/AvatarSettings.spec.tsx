@@ -128,6 +128,7 @@ it("stops overriding the avatar after the parent image changes", async () => {
       target: { files: [new File(["image"], "avatar.png", { type: "image/png" })] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+    rerender(view("https://storage.example.com/refreshed.png"));
     expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", savedImage);
     rerender(view("https://storage.example.com/external.png"));

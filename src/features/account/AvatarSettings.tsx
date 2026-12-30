@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Avatar, Button, DialogActions, Stack } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useGetIdentity } from "@refinedev/core";
@@ -113,6 +113,10 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   readonly onCancel?: () => void;
 }) {
   const { refetch: refreshIdentity } = useGetIdentity({ queryOptions: { enabled: false } });
+  const latestImage = useRef(user.image);
+  useLayoutEffect(() => {
+    latestImage.current = user.image;
+  }, [user.image]);
   const [savedImage, setSavedImage] = useState<{ base?: string | null; value: string } | null>(null);
   const image = savedImage && savedImage.base === user.image ? savedImage.value : user.image;
   useEffect(() => {
@@ -162,7 +166,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const uploadedImage = await saveCurrentAvatar(file, generated?.url ?? imageUrl, signal, user.id);
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
-      setSavedImage({ base: user.image, value: uploadedImage });
+      setSavedImage({ base: latestImage.current, value: uploadedImage });
       setFile(null);
       setGenerated(null);
       setUrlInput("");
