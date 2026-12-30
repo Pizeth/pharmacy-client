@@ -24,26 +24,33 @@ const AvatarSection = styled(Stack, { name: "RazethAuthForm", slot: "AvatarSecti
   paddingTop: theme.spacing(2),
   paddingBottom: theme.spacing(1),
 }));
-const RegistrationAvatar = styled(Avatar, { name: "RazethAuthForm", slot: "AvatarPreview" })(({ theme }) => ({
+const RegistrationAvatar = styled(Avatar, { name: "RazethAuthForm", slot: "AvatarPreview" })(({ theme }) => {
+  // Keep the shared auth fields usable with a plain MUI ThemeProvider as well as the app theme.
+  const palette = (theme.vars ?? theme).palette;
+  return {
   width: 96,
   height: 96,
   fontSize: theme.typography.h4.fontSize,
-  color: theme.vars.palette.text.secondary,
-  backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.36),
+  color: palette.text.secondary,
+  backgroundColor: theme.alpha(palette.background.paper, 0.36),
   backdropFilter: "blur(8px)",
-  border: `1px solid ${theme.alpha(theme.vars.palette.text.primary, 0.08)}`,
-  boxShadow: theme.vars.palette.customShadows.neumorphic,
-}));
+  border: `1px solid ${theme.alpha(palette.text.primary, 0.08)}`,
+  boxShadow: palette.customShadows?.neumorphic,
+  };
+});
 
 const AvatarFrame = styled("div", { name: "RazethAuthForm", slot: "AvatarFrame" })({ position: "relative", width: "fit-content" });
-const CameraButton = styled(IconButton, { name: "RazethAuthForm", slot: "AvatarCamera" })(({ theme }) => ({
+const CameraButton = styled(IconButton, { name: "RazethAuthForm", slot: "AvatarCamera" })(({ theme }) => {
+  const palette = (theme.vars ?? theme).palette;
+  return {
   position: "absolute", insetInlineEnd: 0, insetBlockEnd: 0,
   width: 36, height: 36,
-  backgroundColor: theme.vars.palette.background.paper,
-  boxShadow: theme.vars.palette.customShadows.neumorphic,
-  border: `1px solid ${theme.vars.palette.divider}`,
-  "&:hover": { backgroundColor: theme.vars.palette.background.default },
-}));
+  backgroundColor: palette.background.paper,
+  boxShadow: palette.customShadows?.neumorphic,
+  border: `1px solid ${palette.divider}`,
+  "&:hover": { backgroundColor: palette.background.default },
+  };
+});
 const DraftPreview = styled(RegistrationAvatar, { name: "RazethAuthForm", slot: "AvatarDialogPreview" })({
   alignSelf: "center", width: 136, height: 136,
 });
