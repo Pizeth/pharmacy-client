@@ -112,8 +112,13 @@ it("reflects an externally refreshed avatar while mounted", () => {
   expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/new.png");
 });
 
-it.each([savedImage, "https://storage.example.com/newer.png"])("uses the current avatar after a concurrent refresh: %s", async current => {
+it.each([
+  { current: savedImage, failed: false },
+  { current: "https://storage.example.com/newer.png", failed: false },
+  { current: savedImage, failed: true },
+])("uses the current avatar after a concurrent refresh: $current, failed: $failed", async ({ current, failed }) => {
   mockRefresh.mockResolvedValue({ data: { id: 42, avatar: current } });
+  if (failed) mockRefresh.mockRejectedValueOnce(new Error("Refresh failed"));
   const theme = createTheme();
   const onSaved = jest.fn();
   const view = (image: string) => <ThemeProvider theme={theme}>
@@ -133,6 +138,7 @@ it.each([savedImage, "https://storage.example.com/newer.png"])("uses the current
     fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
     rerender(view("https://storage.example.com/refreshed.png"));
     expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
+    expect(mockRefresh).toHaveBeenCalledTimes(failed ? 2 : 1);
     expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", current);
     rerender(view("https://storage.example.com/external.png"));
     expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", "https://storage.example.com/external.png");

@@ -167,12 +167,13 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       if (upload.current !== controller) return;
       clearSignupAvatar(user.id);
       let currentImage = uploadedImage;
-      const concurrentRefresh = user.image !== latestImage.current;
-      if (concurrentRefresh) {
+      let identityConfirmed = false;
+      if (user.image !== latestImage.current) {
         const refreshed = await refreshIdentity({ throwOnError: false }).catch(() => undefined);
         if (upload.current !== controller) return;
         if (refreshed?.data && String(refreshed.data.id) === String(user.id)) {
           currentImage = refreshed.data.avatar || uploadedImage;
+          identityConfirmed = true;
         }
       }
       setSavedImage({ base: latestImage.current, value: currentImage });
@@ -182,7 +183,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
       onSaved?.(currentImage);
-      if (!concurrentRefresh) refreshIdentity({ throwOnError: false }).catch(() => undefined);
+      if (!identityConfirmed) refreshIdentity({ throwOnError: false }).catch(() => undefined);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
