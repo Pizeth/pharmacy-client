@@ -4,7 +4,7 @@ import { clearAuthCookies, clearAxiosAuth } from "./dataProvider";
 import { TOKEN_KEY } from "@/types/constants";
 
 jest.mock("@/lib/auth-client", () => ({ authClient: {
-  signOut: jest.fn(), signUp: { email: jest.fn() },
+  getSession: jest.fn(), signOut: jest.fn(), signUp: { email: jest.fn() },
   signIn: { username: jest.fn(), email: jest.fn() },
 } }));
 jest.mock("./dataProvider", () => ({
@@ -88,4 +88,13 @@ it("continues cookie login when session storage is blocked", async () => {
   } finally {
     storage.mockRestore();
   }
+});
+
+it("distinguishes a transient identity failure from a signed-out session", async () => {
+  const request = jest.mocked(authClient.getSession);
+  const error = { message: "Service unavailable", status: 503, statusText: "Unavailable" };
+  request.mockResolvedValueOnce({ data: null, error });
+  await expect(authProvider.getIdentity?.()).rejects.toBe(error);
+  request.mockResolvedValueOnce({ data: null, error: null });
+  await expect(authProvider.getIdentity?.()).resolves.toBeNull();
 });

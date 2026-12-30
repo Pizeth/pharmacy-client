@@ -283,31 +283,27 @@ export const authProvider: AuthProvider = {
     //   return null;
     // }
 
-    try {
-      const { data: session, error } = await authClient.getSession();
+    const { data: session, error } = await authClient.getSession();
 
-      if (error) throw error;
-      if (!session?.user) return null;
-      const user = session.user as ClientUser;
+    if (error) throw error;
+    if (!session?.user) return null;
+    const user = session.user as ClientUser;
 
-      return {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.image || getGeneratedAvatarUrl(user.id),
-        role: user.role, // ✅ now typed correctly
-        isLinked: user.isLinked, // 👈 add this
-        profileComplete: user.profileComplete,
-        isVerified: user.emailVerified,
-        roleId: user.roleId,
-        mustChangePassword: user.mustChangePassword,
-        isEnabled: user.isEnabled,
-        isLocked: user.isLocked,
-        isActivated: user.isActivated,
-      };
-    } catch {
-      return null;
-    }
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      avatar: user.image || getGeneratedAvatarUrl(user.id),
+      role: user.role, // ✅ now typed correctly
+      isLinked: user.isLinked, // 👈 add this
+      profileComplete: user.profileComplete,
+      isVerified: user.emailVerified,
+      roleId: user.roleId,
+      mustChangePassword: user.mustChangePassword,
+      isEnabled: user.isEnabled,
+      isLocked: user.isLocked,
+      isActivated: user.isActivated,
+    };
 
     // const session = await authClient.getSession();
     // if (!session.data?.user) return null;
