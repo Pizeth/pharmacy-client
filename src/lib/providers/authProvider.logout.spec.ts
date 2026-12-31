@@ -77,10 +77,11 @@ it("redirects signup to activation and sends an absolute onboarding callback", a
   }));
 });
 
-it("continues cookie login when session storage is blocked", async () => {
+it.each(["blocked", "empty"])("uses the response token when session storage is %s", async state => {
   jest.mocked(authClient.signIn.username).mockResolvedValue({ data: { token: "new-token", user: {} }, error: null } as Awaited<ReturnType<typeof authClient.signIn.username>>);
   const storage = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-    throw new DOMException("Blocked", "SecurityError");
+    if (state === "blocked") throw new DOMException("Blocked", "SecurityError");
+    return null;
   });
   try {
     const login = await authProvider.login({ identifier: "member", password: crypto.randomUUID() });

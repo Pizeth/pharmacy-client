@@ -78,7 +78,7 @@ function RegistrationAvatarDialog({ avatar, seed, onClose }: {
   };
   return <FormDialog open title="Change avatar" icon={<CameraAltOutlined />} maxWidth="xs" onClose={onClose}>
     <Stack spacing={2} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }}>
-      <DraftPreview src={image} alt="Selected avatar preview" slotProps={{ img: { referrerPolicy: "no-referrer" } }}><AccountCircleOutlined fontSize="large" /></DraftPreview>
+      <DraftPreview src={image} alt="Selected avatar preview" slotProps={{ img: { crossOrigin: draft.generated ? "anonymous" : undefined, referrerPolicy: "no-referrer" } }}><AccountCircleOutlined fontSize="large" /></DraftPreview>
       <AvatarInput seed={seed} url={draft.url} disabled={false} error={Boolean(draft.error)}
         helperText={draft.error || (draft.file ? "Available to save after email verification" : "Choose a JPEG, PNG, or WebP image up to 2 MB.")}
         fileLabel="Registration avatar file" urlLabel="Profile image"
@@ -95,10 +95,10 @@ function RegistrationAvatarDialog({ avatar, seed, onClose }: {
   </FormDialog>;
 }
 
-function RegistrationAvatarPreview({ image }: { image?: string }) {
+function RegistrationAvatarPreview({ image, generated }: { image?: string; generated: boolean }) {
   return (
     <RegistrationAvatar src={image} alt="Avatar preview"
-      slotProps={{ img: { referrerPolicy: "no-referrer" } }}>
+      slotProps={{ img: { crossOrigin: generated ? "anonymous" : undefined, referrerPolicy: "no-referrer" } }}>
       <AccountCircleOutlined fontSize="large" />
     </RegistrationAvatar>
   );
@@ -122,7 +122,7 @@ function RegistrationAvatarSection({ avatar, pending }: { avatar: RegistrationAv
   const image = avatar.error ? undefined : (avatar.preview || avatar.image) ?? undefined;
   return <AvatarSection>
     <AvatarFrame>
-      <RegistrationAvatarPreview image={image} />
+      <RegistrationAvatarPreview image={image} generated={Boolean(avatar.generated)} />
       <RegistrationAvatarButton pending={pending} onClick={() => { setOpen(true); }} />
     </AvatarFrame>
     {open && <RegistrationAvatarDialog avatar={avatar} seed={seed} onClose={() => { setOpen(false); }} />}

@@ -34,7 +34,7 @@ export function readSignupAvatar(userId: string | number): File | null {
     const raw = localStorage.getItem(draftKey(userId));
     if (!raw) return null;
     const draft = JSON.parse(raw) as { userId?: string; data?: string; expires?: number };
-    if (typeof draft.expires !== "number" || draft.expires <= Date.now()) {
+    if (!draft || typeof draft.expires !== "number" || !Number.isFinite(draft.expires) || draft.expires <= Date.now()) {
       localStorage.removeItem(draftKey(userId));
       return null;
     }

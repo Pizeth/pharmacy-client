@@ -113,11 +113,12 @@ it("reflects an externally refreshed avatar while mounted", () => {
 });
 
 it.each([
-  { current: savedImage, failed: false },
-  { current: "https://storage.example.com/newer.png", failed: false },
-  { current: "https://storage.example.com/retry.png", failed: true },
-])("uses the current avatar after a concurrent refresh: $current, failed: $failed", async ({ current, failed }) => {
-  mockRefresh.mockResolvedValue({ data: { id: 42, avatar: current } });
+  { current: savedImage, failed: false, stale: true },
+  { current: savedImage, failed: false, stale: false },
+  { current: "https://storage.example.com/newer.png", failed: false, stale: false },
+  { current: "https://storage.example.com/retry.png", failed: true, stale: false },
+])("uses the current avatar after a concurrent refresh: $current, failed: $failed", async ({ current, failed, stale }) => {
+  mockRefresh.mockResolvedValue({ data: { id: 42, avatar: stale ? "https://storage.example.com/old.png" : current } });
   if (failed) mockRefresh.mockResolvedValueOnce({
     data: { id: 42, avatar: "https://storage.example.com/old.png" },
     error: new Error("Refresh failed"),

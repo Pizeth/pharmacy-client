@@ -38,3 +38,9 @@ it.each(["null", "42", "[]", "not-json"])("clears a malformed pending draft %s",
   expect(() => { clearSignupAvatar("42"); }).not.toThrow();
   expect(localStorage.getItem("razeth.signupAvatar:42")).toBeNull();
 });
+
+it("removes a null draft when reading it", () => {
+  localStorage.setItem("razeth.signupAvatar:42", "null");
+  expect(readSignupAvatar("42")).toBeNull();
+  expect(localStorage.getItem("razeth.signupAvatar:42")).toBeNull();
+});
