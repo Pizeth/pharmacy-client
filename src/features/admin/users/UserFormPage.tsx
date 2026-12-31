@@ -35,7 +35,7 @@ export function UserFormPage({ mode, id }: { mode: UserMode; id?: string }) {
   const modeTitle = mode.charAt(0).toUpperCase() + mode.slice(1);
   useBreadcrumbLabel(`/admin/users/${mode}/${encodeURIComponent(id ?? "")}`, access.allowed && user.data ? `${modeTitle} ${user.data.name}` : undefined);
   const back = () => router.push("/admin/users");
-  const isSelf = user.data != null && String(user.data.id) === String(access.data?.id);
+  const isSelf = access.data?.id != null && user.data != null && String(user.data.id) === String(access.data?.id);
   const retry = () => { user.refetch().catch(console.error); };
   let content;
   if (access.isLoading || user.isLoading) content = <ResourceFormLoading />;

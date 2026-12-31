@@ -12,6 +12,10 @@ export function SignupCallback() {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    if (typeof AbortController === "undefined") {
+      setChecking(false);
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
