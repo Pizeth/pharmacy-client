@@ -145,6 +145,7 @@ it.each([
     rerender(view("https://storage.example.com/refreshed.png"));
     expect(await screen.findByText("Avatar saved.")).toBeInTheDocument();
     expect(mockRefresh).toHaveBeenCalledTimes(failed ? 2 : 1);
+    expect(onSaved).toHaveBeenCalledWith(current);
     await waitFor(() => {
       expect(screen.getByRole("img", { name: "Avatar preview" })).toHaveAttribute("src", current);
     });

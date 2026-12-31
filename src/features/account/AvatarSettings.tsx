@@ -175,21 +175,31 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const refresh = () => refreshIdentity({ throwOnError: false }).catch(() => undefined);
       const reconcile = async () => {
         let result = await refresh();
-        if (lastSave.current !== controller) return;
+        if (lastSave.current !== controller || signal.aborted) return;
         if (concurrentRefresh && (result?.error || !result?.data || String(result.data.id) !== String(user.id))) {
           result = await refresh();
         }
-        if (lastSave.current !== controller || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
+        if (lastSave.current !== controller || signal.aborted || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
         const avatar = result.data.image;
-        if (avatar && avatar !== saved.base && avatar !== user.image) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
+        if (!avatar || avatar === saved.base || avatar === user.image) return;
+        setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
+        return avatar;
       };
-      reconcile().catch(() => undefined);
+      const reconciliation = reconcile().catch(() => undefined);
+      let confirmed = uploadedImage;
+      if (onSaved && !signal.aborted) {
+        const timeoutResult = new Promise<undefined>(resolve => {
+          signal.addEventListener("abort", () => { resolve(undefined); }, { once: true });
+        });
+        confirmed = await Promise.race([reconciliation, timeoutResult]) ?? uploadedImage;
+        if (upload.current !== controller) return;
+      }
       setFile(null);
       setGenerated(null);
       setUrlInput("");
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
-      onSaved?.(uploadedImage);
+      onSaved?.(confirmed);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
