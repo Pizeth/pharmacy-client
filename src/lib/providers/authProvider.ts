@@ -92,6 +92,7 @@ export const authProvider: AuthProvider = {
       // Use the sign-in response for this in-memory client when storage is blocked.
       token = data.token ?? null;
     }
+    if (!token) token = data.token ?? null;
     if (token) setupAxiosAuth(token);
 
     // Respect the callbackUrl if present

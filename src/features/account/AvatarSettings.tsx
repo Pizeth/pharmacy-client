@@ -181,7 +181,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         }
         if (lastSave.current !== controller || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
         const avatar = result.data.avatar;
-        if (avatar) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
+        if (avatar && avatar !== saved.base && avatar !== user.image) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
       };
       reconcile().catch(() => undefined);
       setFile(null);
