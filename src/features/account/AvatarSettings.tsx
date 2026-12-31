@@ -176,10 +176,10 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const reconcile = async () => {
         let result = await refresh();
         if (lastSave.current !== controller) return;
-        if (concurrentRefresh && (!result?.data || String(result.data.id) !== String(user.id))) {
+        if (concurrentRefresh && (result?.error || !result?.data || String(result.data.id) !== String(user.id))) {
           result = await refresh();
         }
-        if (lastSave.current !== controller || !result?.data || String(result.data.id) !== String(user.id)) return;
+        if (lastSave.current !== controller || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
         const avatar = result.data.avatar;
         if (avatar) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
       };

@@ -89,7 +89,8 @@ export const authProvider: AuthProvider = {
     try {
       token = sessionStorage.getItem(TOKEN_KEY);
     } catch {
-      // Continue with the authenticated cookie when storage is blocked.
+      // Use the sign-in response for this in-memory client when storage is blocked.
+      token = data.token ?? null;
     }
     if (token) setupAxiosAuth(token);
 

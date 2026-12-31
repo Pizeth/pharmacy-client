@@ -1,6 +1,6 @@
 import { authProvider } from "./authProvider";
 import { authClient } from "@/lib/auth-client";
-import { clearAuthCookies, clearAxiosAuth } from "./dataProvider";
+import { clearAuthCookies, clearAxiosAuth, setupAxiosAuth } from "./dataProvider";
 import { TOKEN_KEY } from "@/types/constants";
 
 jest.mock("@/lib/auth-client", () => ({ authClient: {
@@ -85,6 +85,7 @@ it("continues cookie login when session storage is blocked", async () => {
   try {
     const login = await authProvider.login({ identifier: "member", password: crypto.randomUUID() });
     expect(login.success).toBe(true);
+    expect(setupAxiosAuth).toHaveBeenCalledWith("new-token");
   } finally {
     storage.mockRestore();
   }

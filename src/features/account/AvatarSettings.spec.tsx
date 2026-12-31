@@ -118,7 +118,10 @@ it.each([
   { current: "https://storage.example.com/retry.png", failed: true },
 ])("uses the current avatar after a concurrent refresh: $current, failed: $failed", async ({ current, failed }) => {
   mockRefresh.mockResolvedValue({ data: { id: 42, avatar: current } });
-  if (failed) mockRefresh.mockRejectedValueOnce(new Error("Refresh failed"));
+  if (failed) mockRefresh.mockResolvedValueOnce({
+    data: { id: 42, avatar: "https://storage.example.com/old.png" },
+    error: new Error("Refresh failed"),
+  });
   const theme = createTheme();
   const onSaved = jest.fn();
   const view = (image: string) => <ThemeProvider theme={theme}>
