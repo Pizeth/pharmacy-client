@@ -182,7 +182,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         }
         if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return uploadedImage;
         const avatar = result.data.image;
-        if (!avatar || avatar === saved.base || avatar === user.image) return uploadedImage;
+        if (!avatar || avatar === saved.base || avatar === user.image || avatar === image) return uploadedImage;
         setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
         return avatar;
       };
@@ -200,7 +200,8 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setUrlInput("");
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
-      onSaved?.(confirmed);
+      const parentImage = latestImage.current;
+      onSaved?.(parentImage && parentImage !== saved.base ? parentImage : confirmed);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);
