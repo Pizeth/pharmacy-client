@@ -173,13 +173,14 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setSavedImage(saved);
       const concurrentRefresh = user.image !== saved.base;
       const refresh = () => refreshIdentity({ throwOnError: false }).catch(() => undefined);
+      const isCurrent = () => lastSave.current === controller && !signal.aborted;
       const reconcile = async () => {
         let result = await refresh();
-        if (lastSave.current !== controller || signal.aborted) return;
+        if (!isCurrent()) return;
         if (concurrentRefresh && (result?.error || !result?.data || String(result.data.id) !== String(user.id))) {
           result = await refresh();
         }
-        if (lastSave.current !== controller || signal.aborted || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
+        if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
         const avatar = result.data.image;
         if (!avatar || avatar === saved.base || avatar === user.image) return;
         setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
@@ -188,8 +189,8 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const reconciliation = reconcile().catch(() => undefined);
       let confirmed = uploadedImage;
       if (onSaved && !signal.aborted) {
-        const timeoutResult = new Promise<undefined>(resolve => {
-          signal.addEventListener("abort", () => { resolve(undefined); }, { once: true });
+        const timeoutResult = new Promise<string>(resolve => {
+          signal.addEventListener("abort", () => { resolve(uploadedImage); }, { once: true });
         });
         confirmed = await Promise.race([reconciliation, timeoutResult]) ?? uploadedImage;
         if (upload.current !== controller) return;
