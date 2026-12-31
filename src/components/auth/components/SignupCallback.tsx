@@ -14,7 +14,7 @@ export function SignupCallback() {
   useEffect(() => {
     if (typeof AbortController === "undefined") {
       setChecking(false);
-      return;
+      return undefined;
     }
     const controller = new AbortController();
     const { signal } = controller;

@@ -100,14 +100,7 @@ export async function matchesSignup(user: { id?: string | number; email?: string
         return false;
       }
     };
-    let completedRecord: string | null = null;
-    try {
-      completedRecord = localStorage.getItem(completedKey(key));
-    } catch {
-      // Continue with session storage when local storage is blocked.
-    }
-    const completed = readPendingValue(completedRecord);
-    if (completed) return false;
+    if (isCompleted()) return false;
     const value = readPendingValue(pending);
     if (value) {
       if (value.startsWith("email:")) {
