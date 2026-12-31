@@ -16,10 +16,13 @@ import {
   computeCameraSpaceOrientation,
   computeCameraSpaceSunDirection,
   computeEarthSolarSystemOrientation,
+  computeMoonAscNodeDeg,
   computeOrbitRingVertices,
   computeSolarSystemPositions,
+  computeTidallyLockedOrientation,
   DEG_TO_RAD,
   dot3,
+  getSolarSystemBody,
   J2000_EPOCH_MS,
   SECONDS_PER_DAY,
   SOLAR_SYSTEM_BODIES,
@@ -511,6 +514,7 @@ export function createSolarSystemWebGLRenderer(
   }
 
   const orbitRings: OrbitRingGpu[] = [];
+  let lastMoonAscNodeDeg = Number.NaN;
   const origin: Vec3 = [0, 0, 0];
   for (const body of activeBodies) {
     if (body.orbitRadius <= 0) continue;
@@ -848,8 +852,26 @@ export function createSolarSystemWebGLRenderer(
       );
     }
 
-    // 3. 3D orbital paths
+    // 3. 3D orbital paths (keep Moon's inclined ring aligned to its live 18.6y regressing ascending node)
     if (params.showOrbits) {
+      const moonAscNodeDeg = computeMoonAscNodeDeg(j2000ElapsedSec);
+      const moonRing = orbitRings.find((r) => r.bodyId === "moon");
+      if (
+        moonRing &&
+        (Number.isNaN(lastMoonAscNodeDeg) ||
+          Math.abs(moonAscNodeDeg - lastMoonAscNodeDeg) > 0.25)
+      ) {
+        lastMoonAscNodeDeg = moonAscNodeDeg;
+        const moonDef = getSolarSystemBody("moon");
+        const updatedVerts = computeOrbitRingVertices(
+          moonDef,
+          origin,
+          moonRing.vertexCount,
+          moonAscNodeDeg,
+        );
+        gl.bindBuffer(gl.ARRAY_BUFFER, moonRing.buffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, updatedVerts);
+      }
       drawOrbitLines(
         worldViewProj,
         positions,
@@ -876,6 +898,7 @@ export function createSolarSystemWebGLRenderer(
 
     projected.sort((a, b) => b.depth - a.depth);
     const sunPos = positions.get("sun") ?? origin;
+    const earthPos = positions.get("earth") ?? origin;
 
     for (const item of projected) {
       const { body } = item;
@@ -949,19 +972,37 @@ export function createSolarSystemWebGLRenderer(
         const spinOmega =
           body.spinDurationSec !== 0 ? TWO_PI / body.spinDurationSec : 0;
         const spinRad = (j2000ElapsedSec * spinOmega) % TWO_PI;
-        const orientation = computeCameraSpaceOrientation(
-          body.axialTiltDeg * DEG_TO_RAD,
-          spinRad,
-          params.camera,
-        );
-        const sunDir: readonly [number, number, number] =
-          body.id === "sun"
-            ? [0, 0, 1]
-            : computeCameraSpaceSunDirection(
+        // Moon is 1:1 tidally locked so its Near Side (0° longitude) always faces Earth
+        const orientation =
+          body.id === "moon"
+            ? computeTidallyLockedOrientation(
                 item.worldPos,
-                sunPos,
+                earthPos,
+                body.axialTiltDeg * DEG_TO_RAD,
+                params.camera,
+              )
+            : computeCameraSpaceOrientation(
+                body.axialTiltDeg * DEG_TO_RAD,
+                spinRad,
                 params.camera,
               );
+        // Moon receives virtually parallel solar rays with Earth (Earth-Moon is 0.25% of 1 AU)
+        let sunDir: readonly [number, number, number];
+        if (body.id === "sun") {
+          sunDir = [0, 0, 1];
+        } else if (body.id === "moon") {
+          sunDir = computeCameraSpaceSunDirection(
+            earthPos,
+            sunPos,
+            params.camera,
+          );
+        } else {
+          sunDir = computeCameraSpaceSunDirection(
+            item.worldPos,
+            sunPos,
+            params.camera,
+          );
+        }
         const bodyKind = body.id as CelestialBodyKind;
         const tex = bodyTextures.get(body.id) ?? placeholderTex;
 
@@ -981,7 +1022,11 @@ export function createSolarSystemWebGLRenderer(
         gl.uniform2f(celestialLoc.uResolution, quadRes, quadRes);
         gl.uniform1i(celestialLoc.uBodyKind, getBodyKindId(bodyKind));
         gl.uniform1f(celestialLoc.uRotation, orientation.rotationRad);
-        gl.uniform1f(celestialLoc.uTime, params.realTimeSec);
+        // Pass wall-clock uTime only for Sun corona/granulation; planetary spin is driven purely by NASA uRotation
+        gl.uniform1f(
+          celestialLoc.uTime,
+          body.id === "sun" ? params.realTimeSec : 0,
+        );
         gl.uniform1f(celestialLoc.uAxialTilt, orientation.axialTiltRad);
         gl.uniform1f(celestialLoc.uPitch, orientation.pitchRad);
         gl.uniform3f(celestialLoc.uSunDir, sunDir[0], sunDir[1], sunDir[2]);

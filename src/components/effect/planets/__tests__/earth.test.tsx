@@ -28,10 +28,12 @@ import {
   computeCameraSpaceSunDirection,
   computeCameraState,
   computeEarthSolarSystemOrientation,
+  computeOrbitPoint,
   computeRealTimeEarthView,
   computeSolarDeclinationDeg,
   computeSolarSystemPositions,
   computeSubSolarLongitudeDeg,
+  computeTidallyLockedOrientation,
   formatUtcTimestamp,
   J2000_EPOCH_MS,
   SOLAR_SYSTEM_BODIES,
@@ -394,17 +396,51 @@ describe("Earth and Solar System planets", () => {
       expect(dist).toBeCloseTo(2.15, 2);
     }
 
-    // Real astronomical sidereal spin & orbital velocities (Venus & Uranus retrograde)
+    // Real astronomical sidereal spin & orbital velocities (Venus retrograde, Uranus retrograde via 97.77° IAU tilt)
     const earthDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "earth");
+    const moonDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "moon");
     const venusDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "venus");
     const uranusDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "uranus");
     expect(earthDef?.spinDurationSec).toBeCloseTo(86164.0905, 4);
     expect(earthDef?.orbitalAngularSpeed).toBeCloseTo(
-      (Math.PI * 2) / (365.25636 * 86400),
+      (Math.PI * 2) / (365.256363 * 86400),
       11,
     );
+    expect(moonDef?.axialTiltDeg).toBeCloseTo(1.542, 3);
     expect((venusDef?.spinDurationSec ?? 0) < 0).toBe(true);
-    expect((uranusDef?.spinDurationSec ?? 0) < 0).toBe(true);
+    expect(uranusDef?.axialTiltDeg).toBeCloseTo(97.77, 2);
+    expect(uranusDef?.spinDurationSec).toBeCloseTo(62064, 0);
+
+    // Ascending node is never double-counted: at angle == ascNodeDeg, body crosses y=0 at exact longitude ascNodeDeg
+    const ascDeg = 125.045;
+    const nodePt = computeOrbitPoint(10, 5.145, ascDeg, (ascDeg * Math.PI) / 180, [0, 0, 0]);
+    expect(nodePt[1]).toBeCloseTo(0, 5);
+    expect(nodePt[0]).toBeCloseTo(10 * Math.cos((ascDeg * Math.PI) / 180), 4);
+    expect(nodePt[2]).toBeCloseTo(-10 * Math.sin((ascDeg * Math.PI) / 180), 4);
+
+    // Real NASA lunar phase geometry: Full Moon (Dec 24 2026) sits directly on Earth's night side opposite the Sun,
+    // New Moon (Dec 9 2026) sits toward the Sun, and Last Quarter (Dec 30 2026) sits at ~90° quadrature
+    const moonSunDotAt = (epochMs: number) => {
+      const pos = computeSolarSystemPositions((epochMs - J2000_EPOCH_MS) / 1000);
+      const e = pos.get("earth") ?? [0, 0, 0];
+      const m = pos.get("moon") ?? [0, 0, 0];
+      const toMoon = [m[0] - e[0], m[1] - e[1], m[2] - e[2]];
+      const toSun = [-e[0], -e[1], -e[2]];
+      const mLen = Math.hypot(toMoon[0], toMoon[1], toMoon[2]);
+      const sLen = Math.hypot(toSun[0], toSun[1], toSun[2]);
+      return (
+        (toMoon[0] * toSun[0] + toMoon[1] * toSun[1] + toMoon[2] * toSun[2]) /
+        (mLen * sLen)
+      );
+    };
+    expect(moonSunDotAt(Date.UTC(2026, 11, 24, 1, 28, 0))).toBeLessThan(-0.95);
+    expect(moonSunDotAt(Date.UTC(2026, 11, 9, 0, 52, 0))).toBeGreaterThan(0.95);
+    expect(Math.abs(moonSunDotAt(Date.UTC(2026, 11, 30, 18, 59, 0)))).toBeLessThan(0.18);
+
+    // Moon tidal lock keeps Near Side (0° meridian) pointing directly at Earth's center
+    const frontCam = computeCameraState([0, 0, 0], 0, 0, 50);
+    const tidalRight = computeTidallyLockedOrientation([2.15, 0, 0], [0, 0, 0], 0, frontCam);
+    expect(tidalRight.rotationRad).toBeCloseTo(-Math.PI / 2, 4);
 
     // Real-time UTC solar longitude, seasonal declination, and timestamp formatting
     expect(computeSubSolarLongitudeDeg(Date.UTC(2026, 5, 21, 12, 0, 0))).toBeCloseTo(0, 4);
@@ -422,7 +458,6 @@ describe("Earth and Solar System planets", () => {
     expect(Math.hypot(...liveView.sunDirection)).toBeCloseTo(1, 5);
 
     // Identity camera preserves axial tilt & spin; opposite camera flips to opposite hemisphere
-    const frontCam = computeCameraState([0, 0, 0], 0, 0, 50);
     const backCam = computeCameraState([0, 0, 0], Math.PI, 0, 50);
     const frontOrient = computeCameraSpaceOrientation(0.4, 0.7, frontCam);
     const backOrient = computeCameraSpaceOrientation(0.4, 0.7, backCam);

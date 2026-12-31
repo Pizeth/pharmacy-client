@@ -963,11 +963,7 @@ void main() {
   vec3 N = normalize(rotZ(uAxialTilt) * nRolled);
   vec3 pLocal = normalize(rotX(uPitch) * vec3(spClamped.x, spClamped.y, max(zEllip, 1e-4)));
 
-  float driftOffset = 0.0;
-  if (uBodyKind == 0) {
-    driftOffset = (1.0 - 0.28 * pLocal.y * pLocal.y) * uTime * 0.014;
-  }
-  vec2 uv = dirToEquirectUV(pLocal, uRotation + driftOffset);
+  vec2 uv = dirToEquirectUV(pLocal, uRotation);
   vec2 uvDdx = wrapDeriv(dFdx(uv));
   vec2 uvDdy = wrapDeriv(dFdy(uv));
 
@@ -988,7 +984,7 @@ void main() {
 
   if (uBodyKind == 0) {
     // --- SUN: Crisp 4K SDO photosphere with subtle, realistic slow convective plasma shimmer ---
-    vec3 pRot = rotY(uRotation + driftOffset) * pLocal;
+    vec3 pRot = rotY(uRotation) * pLocal;
 
     // Gentle, slow convective UV drift so active regions and filaments breathe subtly without distortion
     float flowX = fbm3(pRot * 4.5 + vec3(uTime * 0.08, -uTime * 0.06, uTime * 0.07)) - 0.5;
@@ -1102,7 +1098,7 @@ void main() {
                   + marsColor * vec3(0.012, 0.008, 0.014)
                   + vec3(0.88, 0.44, 0.22) * fresnel * 0.48;
     } else {
-      vec3 pRot = rotY(uRotation + driftOffset) * pLocal;
+      vec3 pRot = rotY(uRotation) * pLocal;
       float microSwirl = (fbm3(vec3(pRot.x * 16.0, pRot.y * 42.0, pRot.z * 16.0)) - 0.5) * 0.06;
       vec3 jupAlbedo = mix(vec3(0.42, 0.32, 0.22), texLinear, uTexturesReady) * (1.0 + microSwirl);
       float jl = luma(jupAlbedo);
