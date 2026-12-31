@@ -138,7 +138,8 @@ it("checks the cookie session even without AbortController", async () => {
   globalThis.fetch = request;
   Object.defineProperty(globalThis, "AbortController", { configurable: true, value: undefined });
   try {
-    await act(async () => { render(<SignupCallback />); });
+    render(<SignupCallback />);
+    await act(async () => { await request.mock.results[0].value; });
     expect(request).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({ credentials: "include" }));
   } finally {
     globalThis.fetch = originalFetch;
