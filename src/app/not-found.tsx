@@ -7,7 +7,7 @@ import EclipseThemeToggle from "@/components/effect/themes/EclipseThemeToggle";
 import { interpolateEclipseBackdropColor } from "@/components/effect/themes/eclipseVortex";
 import PublicIcon from "@mui/icons-material/Public";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
-import { styled } from "@mui/material/styles";
+import { styled, useMediaQuery, useTheme } from "@mui/material";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -31,7 +31,7 @@ const SpaceBackdrop = styled("div", {
   name: PREFIX,
   slot: "SpaceBackdrop",
 })({
-  position: "absolute",
+  position: "fixed",
   inset: 0,
   pointerEvents: "none",
   zIndex: 0,
@@ -42,7 +42,7 @@ const ContentColumn = styled("div", {
   slot: "ContentColumn",
 })({
   position: "relative",
-  zIndex: 12,
+  zIndex: 10,
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
@@ -60,7 +60,7 @@ const TopHero = styled("div", {
   gap: theme.spacing(2),
   width: "100%",
   maxWidth: 960,
-  padding: theme.spacing(1, 3, 2.5),
+  padding: theme.spacing(2, 3, 2.5),
 }));
 
 const MessageBlock = styled("div", {
@@ -98,30 +98,6 @@ const SubtitleText = styled("p", {
   transition: "color 320ms ease",
 }));
 
-const ControlsCluster = styled("div", {
-  name: PREFIX,
-  slot: "ControlsCluster",
-})(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: theme.spacing(1.5),
-  marginTop: 4,
-}));
-
-const ToggleCaption = styled("span", {
-  name: PREFIX,
-  slot: "ToggleCaption",
-  shouldForwardProp: omitTransientProp,
-})<{ $isDark: boolean }>(({ $isDark }) => ({
-  fontSize: "0.75rem",
-  fontWeight: 600,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
-  color: $isDark ? "rgba(226, 232, 240, 0.7)" : "rgba(68, 64, 60, 0.72)",
-  transition: "color 320ms ease",
-}));
-
 const SolarToggleButton = styled("button", {
   name: PREFIX,
   slot: "SolarToggle",
@@ -136,16 +112,16 @@ const SolarToggleButton = styled("button", {
     $active
       ? "rgba(56, 189, 248, 0.72)"
       : $isDark
-        ? "rgba(148, 163, 184, 0.3)"
-        : "rgba(41, 37, 36, 0.22)"
+        ? "rgba(148, 163, 184, 0.34)"
+        : "rgba(41, 37, 36, 0.24)"
   }`,
   backgroundColor: $active
     ? $isDark
       ? "rgba(14, 116, 144, 0.34)"
       : "rgba(14, 165, 233, 0.14)"
     : $isDark
-      ? "rgba(15, 23, 42, 0.65)"
-      : "rgba(255, 255, 255, 0.72)",
+      ? "rgba(15, 23, 42, 0.7)"
+      : "rgba(255, 255, 255, 0.78)",
   color: $isDark ? "#f1f5f9" : "#1c1917",
   fontSize: "0.82rem",
   fontWeight: 600,
@@ -230,6 +206,8 @@ const EarthShowcase = styled("div", {
   name: PREFIX,
   slot: "EarthShowcase",
 })(({ theme }) => ({
+  position: "relative",
+  zIndex: 2,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -241,6 +219,8 @@ const SolarSection = styled("div", {
   name: PREFIX,
   slot: "SolarSection",
 })({
+  position: "relative",
+  zIndex: 2,
   width: "100%",
 });
 
@@ -279,20 +259,14 @@ function SolarSystemModeToggle({
 }
 
 interface NotFoundHeroProps {
-  eclipseDark: boolean;
   isDarkText: boolean;
   showSolarSystem: boolean;
-  onToggleEclipse: (checked: boolean) => void;
-  onProgressChange: (progress: number) => void;
   onToggleSolarSystem: () => void;
 }
 
 function NotFoundHero({
-  eclipseDark,
   isDarkText,
   showSolarSystem,
-  onToggleEclipse,
-  onProgressChange,
   onToggleSolarSystem,
 }: NotFoundHeroProps) {
   return (
@@ -307,25 +281,11 @@ function NotFoundHero({
         </SubtitleText>
       </MessageBlock>
 
-      <ControlsCluster>
-        <EclipseThemeToggle
-          checked={eclipseDark}
-          onChange={onToggleEclipse}
-          onProgressChange={onProgressChange}
-          height={74}
-          ariaLabel="Toggle 404 eclipse dark mode"
-        />
-        <ToggleCaption $isDark={isDarkText}>
-          {eclipseDark
-            ? "Eclipse Mode · Grab & Drag Moon or Click"
-            : "Daylight Mode · Grab & Drag Moon to Eclipse"}
-        </ToggleCaption>
-        <SolarSystemModeToggle
-          active={showSolarSystem}
-          isDark={isDarkText}
-          onToggle={onToggleSolarSystem}
-        />
-      </ControlsCluster>
+      <SolarSystemModeToggle
+        active={showSolarSystem}
+        isDark={isDarkText}
+        onToggle={onToggleSolarSystem}
+      />
 
       <HomeLink href="/admin" $isDark={isDarkText}>
         GO BACK HOME
@@ -335,6 +295,8 @@ function NotFoundHero({
 }
 
 export function NotFoundUI() {
+  const theme = useTheme();
+  const isCompactViewport = useMediaQuery(theme.breakpoints.down("sm"));
   const [eclipseDark, setEclipseDark] = useState(true);
   const [eclipseProgress, setEclipseProgress] = useState(1);
   const [showSolarSystem, setShowSolarSystem] = useState(false);
@@ -351,13 +313,19 @@ export function NotFoundUI() {
         style={{ opacity: eclipseProgress * 0.72 }}
       />
 
+      <EclipseThemeToggle
+        checked={eclipseDark}
+        onChange={setEclipseDark}
+        onProgressChange={setEclipseProgress}
+        height={isCompactViewport ? 42 : 52}
+        floatingTopRight
+        ariaLabel="Toggle 404 eclipse dark mode"
+      />
+
       <ContentColumn>
         <NotFoundHero
-          eclipseDark={eclipseDark}
           isDarkText={isDarkText}
           showSolarSystem={showSolarSystem}
-          onToggleEclipse={setEclipseDark}
-          onProgressChange={setEclipseProgress}
           onToggleSolarSystem={() => {
             setShowSolarSystem((prev) => !prev);
           }}

@@ -48,19 +48,30 @@ const VortexCanvas = styled("canvas", {
   width: "100vw",
   height: "100vh",
   pointerEvents: "none",
-  zIndex: 8,
+  zIndex: 1,
 });
 
 const Root = styled("div", {
   name: PREFIX,
   slot: "Root",
-})({
-  position: "relative",
+  shouldForwardProp: omitTransientProp,
+})<{ $floatingTopRight?: boolean }>(({ theme, $floatingTopRight }) => ({
+  position: $floatingTopRight ? "fixed" : "relative",
+  top: $floatingTopRight ? 16 : undefined,
+  right: $floatingTopRight ? 16 : undefined,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  zIndex: 20,
-});
+  zIndex: $floatingTopRight ? 40 : 20,
+  ...($floatingTopRight
+    ? {
+        [theme.breakpoints.down("sm")]: {
+          top: 12,
+          right: 12,
+        },
+      }
+    : {}),
+}));
 
 const TrackButton = styled("button", {
   name: PREFIX,
@@ -340,8 +351,10 @@ export interface EclipseThemeToggleProps {
   onChange: (checked: boolean) => void;
   /** Optional continuous progress callback (0 = Day, 1 = Total Eclipse) for live page backdrop sync. */
   onProgressChange?: (progress: number) => void;
-  /** Pill height in px; width scales at 2.12:1 (default 76). */
+  /** Pill height in px; width scales at 2.12:1 (default 52). */
   height?: number;
+  /** Pin the toggle fixed at top-right while keeping the starfield canvas in the background. */
+  floatingTopRight?: boolean;
   /** Render the full-viewport unified star-vortex canvas (default true). */
   enableViewportEffect?: boolean;
   /** Play subtle procedural Web Audio transition chimes on user toggle (default true). */
@@ -354,7 +367,8 @@ function EclipseThemeToggle({
   checked,
   onChange,
   onProgressChange,
-  height = 76,
+  height = 52,
+  floatingTopRight = false,
   enableViewportEffect = true,
   enableSound = true,
   ariaLabel = "Toggle solar eclipse space effect",
@@ -368,7 +382,7 @@ function EclipseThemeToggle({
   const [dragging, setDragging] = useState(false);
 
   const width = Math.round(height * ASPECT_RATIO);
-  const pad = Math.round(height * 0.1);
+  const pad = Math.max(4, Math.round(height * 0.1));
   const sunSize = Math.round(height * 0.78);
   const moonSize = Math.round(height * 0.8);
   const sunRightOffset = pad + (moonSize - sunSize) * 0.5;
@@ -405,8 +419,8 @@ function EclipseThemeToggle({
     const sunEl = sunRef.current;
     if (!sunEl) {
       return {
-        x: typeof window !== "undefined" ? window.innerWidth * 0.5 : 400,
-        y: typeof window !== "undefined" ? window.innerHeight * 0.35 : 240,
+        x: typeof window !== "undefined" ? window.innerWidth - 44 : 740,
+        y: 44,
         r: sunSize * 0.5,
       };
     }
@@ -414,7 +428,7 @@ function EclipseThemeToggle({
     return {
       x: rect.left + rect.width * 0.5,
       y: rect.top + rect.height * 0.5,
-      r: Math.max(14, rect.width * 0.5),
+      r: Math.max(12, rect.width * 0.5),
     };
   }, [sunSize]);
 
@@ -429,7 +443,7 @@ function EclipseThemeToggle({
     [measureSunOrigin, enableSound, prefersReducedMotion],
   );
 
-  // Mount full-viewport unified star scatter/pull vortex canvas
+  // Mount full-viewport unified star scatter/pull vortex canvas (scroll-locked: only syncs on resize)
   useEffect(() => {
     if (!enableViewportEffect) return undefined;
     const canvas = vortexCanvasRef.current;
@@ -457,10 +471,8 @@ function EclipseThemeToggle({
     controller.setProgress(progressRef.current);
 
     window.addEventListener("resize", syncViewport);
-    window.addEventListener("scroll", syncViewport, { passive: true });
     return () => {
       window.removeEventListener("resize", syncViewport);
-      window.removeEventListener("scroll", syncViewport);
       controller.dispose();
       vortexRef.current = null;
     };
@@ -583,9 +595,9 @@ function EclipseThemeToggle({
       const next = clamp01(drag.startProgress + dx / travelPx);
 
       // Rotate the 3D Moon smoothly as you grab and roll/drag it
-      drag.spinAccum += stepDx * 0.022;
+      drag.spinAccum += stepDx * 0.028;
       setDragSpinRad(drag.spinAccum);
-      setDragPitchRad(Math.max(-0.42, Math.min(0.42, dy * 0.009)));
+      setDragPitchRad(Math.max(-0.42, Math.min(0.42, dy * 0.011)));
 
       // Fire unified star scatter/pull live when dragging across the eclipse threshold
       if (!drag.burstTriggeredInDrag) {
@@ -644,24 +656,39 @@ function EclipseThemeToggle({
   // Continuous 1:1 visual interpolation from progress (0 = Day, 1 = Total Solar Eclipse)
   const p = progress;
   const partialSunset = Math.sin(p * Math.PI);
-  const hoverNudge = hovered && !dragging ? (p < 0.5 ? 3 : -2) : 0;
+  const hoverNudge = hovered && !dragging ? (p < 0.5 ? 2.5 : -2) : 0;
   const moonTranslateX = pad + p * travelPx + hoverNudge;
-  // Moon rotates naturally as it rolls along the track + extra live grab spin
   const moonRotationRad = 0.52 + p * 2.55 + dragSpinRad;
 
-  // Sculpted track groove colors & recessed neumorphic shadows
+  // Raised, clearly delineated capsule border & floating elevation in BOTH Light and Dark modes
   const trackBgTop =
     p < 0.5
-      ? mixRgb([214, 212, 206], [56, 62, 82], p * 2)
-      : mixRgb([56, 62, 82], [11, 13, 20], (p - 0.5) * 2);
+      ? mixRgb([204, 201, 193], [54, 60, 82], p * 2)
+      : mixRgb([54, 60, 82], [20, 25, 38], (p - 0.5) * 2);
   const trackBgBottom =
     p < 0.5
-      ? mixRgb([246, 245, 240], [72, 79, 102], p * 2)
-      : mixRgb([72, 79, 102], [18, 21, 30], (p - 0.5) * 2);
+      ? mixRgb([238, 236, 229], [72, 79, 104], p * 2)
+      : mixRgb([72, 79, 104], [30, 37, 54], (p - 0.5) * 2);
+  const trackBorder =
+    p < 0.5
+      ? `1.5px solid rgba(255, 255, 255, ${(0.95 - p * 0.4).toFixed(2)})`
+      : `1.5px solid rgba(226, 232, 240, ${(0.28 + (p - 0.5) * 0.16).toFixed(2)})`;
   const trackShadow =
-    p < 0.55
-      ? `inset 0 ${Math.round(height * 0.08)}px ${Math.round(height * 0.18)}px rgba(0, 0, 0, ${(0.17 + p * 0.25).toFixed(2)}), inset 0 -${Math.round(height * 0.05)}px ${Math.round(height * 0.13)}px rgba(255, 255, 255, ${(0.88 * (1 - p * 1.4)).toFixed(2)}), 0 2px 6px rgba(255, 255, 255, ${(0.75 * (1 - p * 1.4)).toFixed(2)})`
-      : `inset 0 ${Math.round(height * 0.08)}px ${Math.round(height * 0.2)}px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, ${(0.06 + (p - 0.55) * 0.08).toFixed(3)})`;
+    p < 0.5
+      ? [
+          `inset 0 ${Math.round(height * 0.09)}px ${Math.round(height * 0.2)}px rgba(0, 0, 0, ${(0.21 + p * 0.2).toFixed(2)})`,
+          `inset 0 -${Math.round(height * 0.06)}px ${Math.round(height * 0.14)}px rgba(255, 255, 255, ${(0.9 * (1 - p * 1.4)).toFixed(2)})`,
+          `0 0 0 1px rgba(87, 83, 78, ${(0.24 * (1 - p * 0.5)).toFixed(2)})`,
+          `0 ${Math.round(height * 0.14)}px ${Math.round(height * 0.38)}px rgba(28, 25, 23, 0.18)`,
+          `0 2px 6px rgba(28, 25, 23, 0.12)`,
+        ].join(", ")
+      : [
+          `inset 0 ${Math.round(height * 0.1)}px ${Math.round(height * 0.24)}px rgba(0, 0, 0, 0.82)`,
+          `inset 0 -1px 3px rgba(226, 232, 240, 0.14)`,
+          `0 0 0 1px rgba(148, 163, 184, 0.22)`,
+          `0 ${Math.round(height * 0.16)}px ${Math.round(height * 0.44)}px rgba(0, 0, 0, 0.85)`,
+          `0 0 18px rgba(148, 163, 184, 0.14)`,
+        ].join(", ");
 
   // Fixed Sun disc: warm ivory-gold in Day -> rich sunset orange in partial eclipse -> pearlescent corona in totality
   const sunCore = mixRgb([255, 254, 246], [255, 198, 102], partialSunset * 0.85);
@@ -678,7 +705,7 @@ function EclipseThemeToggle({
   // Pearlescent Solar Corona ring around totality
   const coronaAlpha = clamp01((p - 0.62) / 0.38);
   const coronaShadow = [
-    `0 0 ${Math.round(height * 0.14)}px ${Math.round(height * 0.03)}px rgba(255, 250, 236, ${(coronaAlpha * 0.94).toFixed(3)})`,
+    `0 0 ${Math.round(height * 0.15)}px ${Math.round(height * 0.04)}px rgba(255, 250, 236, ${(coronaAlpha * 0.94).toFixed(3)})`,
     `0 0 ${Math.round(height * 0.42)}px ${Math.round(height * 0.09)}px rgba(255, 236, 196, ${(coronaAlpha * 0.42).toFixed(3)})`,
     `0 0 ${Math.round(height * 0.82)}px ${Math.round(height * 0.18)}px rgba(196, 214, 255, ${(coronaAlpha * 0.16).toFixed(3)})`,
   ].join(", ");
@@ -687,7 +714,7 @@ function EclipseThemeToggle({
   const moonEclipseVeil = `rgba(9, 11, 18, ${(Math.max(0, p - 0.45) * 0.55).toFixed(3)})`;
   const moonDropShadow =
     p < 0.7
-      ? `-${Math.round(height * 0.06)}px ${Math.round(height * 0.07)}px ${Math.round(height * 0.18)}px rgba(0, 0, 0, ${(0.28 * (1 - p)).toFixed(3)}), inset -${Math.round(height * 0.03)}px 0 ${Math.round(height * 0.07)}px rgba(255, 245, 212, ${(0.32 * (1 - p)).toFixed(3)})`
+      ? `-${Math.round(height * 0.06)}px ${Math.round(height * 0.07)}px ${Math.round(height * 0.18)}px rgba(0, 0, 0, ${(0.3 * (1 - p)).toFixed(3)}), inset -${Math.round(height * 0.03)}px 0 ${Math.round(height * 0.07)}px rgba(255, 245, 212, ${(0.32 * (1 - p)).toFixed(3)})`
       : `inset 0 0 ${Math.round(height * 0.12)}px rgba(255, 244, 218, ${(coronaAlpha * 0.28).toFixed(3)})`;
 
   return (
@@ -700,7 +727,10 @@ function EclipseThemeToggle({
         />
       )}
 
-      <Root className={className ? `${classes.root} ${className}` : classes.root}>
+      <Root
+        $floatingTopRight={floatingTopRight}
+        className={className ? `${classes.root} ${className}` : classes.root}
+      >
         <TrackButton
           ref={trackRef}
           type="button"
@@ -725,13 +755,13 @@ function EclipseThemeToggle({
           <AmbientGlow
             className={classes.ambientGlow}
             style={{
-              width: height * 2.1,
-              height: height * 2.1,
-              right: sunRightOffset - height * 0.66,
+              width: height * 2.0,
+              height: height * 2.0,
+              right: sunRightOffset - height * 0.62,
               top: "50%",
               transform: "translateY(-50%)",
               background:
-                "radial-gradient(circle, rgba(255, 224, 134, 0.36) 0%, rgba(255, 214, 118, 0.14) 44%, rgba(255, 214, 118, 0) 72%)",
+                "radial-gradient(circle, rgba(255, 224, 134, 0.34) 0%, rgba(255, 214, 118, 0.12) 44%, rgba(255, 214, 118, 0) 72%)",
               opacity: dayBloomAlpha,
             }}
           />
@@ -739,6 +769,7 @@ function EclipseThemeToggle({
           <TrackGroove
             style={{
               background: `linear-gradient(180deg, ${trackBgTop} 0%, ${trackBgBottom} 100%)`,
+              border: trackBorder,
               boxShadow: trackShadow,
             }}
           />

@@ -1,20 +1,21 @@
 export type EclipseBurstDirection = "toDark" | "toLight";
 
 interface UnifiedStarParticle {
-  // Polar coordinates relative to the toggle's fixed Sun center
-  radius: number;
-  angle: number;
-  startRadius: number;
-  startAngle: number;
-  targetRadius: number;
-  targetAngle: number;
+  // Viewport-locked settled star destination (normalized 0..1 so stars never drift on scroll)
+  homeNx: number;
+  homeNy: number;
+  // Cached polar path relative to the fixed top-right Sun center
+  sunStartRadius: number;
+  homeRadius: number;
+  homeAngle: number;
   swirlArc: number;
+  // Parametric curve position t in [0, 1]: 0 = tucked inside Sun, 1 = settled star on screen
+  t: number;
   prevX: number;
   prevY: number;
-  progress: number;
   duration: number;
   delay: number;
-  elapsed: number;
+  delayTimer: number;
   size: number;
   baseAlpha: number;
   twinklePhase: number;
@@ -60,29 +61,52 @@ function pickSettledStarTint(seed: number): string {
 }
 
 /**
- * Interpolates unified star-vortex trail color across each particle's flight progress `u`:
- * - toDark (scatter out from Sun -> settle across screen as stars):
- *   gold-white solar sparks -> magenta-rose -> violet-indigo streaks -> crisp starlight
- * - toLight (stars pulled inward from across screen -> plunge into Sun):
- *   starlight lavender -> blazing tangerine-vermilion-orange solar streaks
+ * Evaluates a particle's exact 2D screen position along its canonical spiral curve
+ * parameterized by `t` in [0, 1]:
+ * - `t = 0`: tucked inside the Sun core
+ * - `t = 1`: settled star at `(homeNx * width, homeNy * height)`
+ * Running `t` from 0 -> 1 scatters stars outward; running `t` from 1 -> 0 is the
+ * exact mathematical inverse, pulling every star back along its spiral arm into the toggle.
+ */
+function evaluateSpiralPoint(
+  p: UnifiedStarParticle,
+  t: number,
+  originX: number,
+  originY: number,
+): { x: number; y: number } {
+  const clamped = Math.max(0, Math.min(1, t));
+  const radEase = 1 - Math.pow(1 - clamped, 3.1);
+  const swirlRemain = Math.pow(1 - clamped, 2.35);
+  const r = lerp(p.sunStartRadius, p.homeRadius, radEase);
+  const a = p.homeAngle + p.swirlArc * swirlRemain;
+  return {
+    x: originX + Math.cos(a) * r,
+    y: originY + Math.sin(a) * r,
+  };
+}
+
+/**
+ * Samples streak RGB color along the canonical parameter `t` in [0, 1]:
+ * - toDark (`t`: 0 -> 1): solar gold -> rose magenta -> violet-indigo -> settled starlight
+ * - toLight (`t`: 1 -> 0): settled starlight -> fiery tangerine-vermilion-orange plunging into Sun
  */
 function sampleFlightRgb(
   direction: EclipseBurstDirection,
-  u: number,
+  t: number,
   colorSeed: number,
   settledTint: string,
 ): string {
-  const t = Math.max(0, Math.min(1, u));
+  const clamped = Math.max(0, Math.min(1, t));
   if (direction === "toDark") {
-    if (t < 0.32) {
-      const k = t / 0.32;
+    if (clamped < 0.34) {
+      const k = clamped / 0.34;
       const r = lerpChannel(255, 246, k);
       const g = lerpChannel(232 - colorSeed * 30, 146, k);
       const b = lerpChannel(145 - colorSeed * 35, 178 + colorSeed * 25, k);
       return `${r}, ${g}, ${b}`;
     }
-    if (t < 0.72) {
-      const k = (t - 0.32) / 0.4;
+    if (clamped < 0.74) {
+      const k = (clamped - 0.34) / 0.4;
       const r = lerpChannel(246, 142 + colorSeed * 56, k);
       const g = lerpChannel(146, 138 + colorSeed * 54, k);
       const b = lerpChannel(188, 255, k);
@@ -91,18 +115,19 @@ function sampleFlightRgb(
     return settledTint;
   }
 
-  // toLight: stars wake up in cool lavender-white then ignite into vivid coral-orange as they plunge into the Sun
-  if (t < 0.2) {
-    const k = t / 0.2;
-    const r = lerpChannel(225, 255, k);
-    const g = lerpChannel(215, 132 + colorSeed * 34, k);
-    const b = lerpChannel(250, 56, k);
+  // Inverse return (`t` decreasing 1 -> 0): lavender-white starlight igniting into fiery solar orange near the Sun
+  const returnRatio = 1 - clamped;
+  if (returnRatio < 0.22) {
+    const k = returnRatio / 0.22;
+    const r = lerpChannel(228, 255, k);
+    const g = lerpChannel(218, 134 + colorSeed * 32, k);
+    const b = lerpChannel(252, 54, k);
     return `${r}, ${g}, ${b}`;
   }
-  const k = (t - 0.2) / 0.8;
-  const r = lerpChannel(255, 250, k);
-  const g = lerpChannel(132 + colorSeed * 34, 72 + colorSeed * 36, k);
-  const b = lerpChannel(56, 22, k);
+  const k = (returnRatio - 0.22) / 0.78;
+  const r = lerpChannel(255, 252, k);
+  const g = lerpChannel(134 + colorSeed * 32, 72 + colorSeed * 38, k);
+  const b = lerpChannel(54, 22, k);
   return `${r}, ${g}, ${b}`;
 }
 
@@ -174,11 +199,10 @@ export function playEclipseTransitionSound(direction: EclipseBurstDirection): vo
 }
 
 /**
- * Unified full-viewport 2D canvas controller where the EXACT SAME star particles:
- * - Separate & spiral outward from the Sun on Light -> Dark, then decelerate and settle
- *   into freshly scattered twinkling stars across the entire viewport;
- * - Wake up from their settled screen positions on Dark -> Light and spiral inward in
- *   fiery orange trails back into the Sun core!
+ * Unified full-viewport 2D canvas controller where the exact same star particles:
+ * - Stay fixed in viewport coordinates when scrolling;
+ * - Scatter outward along spiral arms from the fixed top-right toggle Sun (`t`: 0 -> 1);
+ * - Return along the EXACT inverse of their scattering curve (`t`: 1 -> 0) back into the toggle Sun!
  */
 export function createEclipseVortexController(
   canvas: HTMLCanvasElement,
@@ -194,14 +218,14 @@ export function createEclipseVortexController(
   if (!ctx) return null;
 
   const STAR_COUNT = 340;
+  const MAX_STAGGER_SEC = 0.22;
   let width = 800;
   let height = 600;
   let dpr = 1;
-  let originX = 400;
-  let originY = 260;
-  let sunRadiusPx = 30;
+  let originX = 720;
+  let originY = 44;
+  let sunRadiusPx = 22;
   let mode: EclipseBurstDirection = initialDark ? "toDark" : "toLight";
-  let isTransitioning = false;
   let eclipseProgress = initialDark ? 1 : 0;
   let rafId = 0;
   let lastNow = performance.now();
@@ -209,53 +233,53 @@ export function createEclipseVortexController(
   let seedCounter = 20261231;
   let disposed = false;
 
-  const pickScatteredScreenPolar = (rand: () => number) => {
-    // Scatter uniformly across the full viewport with slight margin
-    const tx = (0.02 + rand() * 0.96) * width;
-    const ty = (0.02 + rand() * 0.96) * height;
+  const syncParticleGeometry = (p: UnifiedStarParticle) => {
+    const tx = p.homeNx * width;
+    const ty = p.homeNy * height;
     const dx = tx - originX;
     const dy = ty - originY;
-    const r = Math.max(sunRadiusPx * 1.45, Math.hypot(dx, dy));
-    const a = Math.atan2(dy, dx);
-    return { r, a };
+    p.homeRadius = Math.max(sunRadiusPx * 1.4, Math.hypot(dx, dy));
+    p.homeAngle = Math.atan2(dy, dx);
+    p.sunStartRadius = Math.max(6, sunRadiusPx * 0.52);
   };
 
-  const buildInitialParticles = (): UnifiedStarParticle[] => {
+  const buildParticles = (): UnifiedStarParticle[] => {
     const rand = createSeededRng(seedCounter);
     const list: UnifiedStarParticle[] = [];
     for (let i = 0; i < STAR_COUNT; i += 1) {
-      const scattered = pickScatteredScreenPolar(rand);
-      const r = initialDark ? scattered.r : sunRadiusPx * 0.55;
-      const a = scattered.a;
-      const x = originX + Math.cos(a) * r;
-      const y = originY + Math.sin(a) * r;
+      const homeNx = 0.02 + rand() * 0.96;
+      const homeNy = 0.02 + rand() * 0.96;
       const colorSeed = rand();
-      list.push({
-        radius: r,
-        angle: a,
-        startRadius: r,
-        startAngle: a,
-        targetRadius: r,
-        targetAngle: a,
-        swirlArc: 0,
-        prevX: x,
-        prevY: y,
-        progress: 1,
-        duration: 1.4,
-        delay: 0,
-        elapsed: 1.4,
+      const particle: UnifiedStarParticle = {
+        homeNx,
+        homeNy,
+        sunStartRadius: 12,
+        homeRadius: 100,
+        homeAngle: 0,
+        swirlArc: 2.0 + rand() * 1.55,
+        t: initialDark ? 1 : 0,
+        prevX: homeNx * width,
+        prevY: homeNy * height,
+        duration: 1.2 + rand() * 0.65,
+        delay: rand() * MAX_STAGGER_SEC,
+        delayTimer: 0,
         size: 0.72 + Math.pow(rand(), 2.6) * 2.05,
         baseAlpha: 0.28 + rand() * 0.68,
         twinklePhase: rand() * Math.PI * 2,
         twinkleSpeed: 0.9 + rand() * 1.7,
         colorSeed,
         settledTint: pickSettledStarTint(colorSeed),
-      });
+      };
+      syncParticleGeometry(particle);
+      const pt = evaluateSpiralPoint(particle, particle.t, originX, originY);
+      particle.prevX = pt.x;
+      particle.prevY = pt.y;
+      list.push(particle);
     }
     return list;
   };
 
-  const particles: UnifiedStarParticle[] = buildInitialParticles();
+  const particles: UnifiedStarParticle[] = buildParticles();
 
   const renderFrame = (now: number) => {
     rafId = 0;
@@ -268,91 +292,75 @@ export function createEclipseVortexController(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
+    const targetT = mode === "toDark" ? 1 : 0;
     let anyInFlight = false;
     ctx.lineCap = "round";
 
     for (const p of particles) {
-      if (p.progress < 1) {
+      const moving = p.t !== targetT;
+      if (moving) {
         anyInFlight = true;
-        p.elapsed += dt;
-        const activeTime = Math.max(0, p.elapsed - p.delay);
-        const u = Math.min(1, activeTime / Math.max(0.05, p.duration));
-        p.progress = u;
-
-        if (mode === "toDark") {
-          // Fast launch from Sun rim, sweeping spiral deceleration into settled star position
-          const radEase = 1 - Math.pow(1 - u, 3.1);
-          const swirlRemain = Math.pow(1 - u, 2.35);
-          p.radius = lerp(p.startRadius, p.targetRadius, radEase);
-          p.angle = p.targetAngle + p.swirlArc * swirlRemain;
+        if (p.delayTimer > 0) {
+          p.delayTimer = Math.max(0, p.delayTimer - dt);
         } else {
-          // Stars awaken from scattered positions and spiral inward faster into the Sun core
-          const radEase = Math.pow(u, 2.15);
-          const swirlProgress = Math.pow(u, 1.75);
-          p.radius = lerp(p.startRadius, p.targetRadius, radEase);
-          p.angle = p.startAngle + p.swirlArc * swirlProgress;
+          const stepT = prefersReducedMotion ? 1 : dt / Math.max(0.05, p.duration);
+          if (mode === "toDark") {
+            p.t = Math.min(1, p.t + stepT);
+          } else {
+            p.t = Math.max(0, p.t - stepT);
+          }
         }
       }
 
-      // Skip particles fully tucked inside the Sun in Light mode
-      if (mode === "toLight" && p.progress >= 1) {
+      // Fully inside Sun core in Light mode -> hidden
+      if (p.t <= 0.002 && targetT === 0) {
         continue;
       }
 
-      const x = originX + Math.cos(p.angle) * p.radius;
-      const y = originY + Math.sin(p.angle) * p.radius;
-
-      // Compute velocity-based streak length (long curved streaks in flight, 0 when settled!)
-      const vx = x - p.prevX;
-      const vy = y - p.prevY;
+      const pt = evaluateSpiralPoint(p, p.t, originX, originY);
+      const vx = pt.x - p.prevX;
+      const vy = pt.y - p.prevY;
       const speedPx = Math.hypot(vx, vy);
 
-      if (p.progress < 1 && speedPx > 1.2) {
-        const u = p.progress;
-        const fadeIn = Math.min(1, u / 0.08);
-        const fadeOut =
-          mode === "toLight"
-            ? Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.72) / 0.28), 1.4))
-            : 1;
+      if (moving && speedPx > 1.1) {
+        // Near t = 0 (entering/exiting Sun rim), fade cleanly into the Sun's bright glow
+        const sunEdgeFade = Math.min(1, p.t / 0.14);
         const streakAlpha = Math.max(
           0,
-          Math.min(0.95, fadeIn * fadeOut * (0.62 + p.baseAlpha * 0.36)),
+          Math.min(0.95, sunEdgeFade * (0.62 + p.baseAlpha * 0.36)),
         );
-        const rgb = sampleFlightRgb(mode, u, p.colorSeed, p.settledTint);
-        const trailFactor = mode === "toDark" ? 2.45 : 2.35;
-        const tailX = x - vx * trailFactor;
-        const tailY = y - vy * trailFactor;
+        const rgb = sampleFlightRgb(mode, p.t, p.colorSeed, p.settledTint);
+        const trailFactor = 2.4;
+        const tailX = pt.x - vx * trailFactor;
+        const tailY = pt.y - vy * trailFactor;
 
         ctx.strokeStyle = `rgba(${rgb}, ${streakAlpha.toFixed(3)})`;
-        ctx.lineWidth = Math.max(0.9, p.size * (mode === "toDark" ? 1.05 - u * 0.25 : 1.0 + u * 0.2));
+        ctx.lineWidth = Math.max(0.9, p.size * (1.12 - p.t * 0.25));
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
-        ctx.lineTo(x, y);
+        ctx.lineTo(pt.x, pt.y);
         ctx.stroke();
-      } else if (mode === "toDark" || eclipseProgress > 0.25) {
-        // Settled star twinkling calmly at its scattered viewport position
+      } else if (p.t > 0.05) {
         const twinkle = prefersReducedMotion
           ? 0.88
           : 0.66 + 0.34 * Math.sin(timeSec * p.twinkleSpeed + p.twinklePhase);
-        const starVisibility =
-          mode === "toDark" ? 1 : Math.max(0, Math.min(1, eclipseProgress));
-        const alpha = p.baseAlpha * twinkle * starVisibility;
+        const visibility =
+          mode === "toDark" ? p.t : Math.min(p.t, Math.max(0, eclipseProgress));
+        const alpha = p.baseAlpha * twinkle * visibility;
         if (alpha > 0.015) {
           ctx.fillStyle = `rgba(${p.settledTint}, ${alpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(x, y, p.size, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, p.size, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      p.prevX = x;
-      p.prevY = y;
+      p.prevX = pt.x;
+      p.prevY = pt.y;
     }
 
-    isTransitioning = anyInFlight;
-
     const shouldKeepRunning =
-      isTransitioning ||
+      anyInFlight ||
       (!prefersReducedMotion && (mode === "toDark" || eclipseProgress > 0.25));
     if (shouldKeepRunning) {
       rafId = window.requestAnimationFrame(renderFrame);
@@ -373,69 +381,45 @@ export function createEclipseVortexController(
   ) => {
     originX = nextOriginX;
     originY = nextOriginY;
-    sunRadiusPx = Math.max(16, nextSunRadiusPx);
+    sunRadiusPx = Math.max(12, nextSunRadiusPx);
     mode = direction;
-    seedCounter += 7919;
-    const rand = createSeededRng(seedCounter);
 
     if (direction === "toDark") {
-      // Scatter fresh stars outward from the Sun's rim in a dramatic spiral vortex
+      // Freshly scatter particles that are currently back inside the Sun; preserve in-flight reversals seamlessly
+      seedCounter += 7919;
+      const rand = createSeededRng(seedCounter);
       for (const p of particles) {
-        const scattered = pickScatteredScreenPolar(rand);
-        const startR =
-          p.progress < 1 && p.radius > sunRadiusPx * 1.1
-            ? p.radius
-            : sunRadiusPx * (0.86 + rand() * 0.42);
-        const swirlArc = 2.0 + rand() * 1.55; // sweeping spiral arm curve
-        const startA =
-          p.progress < 1 && p.radius > sunRadiusPx * 1.1
-            ? p.angle
-            : scattered.a + swirlArc;
-
-        p.startRadius = startR;
-        p.startAngle = startA;
-        p.targetRadius = scattered.r;
-        p.targetAngle = scattered.a;
-        p.swirlArc = startA - scattered.a;
-        p.radius = startR;
-        p.angle = startA;
-        p.prevX = originX + Math.cos(startA) * startR;
-        p.prevY = originY + Math.sin(startA) * startR;
-        p.elapsed = 0;
-        p.delay = prefersReducedMotion ? 0 : rand() * 0.22;
-        p.duration = prefersReducedMotion ? 0.01 : 1.25 + rand() * 0.72;
-        p.progress = prefersReducedMotion ? 1 : 0;
-        if (prefersReducedMotion) {
-          p.radius = scattered.r;
-          p.angle = scattered.a;
-          p.prevX = originX + Math.cos(scattered.a) * scattered.r;
-          p.prevY = originY + Math.sin(scattered.a) * scattered.r;
+        if (p.t <= 0.02) {
+          p.homeNx = 0.02 + rand() * 0.96;
+          p.homeNy = 0.02 + rand() * 0.96;
+          p.swirlArc = 2.0 + rand() * 1.55;
+          p.duration = 1.15 + rand() * 0.65;
+          p.delay = rand() * MAX_STAGGER_SEC;
+          syncParticleGeometry(p);
+          p.t = prefersReducedMotion ? 1 : 0;
+          const pt = evaluateSpiralPoint(p, p.t, originX, originY);
+          p.prevX = pt.x;
+          p.prevY = pt.y;
         }
+        p.delayTimer = prefersReducedMotion ? 0 : p.delay;
       }
     } else {
-      // Pull EVERY settled star inward from its current scattered screen spot back INTO the Sun!
+      // Exact inverse return: keep each star's exact spiral curve (homeRadius, homeAngle, swirlArc)
+      // and reverse stagger so outer/late stars peel inward first along the mirrored path into the Sun!
       for (const p of particles) {
-        const currentX = originX + Math.cos(p.angle) * p.radius;
-        const currentY = originY + Math.sin(p.angle) * p.radius;
-        p.startRadius = p.radius;
-        p.startAngle = p.angle;
-        p.targetRadius = sunRadiusPx * (0.35 + rand() * 0.35);
-        p.swirlArc = -(1.75 + rand() * 1.45);
-        p.targetAngle = p.startAngle + p.swirlArc;
-        p.prevX = currentX;
-        p.prevY = currentY;
-        p.elapsed = 0;
-        p.delay = prefersReducedMotion ? 0 : rand() * 0.16;
-        p.duration = prefersReducedMotion ? 0.01 : 0.78 + rand() * 0.45;
-        p.progress = prefersReducedMotion ? 1 : 0;
+        syncParticleGeometry(p);
+        p.delayTimer = prefersReducedMotion
+          ? 0
+          : Math.max(0, MAX_STAGGER_SEC - p.delay) * 0.65;
         if (prefersReducedMotion) {
-          p.radius = p.targetRadius;
-          p.angle = p.targetAngle;
+          p.t = 0;
         }
+        const pt = evaluateSpiralPoint(p, p.t, originX, originY);
+        p.prevX = pt.x;
+        p.prevY = pt.y;
       }
     }
 
-    isTransitioning = !prefersReducedMotion;
     scheduleFrame();
   };
 
@@ -451,13 +435,14 @@ export function createEclipseVortexController(
   ) => {
     originX = nextOriginX;
     originY = nextOriginY;
-    sunRadiusPx = Math.max(16, nextSunRadiusPx);
+    sunRadiusPx = Math.max(12, nextSunRadiusPx);
+    for (const p of particles) {
+      syncParticleGeometry(p);
+    }
   };
 
   const resize = (nextWidth: number, nextHeight: number, nextDpr: number) => {
     if (disposed) return;
-    const prevWidth = width;
-    const prevHeight = height;
     width = Math.max(1, nextWidth);
     height = Math.max(1, nextHeight);
     dpr = Math.max(1, Math.min(nextDpr, 2));
@@ -469,22 +454,11 @@ export function createEclipseVortexController(
       canvas.height = backingH;
     }
 
-    // Re-distribute settled stars cleanly on initial viewport sizing
-    if (
-      (Math.abs(prevWidth - width) > 20 || Math.abs(prevHeight - height) > 20) &&
-      !isTransitioning &&
-      mode === "toDark"
-    ) {
-      const rand = createSeededRng(seedCounter);
-      for (const p of particles) {
-        const scattered = pickScatteredScreenPolar(rand);
-        p.radius = scattered.r;
-        p.angle = scattered.a;
-        p.targetRadius = scattered.r;
-        p.targetAngle = scattered.a;
-        p.prevX = originX + Math.cos(p.angle) * p.radius;
-        p.prevY = originY + Math.sin(p.angle) * p.radius;
-      }
+    for (const p of particles) {
+      syncParticleGeometry(p);
+      const pt = evaluateSpiralPoint(p, p.t, originX, originY);
+      p.prevX = pt.x;
+      p.prevY = pt.y;
     }
     scheduleFrame();
   };
