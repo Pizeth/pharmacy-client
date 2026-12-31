@@ -1,9 +1,12 @@
 "use client";
 
 import TV from "@/components/effect/customs/tv/tv";
+import Earth from "@/components/effect/planets/earth";
 import SolarSystem from "@/components/effect/planets/SolarSystem";
 import EclipseThemeToggle from "@/components/effect/themes/EclipseThemeToggle";
 import { interpolateEclipseBackdropColor } from "@/components/effect/themes/eclipseVortex";
+import PublicIcon from "@mui/icons-material/Public";
+import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import { styled } from "@mui/material/styles";
 import Link from "next/link";
 import { Suspense, useState } from "react";
@@ -57,7 +60,7 @@ const TopHero = styled("div", {
   gap: theme.spacing(2),
   width: "100%",
   maxWidth: 960,
-  padding: theme.spacing(1, 3, 3),
+  padding: theme.spacing(1, 3, 2.5),
 }));
 
 const MessageBlock = styled("div", {
@@ -95,28 +98,104 @@ const SubtitleText = styled("p", {
   transition: "color 320ms ease",
 }));
 
-const ToggleStack = styled("div", {
+const ControlsCluster = styled("div", {
   name: PREFIX,
-  slot: "ToggleStack",
-})({
+  slot: "ControlsCluster",
+})(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
-  gap: 10,
+  gap: theme.spacing(1.5),
   marginTop: 4,
-});
+}));
 
 const ToggleCaption = styled("span", {
   name: PREFIX,
   slot: "ToggleCaption",
   shouldForwardProp: omitTransientProp,
 })<{ $isDark: boolean }>(({ $isDark }) => ({
-  fontSize: "0.78rem",
+  fontSize: "0.75rem",
   fontWeight: 600,
   letterSpacing: "0.06em",
   textTransform: "uppercase",
-  color: $isDark ? "rgba(226, 232, 240, 0.72)" : "rgba(68, 64, 60, 0.74)",
+  color: $isDark ? "rgba(226, 232, 240, 0.7)" : "rgba(68, 64, 60, 0.72)",
   transition: "color 320ms ease",
+}));
+
+const SolarToggleButton = styled("button", {
+  name: PREFIX,
+  slot: "SolarToggle",
+  shouldForwardProp: omitTransientProp,
+})<{ $isDark: boolean; $active: boolean }>(({ $isDark, $active }) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 10,
+  padding: "7px 14px 7px 12px",
+  borderRadius: 9999,
+  border: `1px solid ${
+    $active
+      ? "rgba(56, 189, 248, 0.72)"
+      : $isDark
+        ? "rgba(148, 163, 184, 0.3)"
+        : "rgba(41, 37, 36, 0.22)"
+  }`,
+  backgroundColor: $active
+    ? $isDark
+      ? "rgba(14, 116, 144, 0.34)"
+      : "rgba(14, 165, 233, 0.14)"
+    : $isDark
+      ? "rgba(15, 23, 42, 0.65)"
+      : "rgba(255, 255, 255, 0.72)",
+  color: $isDark ? "#f1f5f9" : "#1c1917",
+  fontSize: "0.82rem",
+  fontWeight: 600,
+  letterSpacing: "0.02em",
+  cursor: "pointer",
+  backdropFilter: "blur(10px)",
+  transition:
+    "background-color 200ms ease, border-color 200ms ease, color 200ms ease",
+  "&:hover": {
+    borderColor: "rgba(56, 189, 248, 0.85)",
+  },
+  "&:focus-visible": {
+    outline: "2px solid #38bdf8",
+    outlineOffset: 2,
+  },
+}));
+
+const SolarSwitchTrack = styled("span", {
+  name: PREFIX,
+  slot: "SolarSwitchTrack",
+  shouldForwardProp: omitTransientProp,
+})<{ $active: boolean; $isDark: boolean }>(({ $active, $isDark }) => ({
+  position: "relative",
+  width: 38,
+  height: 20,
+  borderRadius: 9999,
+  backgroundColor: $active
+    ? "#0ea5e9"
+    : $isDark
+      ? "rgba(100, 116, 139, 0.55)"
+      : "rgba(120, 113, 108, 0.35)",
+  transition: "background-color 200ms ease",
+  flexShrink: 0,
+}));
+
+const SolarSwitchThumb = styled("span", {
+  name: PREFIX,
+  slot: "SolarSwitchThumb",
+  shouldForwardProp: omitTransientProp,
+})<{ $active: boolean }>(({ $active }) => ({
+  position: "absolute",
+  top: 2,
+  left: 2,
+  width: 16,
+  height: 16,
+  borderRadius: "50%",
+  backgroundColor: "#ffffff",
+  boxShadow: "0 1px 4px rgba(0, 0, 0, 0.32)",
+  transform: $active ? "translateX(18px)" : "translateX(0px)",
+  transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
 }));
 
 const HomeLink = styled(Link, {
@@ -147,6 +226,17 @@ const HomeLink = styled(Link, {
   },
 }));
 
+const EarthShowcase = styled("div", {
+  name: PREFIX,
+  slot: "EarthShowcase",
+})(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "100%",
+  padding: theme.spacing(1, 2, 6),
+}));
+
 const SolarSection = styled("div", {
   name: PREFIX,
   slot: "SolarSection",
@@ -154,18 +244,56 @@ const SolarSection = styled("div", {
   width: "100%",
 });
 
+interface SolarSystemModeToggleProps {
+  active: boolean;
+  isDark: boolean;
+  onToggle: () => void;
+}
+
+function SolarSystemModeToggle({
+  active,
+  isDark,
+  onToggle,
+}: SolarSystemModeToggleProps) {
+  return (
+    <SolarToggleButton
+      type="button"
+      role="switch"
+      aria-checked={active}
+      aria-label="Toggle 3D Solar System view"
+      $isDark={isDark}
+      $active={active}
+      onClick={onToggle}
+    >
+      {active ? (
+        <TrackChangesIcon fontSize="small" />
+      ) : (
+        <PublicIcon fontSize="small" />
+      )}
+      <span>{active ? "3D Solar System: ON" : "3D Solar System: OFF"}</span>
+      <SolarSwitchTrack $active={active} $isDark={isDark}>
+        <SolarSwitchThumb $active={active} />
+      </SolarSwitchTrack>
+    </SolarToggleButton>
+  );
+}
+
 interface NotFoundHeroProps {
-  eclipseEnabled: boolean;
+  eclipseDark: boolean;
   isDarkText: boolean;
+  showSolarSystem: boolean;
   onToggleEclipse: (checked: boolean) => void;
   onProgressChange: (progress: number) => void;
+  onToggleSolarSystem: () => void;
 }
 
 function NotFoundHero({
-  eclipseEnabled,
+  eclipseDark,
   isDarkText,
+  showSolarSystem,
   onToggleEclipse,
   onProgressChange,
+  onToggleSolarSystem,
 }: NotFoundHeroProps) {
   return (
     <TopHero>
@@ -179,20 +307,25 @@ function NotFoundHero({
         </SubtitleText>
       </MessageBlock>
 
-      <ToggleStack>
+      <ControlsCluster>
         <EclipseThemeToggle
-          checked={eclipseEnabled}
+          checked={eclipseDark}
           onChange={onToggleEclipse}
           onProgressChange={onProgressChange}
           height={74}
-          ariaLabel="Toggle 404 solar eclipse and 3D Solar System effect"
+          ariaLabel="Toggle 404 eclipse dark mode"
         />
         <ToggleCaption $isDark={isDarkText}>
-          {eclipseEnabled
-            ? "Eclipse Effect Active · Drag or Click to Switch"
-            : "Daylight Mode · Click or Drag to Trigger Eclipse"}
+          {eclipseDark
+            ? "Eclipse Mode · Grab & Drag Moon or Click"
+            : "Daylight Mode · Grab & Drag Moon to Eclipse"}
         </ToggleCaption>
-      </ToggleStack>
+        <SolarSystemModeToggle
+          active={showSolarSystem}
+          isDark={isDarkText}
+          onToggle={onToggleSolarSystem}
+        />
+      </ControlsCluster>
 
       <HomeLink href="/admin" $isDark={isDarkText}>
         GO BACK HOME
@@ -202,8 +335,9 @@ function NotFoundHero({
 }
 
 export function NotFoundUI() {
-  const [eclipseEnabled, setEclipseEnabled] = useState(true);
+  const [eclipseDark, setEclipseDark] = useState(true);
   const [eclipseProgress, setEclipseProgress] = useState(1);
+  const [showSolarSystem, setShowSolarSystem] = useState(false);
   const isDarkText = eclipseProgress >= 0.45;
 
   return (
@@ -219,16 +353,24 @@ export function NotFoundUI() {
 
       <ContentColumn>
         <NotFoundHero
-          eclipseEnabled={eclipseEnabled}
+          eclipseDark={eclipseDark}
           isDarkText={isDarkText}
-          onToggleEclipse={setEclipseEnabled}
+          showSolarSystem={showSolarSystem}
+          onToggleEclipse={setEclipseDark}
           onProgressChange={setEclipseProgress}
+          onToggleSolarSystem={() => {
+            setShowSolarSystem((prev) => !prev);
+          }}
         />
 
-        {eclipseEnabled && (
+        {showSolarSystem ? (
           <SolarSection>
             <SolarSystem />
           </SolarSection>
+        ) : (
+          <EarthShowcase>
+            <Earth size={75} interactive />
+          </EarthShowcase>
         )}
       </ContentColumn>
     </PageRoot>

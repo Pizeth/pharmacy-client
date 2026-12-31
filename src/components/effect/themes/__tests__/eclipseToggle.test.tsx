@@ -1,5 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NotFoundUI } from "@/app/not-found";
+import {
+  type CelestialRenderParams,
+  createCelestialWebGLRenderer,
+} from "../../planets/celestialRenderer";
+import { createEarthWebGLRenderer } from "../../planets/earthRenderer";
 import { createSolarSystemWebGLRenderer } from "../../planets/solarSystemRenderer";
 import EclipseThemeToggle from "../EclipseThemeToggle";
 import {
@@ -7,13 +12,33 @@ import {
   interpolateEclipseBackdropColor,
 } from "../eclipseVortex";
 
+jest.mock("../../planets/earthRenderer", () => {
+  const actual = jest.requireActual<typeof import("../../planets/earthRenderer")>(
+    "../../planets/earthRenderer",
+  );
+  return {
+    ...actual,
+    createEarthWebGLRenderer: jest.fn(() => null),
+  };
+});
+
+jest.mock("../../planets/celestialRenderer", () => {
+  const actual = jest.requireActual<
+    typeof import("../../planets/celestialRenderer")
+  >("../../planets/celestialRenderer");
+  return {
+    ...actual,
+    createCelestialWebGLRenderer: jest.fn(() => null),
+  };
+});
+
 jest.mock("../../planets/solarSystemRenderer", () => {
   const actual = jest.requireActual<
     typeof import("../../planets/solarSystemRenderer")
   >("../../planets/solarSystemRenderer");
   return {
     ...actual,
-    createSolarSystemWebGLRenderer: jest.fn(),
+    createSolarSystemWebGLRenderer: jest.fn(() => null),
   };
 });
 
@@ -27,6 +52,10 @@ jest.mock("../eclipseVortex", () => {
   };
 });
 
+const mockedCreateEarthWebGLRenderer = jest.mocked(createEarthWebGLRenderer);
+const mockedCreateCelestialWebGLRenderer = jest.mocked(
+  createCelestialWebGLRenderer,
+);
 const mockedCreateSolarSystemWebGLRenderer = jest.mocked(
   createSolarSystemWebGLRenderer,
 );
@@ -58,7 +87,27 @@ describe("EclipseThemeToggle and 404 integration", () => {
     expect(interpolateEclipseBackdropColor(1)).toBe("rgb(6, 7, 12)");
   });
 
-  it("supports click, keyboard, and drag interactions on EclipseThemeToggle", () => {
+  it("rotates the 3D Moon on drag, triggers unified star scatter/pull, and supports click & keyboard", () => {
+    const moonFrames: CelestialRenderParams[] = [];
+    const transitionTo = jest.fn();
+
+    mockedCreateCelestialWebGLRenderer.mockImplementation(() => ({
+      render: (params: CelestialRenderParams) => {
+        moonFrames.push(params);
+      },
+      resize: jest.fn(),
+      dispose: jest.fn(),
+      isTexturesLoaded: () => true,
+    }));
+
+    mockedCreateEclipseVortexController.mockImplementation(() => ({
+      transitionTo,
+      setProgress: jest.fn(),
+      setOrigin: jest.fn(),
+      resize: jest.fn(),
+      dispose: jest.fn(),
+    }));
+
     const onChange = jest.fn();
     const onProgressChange = jest.fn();
 
@@ -67,7 +116,7 @@ describe("EclipseThemeToggle and 404 integration", () => {
         checked={false}
         onChange={onChange}
         onProgressChange={onProgressChange}
-        enableViewportEffect={false}
+        enableViewportEffect
         enableSound={false}
       />,
     );
@@ -76,25 +125,37 @@ describe("EclipseThemeToggle and 404 integration", () => {
       name: "Toggle solar eclipse space effect",
     });
     expect(toggleEl).toHaveAttribute("aria-checked", "false");
+    expect(moonFrames.length).toBeGreaterThan(0);
+    const initialRotation = moonFrames[moonFrames.length - 1].rotationRad;
 
-    // Click toggles from Day -> Eclipse
+    // Click toggles from Day -> Eclipse and scatters stars outward
     dispatchPointer(toggleEl, "pointerdown", 40);
     dispatchPointer(toggleEl, "pointerup", 41);
     expect(onChange).toHaveBeenCalledWith(true);
+    expect(transitionTo).toHaveBeenCalledWith(
+      "toDark",
+      expect.any(Number),
+      expect.any(Number),
+      expect.any(Number),
+    );
 
-    // Drag past midpoint updates progress live and emits true
+    // Grab & drag rotates the 3D Moon and updates progress live
     dispatchPointer(toggleEl, "pointerdown", 20);
     dispatchPointer(toggleEl, "pointermove", 110);
     dispatchPointer(toggleEl, "pointerup", 110);
     expect(onProgressChange).toHaveBeenCalledWith(1);
     expect(onChange).toHaveBeenCalledTimes(2);
+    const draggedRotation = moonFrames[moonFrames.length - 1].rotationRad;
+    expect(draggedRotation).not.toBeCloseTo(initialRotation, 2);
 
     // Keyboard Space toggles
     fireEvent.keyDown(toggleEl, { key: " " });
     expect(onChange).toHaveBeenCalledTimes(3);
   });
 
-  it("renders TV at top of NotFoundUI and toggles the 404 space and Solar System effect", () => {
+  it("keeps Eclipse mode independent of Solar System and swaps 75% Earth with SolarSystem via separate toggle", () => {
+    mockedCreateEarthWebGLRenderer.mockReturnValue(null);
+    mockedCreateCelestialWebGLRenderer.mockReturnValue(null);
     mockedCreateSolarSystemWebGLRenderer.mockReturnValue(null);
     mockedCreateEclipseVortexController.mockReturnValue(null);
 
@@ -102,32 +163,49 @@ describe("EclipseThemeToggle and 404 integration", () => {
 
     expect(screen.getByText("404 — Oh no!!")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "GO BACK HOME" })).toBeInTheDocument();
+
+    // Default: Earth is shown below GO BACK HOME, Solar System is OFF
     expect(
-      screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
+      screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
-
-    const toggleEl = screen.getByRole("switch", {
-      name: "Toggle 404 solar eclipse and 3D Solar System effect",
-    });
-    expect(toggleEl).toHaveAttribute("aria-checked", "true");
-
-    // Toggle to Daylight Mode (disables Solar System space effect)
-    dispatchPointer(toggleEl, "pointerdown", 80);
-    dispatchPointer(toggleEl, "pointerup", 80);
-
-    expect(toggleEl).toHaveAttribute("aria-checked", "false");
     expect(
       screen.queryByRole("img", { name: "Interactive 3D Solar System overview" }),
     ).not.toBeInTheDocument();
+
+    // Toggling Eclipse dark/daylight does NOT hide Earth
+    const eclipseToggle = screen.getByRole("switch", {
+      name: "Toggle 404 eclipse dark mode",
+    });
+    expect(eclipseToggle).toHaveAttribute("aria-checked", "true");
+    dispatchPointer(eclipseToggle, "pointerdown", 80);
+    dispatchPointer(eclipseToggle, "pointerup", 80);
+    expect(eclipseToggle).toHaveAttribute("aria-checked", "false");
     expect(
-      screen.getByText("Daylight Mode · Click or Drag to Trigger Eclipse"),
+      screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
 
-    // Toggle back to Eclipse Mode (restores Solar System space effect)
-    fireEvent.keyDown(toggleEl, { key: "Enter" });
-    expect(toggleEl).toHaveAttribute("aria-checked", "true");
+    // Separate Solar System toggle hides Earth and mounts SolarSystem
+    const solarToggle = screen.getByRole("switch", {
+      name: "Toggle 3D Solar System view",
+    });
+    expect(solarToggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(solarToggle);
+    expect(solarToggle).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.queryByRole("img", { name: "Rotating planet Earth" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
     ).toBeInTheDocument();
+
+    // Toggling Solar System back OFF brings Earth back
+    fireEvent.click(solarToggle);
+    expect(solarToggle).toHaveAttribute("aria-checked", "false");
+    expect(
+      screen.getByRole("img", { name: "Rotating planet Earth" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Interactive 3D Solar System overview" }),
+    ).not.toBeInTheDocument();
   });
 });
