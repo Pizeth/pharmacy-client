@@ -79,6 +79,12 @@ export interface CameraSpaceOrientation {
 
 export const DEG_TO_RAD = Math.PI / 180;
 export const TWO_PI = Math.PI * 2;
+export const SECONDS_PER_DAY = 86400;
+export const EARTH_SOLAR_DAY_SEC = 86400;
+export const EARTH_SIDEREAL_DAY_SEC = 86164.0905;
+/** J2000.0 astronomical epoch: 2000-01-01T12:00:00.000Z */
+export const J2000_EPOCH_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+
 export const SOLAR_FOV_RAD = 44 * DEG_TO_RAD;
 export const SOLAR_FOV_TAN_HALF = Math.tan(SOLAR_FOV_RAD * 0.5);
 
@@ -90,15 +96,17 @@ export const MAX_CAMERA_DISTANCE = 195;
 export const MAX_CAMERA_PITCH_RAD = 1.44;
 
 /**
- * Active WebGL Solar System bodies (EarthSvg is intentionally excluded from
- * this 3D group while remaining available in the active planets folder).
+ * Active WebGL Solar System bodies using genuine NASA/JPL J2000.0 mean orbital longitudes,
+ * real sidereal orbital angular velocities (rad/s at 1x real time), and real sidereal
+ * self-rotation periods (seconds). EarthSvg is excluded from this 3D group while remaining
+ * active in src/components/effect/planets/.
  */
 export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
   {
     id: "sun",
     name: "Sun",
     category: "G-Type Star",
-    summary: "4K NASA SDO photosphere · Subtle convective plasma · Animated corona",
+    summary: "4K NASA SDO photosphere · 25.38d real rotation · Animated corona",
     accentColor: "#fbbf24",
     orbitColor: [1.0, 0.72, 0.25, 0.0],
     parentId: null,
@@ -110,7 +118,7 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     radius: 3.75,
     shaderBodyRatio: 0.68,
     axialTiltDeg: 7.25,
-    spinDurationSec: 85,
+    spinDurationSec: 25.38 * SECONDS_PER_DAY,
     focusDistance: 13.5,
     minZoomDistance: 7.4,
   },
@@ -118,19 +126,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "mercury",
     name: "Mercury",
     category: "Terrestrial",
-    summary: "NASA MESSENGER geology · Dark LRM & Caloris plains · Ray craters",
+    summary: "NASA MESSENGER geology · 88d orbit · 58.65d real rotation",
     accentColor: "#cbd5e1",
     orbitColor: [0.68, 0.72, 0.78, 0.28],
     parentId: null,
     orbitRadius: 7.4,
-    orbitInclinationDeg: 4.2,
-    orbitAscNodeDeg: 28,
-    initialOrbitRad: 1.08,
-    orbitalAngularSpeed: 0.34,
+    orbitInclinationDeg: 7.0,
+    orbitAscNodeDeg: 48.33,
+    initialOrbitRad: 252.251 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (87.9691 * SECONDS_PER_DAY),
     radius: 0.56,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 0.03,
-    spinDurationSec: 110,
+    spinDurationSec: 58.646 * SECONDS_PER_DAY,
     focusDistance: 2.35,
     minZoomDistance: 1.15,
   },
@@ -138,19 +146,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "venus",
     name: "Venus",
     category: "Terrestrial",
-    summary: "Super-rotating golden sulfuric-acid clouds · Retrograde spin",
+    summary: "Super-rotating sulfuric clouds · 224.7d orbit · -243d retrograde spin",
     accentColor: "#f59e0b",
     orbitColor: [0.95, 0.74, 0.36, 0.28],
     parentId: null,
     orbitRadius: 10.6,
-    orbitInclinationDeg: 2.4,
-    orbitAscNodeDeg: 76,
-    initialOrbitRad: 2.42,
-    orbitalAngularSpeed: 0.22,
+    orbitInclinationDeg: 3.39,
+    orbitAscNodeDeg: 76.68,
+    initialOrbitRad: 181.98 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (224.701 * SECONDS_PER_DAY),
     radius: 0.86,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 2.64,
-    spinDurationSec: -115,
+    spinDurationSec: -243.025 * SECONDS_PER_DAY,
     focusDistance: 3.4,
     minZoomDistance: 1.72,
   },
@@ -158,19 +166,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "earth",
     name: "Earth",
     category: "Terrestrial",
-    summary: "4K Blue Marble · Cloud parallax & ocean glint · Black Marble night lights",
+    summary: "Real-time UTC rotation & 365.25d orbit · Live day/night terminator",
     accentColor: "#38bdf8",
     orbitColor: [0.28, 0.72, 0.98, 0.36],
     parentId: null,
     orbitRadius: 14.4,
     orbitInclinationDeg: 0.0,
     orbitAscNodeDeg: 0,
-    initialOrbitRad: -0.92,
-    orbitalAngularSpeed: 0.145,
+    initialOrbitRad: 100.464 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (365.256363 * SECONDS_PER_DAY),
     radius: 0.98,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 23.44,
-    spinDurationSec: 64,
+    spinDurationSec: EARTH_SIDEREAL_DAY_SEC,
     focusDistance: 3.85,
     minZoomDistance: 1.92,
   },
@@ -178,19 +186,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "moon",
     name: "Moon",
     category: "Natural Satellite",
-    summary: "NASA LRO 4K global mosaic · Crater relief · Cool Earthshine",
+    summary: "NASA LRO 4K mosaic · 27.32d tidally locked orbit around Earth",
     accentColor: "#e2e8f0",
     orbitColor: [0.76, 0.84, 0.94, 0.34],
     parentId: "earth",
     orbitRadius: 2.15,
     orbitInclinationDeg: 5.14,
-    orbitAscNodeDeg: 40,
-    initialOrbitRad: 0.65,
-    orbitalAngularSpeed: 1.25,
+    orbitAscNodeDeg: 125.08,
+    initialOrbitRad: 218.316 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (27.321661 * SECONDS_PER_DAY),
     radius: 0.3,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 6.68,
-    spinDurationSec: 96,
+    spinDurationSec: 27.321661 * SECONDS_PER_DAY,
     focusDistance: 1.38,
     minZoomDistance: 0.68,
   },
@@ -198,19 +206,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "mars",
     name: "Mars",
     category: "Terrestrial",
-    summary: "Seamless 4K MGS/Viking mosaic · Olympus Mons relief · CO₂ polar caps",
+    summary: "Seamless 4K MGS/Viking mosaic · 687d orbit · 24h 37m real rotation",
     accentColor: "#fb7185",
-    orbitColor: [0.94, 0.48, 0.38, 0.30],
+    orbitColor: [0.94, 0.48, 0.38, 0.3],
     parentId: null,
     orbitRadius: 18.8,
     orbitInclinationDeg: 1.85,
-    orbitAscNodeDeg: 49,
-    initialOrbitRad: -2.25,
-    orbitalAngularSpeed: 0.105,
+    orbitAscNodeDeg: 49.56,
+    initialOrbitRad: 355.453 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (686.98 * SECONDS_PER_DAY),
     radius: 0.72,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 25.19,
-    spinDurationSec: 72,
+    spinDurationSec: 88642.66,
     focusDistance: 2.9,
     minZoomDistance: 1.45,
   },
@@ -218,19 +226,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "jupiter",
     name: "Jupiter",
     category: "Gas Giant",
-    summary: "True-latitude 4K Cassini + Juno poles · Great Red Spot · Oblate 0.935",
+    summary: "4K Cassini + Juno poles · 11.86y orbit · 9h 55m real rotation",
     accentColor: "#fdba74",
     orbitColor: [0.92, 0.69, 0.48, 0.28],
     parentId: null,
     orbitRadius: 25.6,
-    orbitInclinationDeg: 1.3,
-    orbitAscNodeDeg: 100,
-    initialOrbitRad: 2.12,
-    orbitalAngularSpeed: 0.062,
+    orbitInclinationDeg: 1.31,
+    orbitAscNodeDeg: 100.46,
+    initialOrbitRad: 34.404 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (4332.59 * SECONDS_PER_DAY),
     radius: 2.25,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 3.13,
-    spinDurationSec: 46,
+    spinDurationSec: 35730,
     focusDistance: 8.2,
     minZoomDistance: 4.3,
   },
@@ -238,19 +246,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "saturn",
     name: "Saturn",
     category: "Ringed Giant",
-    summary: "Cassini bands, GWS & Polar Hexagon · Anti-aliased D/C/B/A/F rings",
+    summary: "Cassini bands, Polar Hexagon & rings · 29.46y orbit · 10h 33m spin",
     accentColor: "#fde68a",
     orbitColor: [0.95, 0.84, 0.54, 0.32],
     parentId: null,
     orbitRadius: 34.4,
     orbitInclinationDeg: 2.49,
-    orbitAscNodeDeg: 113,
-    initialOrbitRad: -0.32,
-    orbitalAngularSpeed: 0.044,
+    orbitAscNodeDeg: 113.67,
+    initialOrbitRad: 49.944 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (10759.22 * SECONDS_PER_DAY),
     radius: 1.92,
     shaderBodyRatio: 0.415,
     axialTiltDeg: 26.73,
-    spinDurationSec: 42,
+    spinDurationSec: 38018,
     focusDistance: 11.4,
     minZoomDistance: 5.2,
   },
@@ -258,19 +266,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "uranus",
     name: "Uranus",
     category: "Ice Giant",
-    summary: "97.77° sideways tilt · JWST polar cap & methane storms · 13 rings",
+    summary: "97.77° sideways tilt · JWST 13 rings · 84y orbit · -17h 14m spin",
     accentColor: "#67e8f9",
-    orbitColor: [0.46, 0.88, 0.94, 0.30],
+    orbitColor: [0.46, 0.88, 0.94, 0.3],
     parentId: null,
     orbitRadius: 43.0,
     orbitInclinationDeg: 0.77,
-    orbitAscNodeDeg: 74,
-    initialOrbitRad: 0.72,
-    orbitalAngularSpeed: 0.031,
+    orbitAscNodeDeg: 74.0,
+    initialOrbitRad: 313.232 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (30688.5 * SECONDS_PER_DAY),
     radius: 1.34,
     shaderBodyRatio: 0.45,
     axialTiltDeg: 97.77,
-    spinDurationSec: 46,
+    spinDurationSec: -62064,
     focusDistance: 7.4,
     minZoomDistance: 3.5,
   },
@@ -278,19 +286,19 @@ export const SOLAR_SYSTEM_BODIES: readonly SolarSystemBodyDef[] = [
     id: "neptune",
     name: "Neptune",
     category: "Ice Giant",
-    summary: "2024 calibrated cerulean · Great Dark Spot & Scooter · Methane cirrus",
+    summary: "Deep cerulean · Great Dark Spot · 164.8y orbit · 16h 6m real spin",
     accentColor: "#60a5fa",
-    orbitColor: [0.36, 0.62, 0.98, 0.30],
+    orbitColor: [0.36, 0.62, 0.98, 0.3],
     parentId: null,
     orbitRadius: 50.6,
     orbitInclinationDeg: 1.77,
-    orbitAscNodeDeg: 131,
-    initialOrbitRad: -1.78,
-    orbitalAngularSpeed: 0.023,
+    orbitAscNodeDeg: 131.78,
+    initialOrbitRad: 304.88 * DEG_TO_RAD,
+    orbitalAngularSpeed: TWO_PI / (60182 * SECONDS_PER_DAY),
     radius: 1.28,
     shaderBodyRatio: 0.855,
     axialTiltDeg: 28.32,
-    spinDurationSec: 52,
+    spinDurationSec: 57996,
     focusDistance: 4.9,
     minZoomDistance: 2.5,
   },
@@ -319,6 +327,104 @@ export function normalize3(v: Vec3): Vec3 {
   const len = Math.hypot(v[0], v[1], v[2]);
   if (len < 1e-6) return [0, 0, 1];
   return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function wrapDegrees180(deg: number): number {
+  const wrapped = ((((deg + 180) % 360) + 360) % 360) - 180;
+  return wrapped;
+}
+
+/**
+ * Returns the real-world geographic East longitude (degrees in [-180, 180]) directly
+ * beneath the Sun (Solar Noon) for a given UTC timestamp.
+ * Example: 12:00 UTC -> 0° (London), 05:00 UTC -> +105°E (Cambodia).
+ */
+export function computeSubSolarLongitudeDeg(epochMs: number): number {
+  const msInDay =
+    ((epochMs % (SECONDS_PER_DAY * 1000)) + SECONDS_PER_DAY * 1000) %
+    (SECONDS_PER_DAY * 1000);
+  const utcHours = msInDay / 3600000;
+  return wrapDegrees180((12 - utcHours) * 15);
+}
+
+/**
+ * Returns Earth's real-world solar declination (sub-solar latitude in degrees,
+ * approx -23.44° at Dec solstice to +23.44° at Jun solstice) for a UTC timestamp.
+ */
+export function computeSolarDeclinationDeg(epochMs: number): number {
+  const j2000Days = (epochMs - J2000_EPOCH_MS) / (SECONDS_PER_DAY * 1000);
+  const meanSunLonDeg = 280.46 + 0.9856474 * j2000Days;
+  const meanAnomalyRad = (357.528 + 0.9856003 * j2000Days) * DEG_TO_RAD;
+  const eclipticLonRad =
+    (meanSunLonDeg +
+      1.915 * Math.sin(meanAnomalyRad) +
+      0.02 * Math.sin(2 * meanAnomalyRad)) *
+    DEG_TO_RAD;
+  const obliquityRad = 23.439 * DEG_TO_RAD;
+  return Math.asin(Math.sin(obliquityRad) * Math.sin(eclipticLonRad)) / DEG_TO_RAD;
+}
+
+export interface RealTimeEarthView {
+  subSolarLonDeg: number;
+  solarDeclinationDeg: number;
+  initialLongitudeDeg: number;
+  sunDirection: readonly [number, number, number];
+}
+
+/**
+ * Computes exact initial longitude and view-space sunlight direction for standalone
+ * `<Earth realTimeUtc />` so the lit day hemisphere, dark night hemisphere, city lights,
+ * and seasonal tilt match real-world Earth at the given UTC timestamp.
+ */
+export function computeRealTimeEarthView(
+  epochMs: number,
+  axialTiltDeg = 23.44,
+  viewerPitchDeg = 10,
+): RealTimeEarthView {
+  const subSolarLonDeg = computeSubSolarLongitudeDeg(epochMs);
+  const solarDeclinationDeg = computeSolarDeclinationDeg(epochMs);
+  // Frame the evening terminator (~48 deg east of Solar Noon) so both sunlit day and glowing night show clearly
+  const initialLongitudeDeg = wrapDegrees180(subSolarLonDeg + 48);
+
+  const deltaLonRad = (subSolarLonDeg - initialLongitudeDeg) * DEG_TO_RAD;
+  const decRad = solarDeclinationDeg * DEG_TO_RAD;
+  const cosDec = Math.cos(decRad);
+  const sunLocal: Vec3 = [
+    cosDec * Math.sin(deltaLonRad),
+    Math.sin(decRad),
+    cosDec * Math.cos(deltaLonRad),
+  ];
+
+  // Transform sunLocal into camera view space using planetToView = rotZ(axialTilt) * rotX(-viewerPitch)
+  const pitchRad = viewerPitchDeg * DEG_TO_RAD;
+  const cosP = Math.cos(-pitchRad);
+  const sinP = Math.sin(-pitchRad);
+  const rx = sunLocal[0];
+  const ry = cosP * sunLocal[1] + sinP * sunLocal[2];
+  const rz = -sinP * sunLocal[1] + cosP * sunLocal[2];
+
+  const tiltRad = axialTiltDeg * DEG_TO_RAD;
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  const vx = cosT * rx + sinT * ry;
+  const vy = -sinT * rx + cosT * ry;
+  const vz = rz;
+
+  return {
+    subSolarLonDeg,
+    solarDeclinationDeg,
+    initialLongitudeDeg,
+    sunDirection: normalize3([vx, vy, vz]),
+  };
+}
+
+/**
+ * Formats a UTC epoch timestamp cleanly as `YYYY-MM-DD HH:MM UTC`.
+ */
+export function formatUtcTimestamp(epochMs: number): string {
+  const d = new Date(epochMs);
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
 }
 
 /**
@@ -353,17 +459,19 @@ export function computeOrbitPoint(
 }
 
 /**
- * Computes heliocentric (and Earth-centric for Moon) 3D positions at `simTimeSec`.
+ * Computes heliocentric (and Earth-centric for Moon) 3D positions at `epochSec`
+ * (seconds since the J2000.0 epoch, or pass `(Date.now() - J2000_EPOCH_MS) / 1000`).
  */
 export function computeSolarSystemPositions(
-  simTimeSec: number,
+  j2000ElapsedSec: number,
 ): Map<SolarSystemBodyId, Vec3> {
   const positions = new Map<SolarSystemBodyId, Vec3>();
   const origin: Vec3 = [0, 0, 0];
 
   for (const body of SOLAR_SYSTEM_BODIES) {
     if (body.parentId !== null) continue;
-    const angle = body.initialOrbitRad + simTimeSec * body.orbitalAngularSpeed;
+    const angle =
+      body.initialOrbitRad + j2000ElapsedSec * body.orbitalAngularSpeed;
     positions.set(
       body.id,
       computeOrbitPoint(
@@ -379,7 +487,8 @@ export function computeSolarSystemPositions(
   for (const body of SOLAR_SYSTEM_BODIES) {
     if (body.parentId === null) continue;
     const parentPos = positions.get(body.parentId) ?? origin;
-    const angle = body.initialOrbitRad + simTimeSec * body.orbitalAngularSpeed;
+    const angle =
+      body.initialOrbitRad + j2000ElapsedSec * body.orbitalAngularSpeed;
     positions.set(
       body.id,
       computeOrbitPoint(
@@ -393,6 +502,77 @@ export function computeSolarSystemPositions(
   }
 
   return positions;
+}
+
+/**
+ * Computes Earth's exact real-time UTC orientation in the 3D Solar System so that:
+ * - Earth's north pole leans toward -Z (December solstice Southern Summer, June solstice Northern Summer),
+ * - The exact real-time sub-solar longitude faces directly toward the central Sun!
+ */
+export function computeEarthSolarSystemOrientation(
+  earthPos: Vec3,
+  sunPos: Vec3,
+  epochMs: number,
+  axialTiltRad: number,
+  camera: SolarCameraState,
+  extraCloudSpinRad = 0,
+): CameraSpaceOrientation {
+  const sinTilt = Math.sin(axialTiltRad);
+  const cosTilt = Math.cos(axialTiltRad);
+
+  // Orthonormal right-handed Earth frame aligned with real ecliptic solstices
+  const poleWorld: Vec3 = [0, cosTilt, -sinTilt];
+  const eqXWorld: Vec3 = [1, 0, 0];
+  const eqZWorld: Vec3 = [0, sinTilt, cosTilt];
+
+  const toSun = normalize3([
+    sunPos[0] - earthPos[0],
+    sunPos[1] - earthPos[1],
+    sunPos[2] - earthPos[2],
+  ]);
+  const sunEqX = dot3(toSun, eqXWorld);
+  const sunEqZ = dot3(toSun, eqZWorld);
+  const sunAzimuthRad = Math.atan2(sunEqX, sunEqZ);
+  const subSolarLonRad = computeSubSolarLongitudeDeg(epochMs) * DEG_TO_RAD;
+  const spinRad = sunAzimuthRad - subSolarLonRad + extraCloudSpinRad;
+
+  const sinSpin = Math.sin(spinRad);
+  const cosSpin = Math.cos(spinRad);
+  const meridianWorld: Vec3 = [
+    eqXWorld[0] * sinSpin + eqZWorld[0] * cosSpin,
+    eqXWorld[1] * sinSpin + eqZWorld[1] * cosSpin,
+    eqXWorld[2] * sinSpin + eqZWorld[2] * cosSpin,
+  ];
+
+  const poleCamX = dot3(poleWorld, camera.right);
+  const poleCamY = dot3(poleWorld, camera.up);
+  const poleCamZ = dot3(poleWorld, camera.back);
+
+  const viewPitchRad = Math.asin(Math.max(-0.999, Math.min(0.999, poleCamZ)));
+  const xyLen = Math.hypot(poleCamX, poleCamY);
+  const viewAxialTiltRad =
+    xyLen > 1e-5 ? Math.atan2(poleCamX, poleCamY) : 0;
+
+  const merCamX = dot3(meridianWorld, camera.right);
+  const merCamY = dot3(meridianWorld, camera.up);
+  const merCamZ = dot3(meridianWorld, camera.back);
+
+  const cosA = Math.cos(viewAxialTiltRad);
+  const sinA = Math.sin(viewAxialTiltRad);
+  const rx = cosA * merCamX - sinA * merCamY;
+  const ry = sinA * merCamX + cosA * merCamY;
+  const rz = merCamZ;
+
+  const cosP = Math.cos(viewPitchRad);
+  const sinP = Math.sin(viewPitchRad);
+  const mLocalX = rx;
+  const mLocalZ = -sinP * ry + cosP * rz;
+
+  return {
+    axialTiltRad: viewAxialTiltRad,
+    pitchRad: viewPitchRad,
+    rotationRad: Math.atan2(mLocalX, mLocalZ),
+  };
 }
 
 /**

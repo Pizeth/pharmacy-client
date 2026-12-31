@@ -57,10 +57,10 @@ const TopHero = styled("div", {
   flexDirection: "column",
   alignItems: "center",
   textAlign: "center",
-  gap: theme.spacing(2),
+  gap: theme.spacing(1.25),
   width: "100%",
   maxWidth: 960,
-  padding: theme.spacing(2, 3, 2.5),
+  padding: theme.spacing(1, 3, 1.5),
 }));
 
 const MessageBlock = styled("div", {
@@ -212,7 +212,7 @@ const EarthShowcase = styled("div", {
   alignItems: "center",
   justifyContent: "center",
   width: "100%",
-  padding: theme.spacing(1, 2, 6),
+  padding: theme.spacing(0.5, 2, 4),
 }));
 
 const SolarSection = styled("div", {
@@ -281,15 +281,15 @@ function NotFoundHero({
         </SubtitleText>
       </MessageBlock>
 
+      <HomeLink href="/admin" $isDark={isDarkText}>
+        GO BACK HOME
+      </HomeLink>
+
       <SolarSystemModeToggle
         active={showSolarSystem}
         isDark={isDarkText}
         onToggle={onToggleSolarSystem}
       />
-
-      <HomeLink href="/admin" $isDark={isDarkText}>
-        GO BACK HOME
-      </HomeLink>
     </TopHero>
   );
 }
@@ -337,7 +337,7 @@ export function NotFoundUI() {
           </SolarSection>
         ) : (
           <EarthShowcase>
-            <Earth size={75} interactive />
+            <Earth size={75} interactive realTimeUtc />
           </EarthShowcase>
         )}
       </ContentColumn>

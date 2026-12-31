@@ -15,10 +15,13 @@ import {
   computeBodyQuadBounds,
   computeCameraSpaceOrientation,
   computeCameraSpaceSunDirection,
+  computeEarthSolarSystemOrientation,
   computeOrbitRingVertices,
   computeSolarSystemPositions,
   DEG_TO_RAD,
   dot3,
+  J2000_EPOCH_MS,
+  SECONDS_PER_DAY,
   SOLAR_SYSTEM_BODIES,
   type SolarCameraState,
   type SolarSystemBodyId,
@@ -37,7 +40,8 @@ import {
 
 export interface SolarSystemRenderParams {
   camera: SolarCameraState;
-  simTimeSec: number;
+  /** Simulated UTC epoch timestamp in milliseconds (starts at Date.now() at 1x real speed). */
+  simEpochMs: number;
   realTimeSec: number;
   showOrbits: boolean;
   focusedId: SolarSystemFocusId;
@@ -745,7 +749,8 @@ export function createSolarSystemWebGLRenderer(
   };
 
   const render = (params: SolarSystemRenderParams): SolarSystemFrameResult => {
-    const positions = computeSolarSystemPositions(params.simTimeSec);
+    const j2000ElapsedSec = (params.simEpochMs - J2000_EPOCH_MS) / 1000;
+    const positions = computeSolarSystemPositions(j2000ElapsedSec);
     if (disposed || canvas.width < 2 || canvas.height < 2) {
       return { positions, projectedBodies: [] };
     }
@@ -779,14 +784,16 @@ export function createSolarSystemWebGLRenderer(
       0,
     );
 
-    // 2. Main Asteroid Belt dust ring (between Mars & Jupiter)
+    // 2. Main Asteroid Belt dust ring (~4.6-year real average orbital period)
+    const beltOrbitalAngle =
+      (j2000ElapsedSec * (TWO_PI / (4.6 * 365.25 * SECONDS_PER_DAY))) % TWO_PI;
     drawPointCloud(
       beltBuffer,
       beltData.length / 7,
       worldViewProj,
       params.dpr,
       params.realTimeSec,
-      params.simTimeSec * 0.025,
+      beltOrbitalAngle,
     );
 
     // 3. 3D orbital paths
@@ -819,22 +826,27 @@ export function createSolarSystemWebGLRenderer(
 
     for (const item of projected) {
       const { body } = item;
-      const spinOmega =
-        body.spinDurationSec !== 0 ? TWO_PI / body.spinDurationSec : 0;
-      const spinRad = (params.simTimeSec * spinOmega) % TWO_PI;
-      const orientation = computeCameraSpaceOrientation(
-        body.axialTiltDeg * DEG_TO_RAD,
-        spinRad,
-        params.camera,
-      );
       const quadRes = Math.max(8, item.quadPx * params.dpr);
 
       if (body.id === "earth") {
-        const cloudSpinRad = (params.simTimeSec * (TWO_PI / 52)) % TWO_PI;
-        const cloudOrientation = computeCameraSpaceOrientation(
+        // Exact real-time UTC rotation & solstice axial tilt so day/night matches real Earth
+        const earthOrientation = computeEarthSolarSystemOrientation(
+          item.worldPos,
+          sunPos,
+          params.simEpochMs,
           body.axialTiltDeg * DEG_TO_RAD,
-          cloudSpinRad,
           params.camera,
+          0,
+        );
+        const cloudDriftRad =
+          (j2000ElapsedSec * (TWO_PI / (9.5 * SECONDS_PER_DAY))) % TWO_PI;
+        const cloudOrientation = computeEarthSolarSystemOrientation(
+          item.worldPos,
+          sunPos,
+          params.simEpochMs,
+          body.axialTiltDeg * DEG_TO_RAD,
+          params.camera,
+          cloudDriftRad,
         );
         const sunDir = computeCameraSpaceSunDirection(
           item.worldPos,
@@ -868,10 +880,10 @@ export function createSolarSystemWebGLRenderer(
         gl.uniform1i(earthLoc.uOceanMaskTex, 3);
 
         gl.uniform2f(earthLoc.uResolution, quadRes, quadRes);
-        gl.uniform1f(earthLoc.uRotation, orientation.rotationRad);
+        gl.uniform1f(earthLoc.uRotation, earthOrientation.rotationRad);
         gl.uniform1f(earthLoc.uCloudRotation, cloudOrientation.rotationRad);
-        gl.uniform1f(earthLoc.uAxialTilt, orientation.axialTiltRad);
-        gl.uniform1f(earthLoc.uPitch, orientation.pitchRad);
+        gl.uniform1f(earthLoc.uAxialTilt, earthOrientation.axialTiltRad);
+        gl.uniform1f(earthLoc.uPitch, earthOrientation.pitchRad);
         gl.uniform3f(earthLoc.uSunDir, sunDir[0], sunDir[1], sunDir[2]);
         gl.uniform1f(
           earthLoc.uTexturesReady,
@@ -881,6 +893,14 @@ export function createSolarSystemWebGLRenderer(
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (earthLoc.aPos >= 0) gl.disableVertexAttribArray(earthLoc.aPos);
       } else {
+        const spinOmega =
+          body.spinDurationSec !== 0 ? TWO_PI / body.spinDurationSec : 0;
+        const spinRad = (j2000ElapsedSec * spinOmega) % TWO_PI;
+        const orientation = computeCameraSpaceOrientation(
+          body.axialTiltDeg * DEG_TO_RAD,
+          spinRad,
+          params.camera,
+        );
         const sunDir: readonly [number, number, number] =
           body.id === "sun"
             ? [0, 0, 1]

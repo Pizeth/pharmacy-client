@@ -26,7 +26,13 @@ import {
   computeCameraSpaceOrientation,
   computeCameraSpaceSunDirection,
   computeCameraState,
+  computeEarthSolarSystemOrientation,
+  computeRealTimeEarthView,
+  computeSolarDeclinationDeg,
   computeSolarSystemPositions,
+  computeSubSolarLongitudeDeg,
+  formatUtcTimestamp,
+  J2000_EPOCH_MS,
   SOLAR_SYSTEM_BODIES,
 } from "../solarSystemData";
 import {
@@ -368,13 +374,14 @@ describe("Earth and Solar System planets", () => {
     ]);
 
     const t0 = computeSolarSystemPositions(0);
-    const t5 = computeSolarSystemPositions(5);
+    // Advance 30 real days so real-speed orbital displacement is cleanly observable
+    const t30d = computeSolarSystemPositions(30 * 86400);
     expect(t0.get("sun")).toEqual([0, 0, 0]);
-    expect(t5.get("earth")).not.toEqual(t0.get("earth"));
+    expect(t30d.get("earth")).not.toEqual(t0.get("earth"));
 
     // Moon orbits Earth at its configured local radius
-    const earthPos = t5.get("earth");
-    const moonPos = t5.get("moon");
+    const earthPos = t30d.get("earth");
+    const moonPos = t30d.get("moon");
     expect(earthPos).toBeDefined();
     expect(moonPos).toBeDefined();
     if (earthPos && moonPos) {
@@ -385,6 +392,33 @@ describe("Earth and Solar System planets", () => {
       );
       expect(dist).toBeCloseTo(2.15, 2);
     }
+
+    // Real astronomical sidereal spin & orbital velocities (Venus & Uranus retrograde)
+    const earthDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "earth");
+    const venusDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "venus");
+    const uranusDef = SOLAR_SYSTEM_BODIES.find((b) => b.id === "uranus");
+    expect(earthDef?.spinDurationSec).toBeCloseTo(86164.0905, 4);
+    expect(earthDef?.orbitalAngularSpeed).toBeCloseTo(
+      (Math.PI * 2) / (365.25636 * 86400),
+      11,
+    );
+    expect((venusDef?.spinDurationSec ?? 0) < 0).toBe(true);
+    expect((uranusDef?.spinDurationSec ?? 0) < 0).toBe(true);
+
+    // Real-time UTC solar longitude, seasonal declination, and timestamp formatting
+    expect(computeSubSolarLongitudeDeg(Date.UTC(2026, 5, 21, 12, 0, 0))).toBeCloseTo(0, 4);
+    expect(computeSubSolarLongitudeDeg(Date.UTC(2026, 5, 21, 5, 0, 0))).toBeCloseTo(105, 4);
+    expect(computeSubSolarLongitudeDeg(Date.UTC(2026, 5, 21, 18, 0, 0))).toBeCloseTo(-90, 4);
+    expect(computeSolarDeclinationDeg(Date.UTC(2026, 11, 21, 12, 0, 0))).toBeLessThan(-22.5);
+    expect(computeSolarDeclinationDeg(Date.UTC(2026, 5, 21, 12, 0, 0))).toBeGreaterThan(22.5);
+    expect(formatUtcTimestamp(Date.UTC(2026, 11, 31, 13, 45, 0))).toBe(
+      "2026-12-31 13:45 UTC",
+    );
+
+    const liveView = computeRealTimeEarthView(Date.UTC(2026, 11, 31, 12, 0, 0));
+    expect(liveView.subSolarLonDeg).toBeCloseTo(0, 4);
+    expect(liveView.initialLongitudeDeg).toBeCloseTo(48, 4);
+    expect(Math.hypot(...liveView.sunDirection)).toBeCloseTo(1, 5);
 
     // Identity camera preserves axial tilt & spin; opposite camera flips to opposite hemisphere
     const frontCam = computeCameraState([0, 0, 0], 0, 0, 50);
@@ -397,6 +431,25 @@ describe("Earth and Solar System planets", () => {
     expect(backOrient.axialTiltRad).toBeCloseTo(-0.4, 4);
     expect(Math.abs(backOrient.rotationRad - frontOrient.rotationRad)).toBeGreaterThan(2.5);
 
+    // Solar System Earth orientation matches UTC rotation difference over 6 hours (90 degrees)
+    const orientNoon = computeEarthSolarSystemOrientation(
+      [0, 0, -24.5],
+      [0, 0, 0],
+      Date.UTC(2026, 11, 31, 12, 0, 0),
+      (23.44 * Math.PI) / 180,
+      frontCam,
+    );
+    const orientEvening = computeEarthSolarSystemOrientation(
+      [0, 0, -24.5],
+      [0, 0, 0],
+      Date.UTC(2026, 11, 31, 18, 0, 0),
+      (23.44 * Math.PI) / 180,
+      frontCam,
+    );
+    expect(
+      Math.abs(orientEvening.rotationRad - orientNoon.rotationRad),
+    ).toBeCloseTo(Math.PI / 2, 2);
+
     // Sun direction points from a body at (+10, 0, 0) toward the Sun at (0, 0, 0) => (-1, 0, 0)
     const sunDir = computeCameraSpaceSunDirection([10, 0, 0], [0, 0, 0], frontCam);
     expect(sunDir[0]).toBeCloseTo(-1, 4);
@@ -404,7 +457,63 @@ describe("Earth and Solar System planets", () => {
     expect(sunDir[2]).toBeCloseTo(0, 4);
   });
 
-  it("supports zoom in/out, manual 360-degree rotation, planet focus, and excludes EarthSvg from SolarSystem", () => {
+  it("aligns standalone Earth to current UTC day/night terminator when realTimeUtc is enabled", () => {
+    const fixedEpoch = Date.UTC(2026, 11, 31, 5, 0, 0);
+    jest.spyOn(Date, "now").mockReturnValue(fixedEpoch);
+
+    const renderMock = jest.fn();
+    mockedCreateEarthWebGLRenderer.mockImplementation(
+      (_canvas, onTexturesReady) => {
+        onTexturesReady?.();
+        return {
+          render: renderMock,
+          resize: jest.fn(),
+          dispose: jest.fn(),
+          isTexturesLoaded: () => true,
+        };
+      },
+    );
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    jest
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => undefined);
+
+    const expectedView = computeRealTimeEarthView(fixedEpoch, 23.44, 10);
+    const { unmount } = render(<Earth size={75} interactive realTimeUtc />);
+
+    const firstCb = rafCallbacks.shift();
+    act(() => {
+      firstCb?.(performance.now() + 16);
+    });
+
+    expect(renderMock).toHaveBeenCalled();
+    const lastRender = renderMock.mock.calls.at(-1)?.[0];
+    expect(lastRender.sunDirection[0]).toBeCloseTo(
+      expectedView.sunDirection[0],
+      3,
+    );
+    expect(lastRender.sunDirection[1]).toBeCloseTo(
+      expectedView.sunDirection[1],
+      3,
+    );
+    expect(lastRender.sunDirection[2]).toBeCloseTo(
+      expectedView.sunDirection[2],
+      3,
+    );
+    expect(lastRender.rotationRad).toBeCloseTo(
+      (-expectedView.initialLongitudeDeg * Math.PI) / 180,
+      3,
+    );
+
+    unmount();
+  });
+
+  it("supports zoom in/out, manual 360-degree rotation, real-time 1x UTC speed, planet focus, and excludes EarthSvg from SolarSystem", () => {
     const renderedFrames: SolarSystemRenderParams[] = [];
     const dispose = jest.fn();
     const resize = jest.fn();
@@ -413,7 +522,9 @@ describe("Earth and Solar System planets", () => {
       render: (params: SolarSystemRenderParams) => {
         renderedFrames.push(params);
         return {
-          positions: computeSolarSystemPositions(params.simTimeSec),
+          positions: computeSolarSystemPositions(
+            (params.simEpochMs - J2000_EPOCH_MS) / 1000,
+          ),
           projectedBodies: [],
         };
       },
@@ -442,14 +553,34 @@ describe("Earth and Solar System planets", () => {
     };
 
     try {
+      const beforeRenderMs = Date.now();
       const { unmount } = render(<SolarSystem />);
 
       expect(screen.getByText("Interactive 3D Solar System")).toBeInTheDocument();
       expect(screen.queryByText("1. Improved Pure SVG")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Change orbital speed, currently 1x real time",
+        }),
+      ).toHaveTextContent("1× Real");
 
       flushFrame(100);
       expect(renderedFrames.length).toBeGreaterThan(0);
-      const initialCam = renderedFrames[renderedFrames.length - 1].camera;
+      const initialFrame = renderedFrames[renderedFrames.length - 1];
+      expect(initialFrame.simEpochMs).toBeGreaterThanOrEqual(beforeRenderMs - 1000);
+      const initialCam = initialFrame.camera;
+
+      // Cycling speed advances to 1K× time warp
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Change orbital speed, currently 1x real time",
+        }),
+      );
+      expect(
+        screen.getByRole("button", {
+          name: "Change orbital speed, currently 1000x speed",
+        }),
+      ).toHaveTextContent("1K×");
 
       // Manual drag rotates camera yaw & pitch
       const canvasEl = screen.getByRole("img", {
@@ -510,6 +641,11 @@ describe("Earth and Solar System planets", () => {
         screen.getByRole("button", { name: "Reset Solar System camera view" }),
       );
       expect(screen.getByText("Interactive 3D Solar System")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Change orbital speed, currently 1x real time",
+        }),
+      ).toHaveTextContent("1× Real");
 
       unmount();
       expect(dispose).toHaveBeenCalledTimes(1);

@@ -15,6 +15,7 @@ import {
   type BodyQuadProjection,
   clampCameraPitch,
   computeCameraState,
+  formatUtcTimestamp,
   getSolarSystemBody,
   MAX_CAMERA_DISTANCE,
   MIN_OVERVIEW_DISTANCE,
@@ -41,7 +42,7 @@ import {
 
 const PREFIX = "RazethSolarSystem";
 const MAX_CANVAS_SIDE = 3840;
-const SPEED_PRESET_COUNT = 3;
+const SPEED_PRESET_COUNT = 4;
 
 const classes = {
   root: `${PREFIX}-root`,
@@ -414,7 +415,9 @@ export interface SolarSystemProps {
 interface TopHudProps {
   focusedBody: SolarSystemBodyDef | null;
   paused: boolean;
-  speedMultiplier: number;
+  speedLabel: string;
+  speedAriaLabel: string;
+  utcClockRef: React.RefObject<HTMLSpanElement | null>;
   showOrbits: boolean;
   showLabels: boolean;
   onTogglePause: () => void;
@@ -429,7 +432,9 @@ interface TopHudProps {
 function SolarSystemTopBar({
   focusedBody,
   paused,
-  speedMultiplier,
+  speedLabel,
+  speedAriaLabel,
+  utcClockRef,
   showOrbits,
   showLabels,
   onTogglePause,
@@ -446,7 +451,7 @@ function SolarSystemTopBar({
     : "10 Active WebGL Worlds";
   const subtitleText = focusedBody
     ? focusedBody.summary
-    : "Drag to rotate 360° · Scroll or pinch to zoom · Click any planet to inspect";
+    : "Real-time J2000 orbits & sidereal spin · Drag to rotate 360° · Click any planet to inspect";
   const accent = focusedBody ? focusedBody.accentColor : "#38bdf8";
 
   return (
@@ -456,6 +461,14 @@ function SolarSystemTopBar({
           <Title className={classes.title}>{heading}</Title>
           <Badge className={classes.badge} $accent={accent}>
             {badgeText}
+          </Badge>
+          <Badge
+            ref={utcClockRef}
+            className={classes.badge}
+            $accent="#94a3b8"
+            aria-label="Simulation UTC clock"
+          >
+            UTC Live
           </Badge>
         </TitleRow>
         <Subtitle className={classes.subtitle}>{subtitleText}</Subtitle>
@@ -477,10 +490,10 @@ function SolarSystemTopBar({
           type="button"
           className={classes.controlBtn}
           onClick={onCycleSpeed}
-          aria-label={`Change orbital speed, currently ${speedMultiplier}x`}
+          aria-label={`Change orbital speed, currently ${speedAriaLabel}`}
         >
           <SpeedIcon fontSize="small" />
-          {`${speedMultiplier}×`}
+          {speedLabel}
         </ControlButton>
 
         <ControlButton
@@ -672,15 +685,23 @@ function getPinchDistance(pointers: Map<number, PointerPos>): number | null {
   return Math.hypot(second.x - first.x, second.y - first.y);
 }
 
-function getSpeedPreset(index: number): number {
+interface SpeedPreset {
+  multiplier: number;
+  label: string;
+  ariaLabel: string;
+}
+
+function getSpeedPreset(index: number): SpeedPreset {
   switch (index) {
-    case 0:
-      return 0.5;
-    case 2:
-      return 2.5;
     case 1:
+      return { multiplier: 1000, label: "1K×", ariaLabel: "1000x speed" };
+    case 2:
+      return { multiplier: 100000, label: "100K×", ariaLabel: "100000x speed" };
+    case 3:
+      return { multiplier: 2500000, label: "2.5M×", ariaLabel: "2500000x speed" };
+    case 0:
     default:
-      return 1;
+      return { multiplier: 1, label: "1× Real", ariaLabel: "1x real time" };
   }
 }
 
@@ -690,7 +711,7 @@ function SolarSystem({
 }: SolarSystemProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
-  const [speedIndex, setSpeedIndex] = useState(1);
+  const [speedIndex, setSpeedIndex] = useState(0);
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [focusedId, setFocusedId] = useState<SolarSystemFocusId>(initialFocus);
@@ -700,12 +721,14 @@ function SolarSystem({
   );
 
   const effectivePaused = paused || prefersReducedMotion;
-  const speedMultiplier = getSpeedPreset(speedIndex);
+  const speedPreset = getSpeedPreset(speedIndex);
+  const speedMultiplier = speedPreset.multiplier;
   const focusedBody =
     focusedId === "overview" ? null : getSolarSystemBody(focusedId);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const utcClockRef = useRef<HTMLSpanElement | null>(null);
   const labelRefs = useRef<Map<SolarSystemBodyId, HTMLButtonElement | null>>(
     new Map(),
   );
@@ -720,7 +743,7 @@ function SolarSystem({
   });
 
   const simRef = useRef({
-    simTimeSec: 0,
+    simEpochMs: 0,
     realTimeSec: 0,
     yawRad: OVERVIEW_YAW_RAD,
     pitchRad: OVERVIEW_PITCH_RAD,
@@ -790,13 +813,17 @@ function SolarSystem({
   const handleResetView = useCallback(() => {
     setFocusedId("overview");
     setPaused(false);
-    setSpeedIndex(1);
+    setSpeedIndex(0);
     const sim = simRef.current;
+    sim.simEpochMs = Date.now();
     sim.yawRad = OVERVIEW_YAW_RAD;
     sim.pitchRad = OVERVIEW_PITCH_RAD;
     sim.targetDistance = OVERVIEW_DISTANCE;
     sim.velYaw = 0;
     sim.velPitch = 0;
+    if (utcClockRef.current) {
+      utcClockRef.current.textContent = formatUtcTimestamp(sim.simEpochMs);
+    }
     scheduleFrameRef.current();
   }, []);
 
@@ -805,6 +832,12 @@ function SolarSystem({
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
+
+    simRef.current.simEpochMs = Date.now();
+    let lastUtcText = formatUtcTimestamp(simRef.current.simEpochMs);
+    if (utcClockRef.current) {
+      utcClockRef.current.textContent = lastUtcText;
+    }
 
     let controller: SolarSystemWebGLController | null = null;
     let rafId = 0;
@@ -874,8 +907,16 @@ function SolarSystem({
       const sim = simRef.current;
 
       if (!ui.effectivePaused) {
-        sim.simTimeSec += dt * ui.speedMultiplier;
+        sim.simEpochMs += dt * 1000 * ui.speedMultiplier;
         sim.realTimeSec += dt;
+      }
+
+      const formattedUtc = formatUtcTimestamp(sim.simEpochMs);
+      if (formattedUtc !== lastUtcText) {
+        lastUtcText = formattedUtc;
+        if (utcClockRef.current) {
+          utcClockRef.current.textContent = formattedUtc;
+        }
       }
 
       // Smooth inertial orbit coast when not dragging
@@ -908,7 +949,7 @@ function SolarSystem({
 
       const frame = controller.render({
         camera,
-        simTimeSec: sim.simTimeSec,
+        simEpochMs: sim.simEpochMs,
         realTimeSec: sim.realTimeSec,
         showOrbits: ui.showOrbits,
         focusedId: ui.focusedId,
@@ -1249,7 +1290,9 @@ function SolarSystem({
         <SolarSystemTopBar
           focusedBody={focusedBody}
           paused={paused}
-          speedMultiplier={speedMultiplier}
+          speedLabel={speedPreset.label}
+          speedAriaLabel={speedPreset.ariaLabel}
+          utcClockRef={utcClockRef}
           showOrbits={showOrbits}
           showLabels={showLabels}
           onTogglePause={() => {

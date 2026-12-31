@@ -7,6 +7,10 @@ import {
   type EarthWebGLController,
 } from "./earthRenderer";
 import EarthSvg from "./earthSvg";
+import {
+  computeRealTimeEarthView,
+  type RealTimeEarthView,
+} from "./solarSystemData";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import {
   clampPlanetPitch,
@@ -21,6 +25,8 @@ import {
 const PREFIX = "RazethPlanetEarth";
 const DEG_TO_RAD = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
+const REAL_TIME_EARTH_SOLAR_DAY_SEC = 86400;
+const REAL_TIME_EARTH_CLOUD_DAY_SEC = 76000;
 const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
   -0.78, 0.22, 0.58,
 ];
@@ -28,7 +34,7 @@ const DEFAULT_SUN_DIRECTION: readonly [number, number, number] = [
 export interface EarthProps {
   /** Overall stage max size in `vmin` units (responsively fits parent container without clipping). */
   size?: number;
-  /** Full rotation period in seconds (default 90s for calm, realistic orbital motion). */
+  /** Full rotation period in seconds (default 90s, or 86400s when `realTimeUtc` is enabled). */
   rotationDuration?: number;
   /** Cloud shell full rotation period in seconds (slightly faster than surface for atmospheric parallax). */
   cloudDuration?: number;
@@ -40,6 +46,8 @@ export interface EarthProps {
   initialLongitude?: number;
   /** Normalized or unnormalized view-space sun vector [x, y, z]. */
   sunDirection?: readonly [number, number, number];
+  /** Align starting longitude, day/night terminator, seasonal sun tilt, and rotation speed to real-time UTC. */
+  realTimeUtc?: boolean;
   /** Pause rotation animation (also respects `prefers-reduced-motion`). */
   paused?: boolean;
   /** Optional pointer drag to spin the globe interactively (WebGL mode). */
@@ -102,12 +110,13 @@ const EarthCanvas = styled("canvas", {
 
 function Earth({
   size = 90,
-  rotationDuration = 90,
-  cloudDuration = 74,
+  rotationDuration,
+  cloudDuration,
   axialTilt = 23.44,
   viewerPitch = 10,
   initialLongitude = 22,
   sunDirection = DEFAULT_SUN_DIRECTION,
+  realTimeUtc = false,
   paused = false,
   interactive = false,
   renderer = "auto",
@@ -117,14 +126,24 @@ function Earth({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [texturesReady, setTexturesReady] = useState(false);
+  const [svgUtcView, setSvgUtcView] = useState<RealTimeEarthView | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
+
+  const resolvedRotationDuration =
+    rotationDuration ?? (realTimeUtc ? REAL_TIME_EARTH_SOLAR_DAY_SEC : 90);
+  const resolvedCloudDuration =
+    cloudDuration ?? (realTimeUtc ? REAL_TIME_EARTH_CLOUD_DAY_SEC : 74);
+  const resolvedInitialLongitude =
+    realTimeUtc && svgUtcView ? svgUtcView.initialLongitudeDeg : initialLongitude;
+  const resolvedSunDirection =
+    realTimeUtc && svgUtcView ? svgUtcView.sunDirection : sunDirection;
 
   const effectivePaused = paused || prefersReducedMotion;
   const useSvg = renderer === "svg" || webglUnavailable;
 
   const configRef = useRef({
-    rotationDuration,
-    cloudDuration,
+    rotationDuration: resolvedRotationDuration,
+    cloudDuration: resolvedCloudDuration,
     axialTilt,
     viewerPitch,
     sunDirection,
@@ -146,34 +165,55 @@ function Earth({
 
   const scheduleFrameRef = useRef<() => void>(() => undefined);
 
-  // Sync updated initialLongitude prop to the WebGL orientation state
+  // Sync updated initialLongitude prop when not in realTimeUtc mode
   const prevLongitudeRef = useRef(initialLongitude);
   useEffect(() => {
-    if (prevLongitudeRef.current === initialLongitude) return;
+    if (realTimeUtc || prevLongitudeRef.current === initialLongitude) return;
     prevLongitudeRef.current = initialLongitude;
     stateRef.current.rotationRad = -initialLongitude * DEG_TO_RAD;
     stateRef.current.cloudRotationRad = -(initialLongitude - 14) * DEG_TO_RAD;
     scheduleFrameRef.current();
-  }, [initialLongitude]);
+  }, [initialLongitude, realTimeUtc]);
 
   useEffect(() => {
     configRef.current = {
-      rotationDuration,
-      cloudDuration,
+      rotationDuration: resolvedRotationDuration,
+      cloudDuration: resolvedCloudDuration,
       axialTilt,
       viewerPitch,
-      sunDirection,
+      sunDirection: realTimeUtc ? configRef.current.sunDirection : sunDirection,
       effectivePaused,
     };
     scheduleFrameRef.current();
   }, [
-    rotationDuration,
-    cloudDuration,
+    resolvedRotationDuration,
+    resolvedCloudDuration,
     axialTilt,
     viewerPitch,
     sunDirection,
+    realTimeUtc,
     effectivePaused,
   ]);
+
+  // Align Earth's starting day/night terminator & seasonal sun tilt to fresh live UTC on mount
+  useEffect(() => {
+    if (!realTimeUtc) return undefined;
+    const view = computeRealTimeEarthView(Date.now(), axialTilt, viewerPitch);
+    configRef.current.sunDirection = view.sunDirection;
+    stateRef.current.rotationRad = -view.initialLongitudeDeg * DEG_TO_RAD;
+    stateRef.current.cloudRotationRad =
+      -(view.initialLongitudeDeg - 14) * DEG_TO_RAD;
+    stateRef.current.pitchOffsetRad = 0;
+    scheduleFrameRef.current();
+
+    if (!useSvg) return undefined;
+    const raf = window.requestAnimationFrame(() => {
+      setSvgUtcView(view);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+    };
+  }, [realTimeUtc, axialTilt, viewerPitch, useSvg]);
 
   useEffect(() => {
     if (useSvg) return undefined;
@@ -416,12 +456,12 @@ function Earth({
     return (
       <EarthSvg
         size={size}
-        rotationDuration={rotationDuration}
-        cloudDuration={cloudDuration}
+        rotationDuration={resolvedRotationDuration}
+        cloudDuration={resolvedCloudDuration}
         axialTilt={axialTilt}
         viewerPitch={viewerPitch}
-        initialLongitude={initialLongitude}
-        sunDirection={sunDirection}
+        initialLongitude={resolvedInitialLongitude}
+        sunDirection={resolvedSunDirection}
         paused={effectivePaused}
         className={className}
       />
