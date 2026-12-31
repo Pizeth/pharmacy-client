@@ -176,23 +176,23 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const isCurrent = () => lastSave.current === controller && !signal.aborted;
       const reconcile = async () => {
         let result = await refresh();
-        if (!isCurrent()) return;
+        if (!isCurrent()) return uploadedImage;
         if (concurrentRefresh && (result?.error || !result?.data || String(result.data.id) !== String(user.id))) {
           result = await refresh();
         }
-        if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
+        if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return uploadedImage;
         const avatar = result.data.image;
-        if (!avatar || avatar === saved.base || avatar === user.image) return;
+        if (!avatar || avatar === saved.base || avatar === user.image) return uploadedImage;
         setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
         return avatar;
       };
-      const reconciliation = reconcile().catch(() => undefined);
+      const reconciliation = reconcile().catch(() => uploadedImage);
       let confirmed = uploadedImage;
       if (onSaved && !signal.aborted) {
         const timeoutResult = new Promise<string>(resolve => {
           signal.addEventListener("abort", () => { resolve(uploadedImage); }, { once: true });
         });
-        confirmed = await Promise.race([reconciliation, timeoutResult]) ?? uploadedImage;
+        confirmed = await Promise.race([reconciliation, timeoutResult]);
         if (upload.current !== controller) return;
       }
       setFile(null);
