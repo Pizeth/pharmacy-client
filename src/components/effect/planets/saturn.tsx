@@ -15,7 +15,7 @@ export interface SaturnProps {
 
 function Saturn({
   size = 25,
-  rotationDuration = 65,
+  rotationDuration = 42,
   axialTilt = 26.73,
   viewerPitch = 22,
   sunDirection,

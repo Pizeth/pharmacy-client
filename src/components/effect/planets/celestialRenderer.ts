@@ -345,69 +345,95 @@ vec3 venusCloudAlbedo(vec3 pRot, float timeSec) {
 }
 
 // Cassini / Hubble natural-color Saturn atmosphere: multi-band butterscotch/champagne zones,
-// turbulent convective ribbon filaments, and crisp North Polar Hexagon + teal vortex eye
+// Cassini Great White Spot / Dragon Storm ovals, Ribbon wave & North Polar Hexagon
 vec3 saturnBandAlbedo(vec3 pLocal, float rotAngle) {
   float lat = asin(clamp(pLocal.y, -1.0, 1.0));
   float lon = atan(pLocal.x, pLocal.z) - rotAngle;
   float yNorm = lat / (PI * 0.5);
 
   vec3 pRot = rotY(rotAngle) * pLocal;
-  float macroTurb = fbm3(vec3(pRot.x * 3.5, pRot.y * 20.0, pRot.z * 3.5)) - 0.5;
-  float fineStreak = fbm3(vec3(pRot.x * 9.0, pRot.y * 56.0, pRot.z * 9.0)) - 0.5;
-  // Cassini Ribbon wave instability around 47 deg N
-  float ribbonBand = exp(-pow((yNorm - 0.52) / 0.045, 2.0));
-  float ribbonWave = sin(lon * 8.0 + macroTurb * 5.0) * 0.018 * ribbonBand;
+  float macroTurb = fbm3(vec3(pRot.x * 3.8, pRot.y * 18.0, pRot.z * 3.8)) - 0.5;
+  float eddyNoise = fbm3(vec3(pRot.x * 7.5 + macroTurb * 1.4, pRot.y * 34.0, pRot.z * 7.5 - macroTurb * 1.4)) - 0.5;
+  float fineStreak = fbm3(vec3(pRot.x * 11.0, pRot.y * 58.0, pRot.z * 11.0)) - 0.5;
 
-  float b = yNorm + macroTurb * 0.036 + fineStreak * 0.014 + ribbonWave;
+  // Cassini Ribbon wave instability around 47 deg N (clearly visible undulating jet stream)
+  float ribbonBand = exp(-pow((yNorm - 0.52) / 0.055, 2.0));
+  float ribbonWave = sin(lon * 7.0 + macroTurb * 4.5) * 0.028 * ribbonBand;
+  // Subtle equatorial wave modulation so zonal bands undulate smoothly as Saturn spins
+  float eqWave = sin(lon * 5.0 - 0.8 + macroTurb * 3.0) * 0.014 * exp(-pow(yNorm / 0.32, 2.0));
+
+  float b = yNorm + macroTurb * 0.052 + eddyNoise * 0.024 + fineStreak * 0.016 + ribbonWave + eqWave;
 
   // Authentic Cassini natural-color palette (bright creamy equatorial zone + sandy ochre/caramel belts)
-  vec3 eqBrightCream = vec3(0.86, 0.77, 0.56);
+  vec3 eqBrightCream = vec3(0.88, 0.79, 0.58);
   vec3 warmChampagne = vec3(0.75, 0.63, 0.43);
-  vec3 caramelBelt = vec3(0.54, 0.40, 0.23);
+  vec3 caramelBelt = vec3(0.52, 0.38, 0.21);
   vec3 ochreBand = vec3(0.65, 0.51, 0.31);
   vec3 dustyOlive = vec3(0.47, 0.43, 0.31);
-  vec3 polarGoldHaze = vec3(0.52, 0.47, 0.33);
-  vec3 polarTealEye = vec3(0.16, 0.26, 0.29);
+  vec3 polarGoldHaze = vec3(0.54, 0.49, 0.35);
+  vec3 polarTealEye = vec3(0.15, 0.26, 0.30);
 
   // Equatorial Zone (bright creamy gold) + NEB / SEB warm caramel-ochre belts
   float eqZone = exp(-pow(b / 0.14, 2.0));
-  float eqBelts = exp(-pow((abs(b) - 0.22) / 0.09, 2.0));
+  float eqBelts = exp(-pow((abs(b) - 0.22) / 0.095, 2.0));
   float tempZones = 0.5 + 0.5 * sin(b * 34.0 + 0.5);
   float fineBands = 0.5 + 0.5 * cos(b * 78.0 - 0.8);
   float broadBands = 0.5 + 0.5 * sin(b * 15.0 + 1.2);
 
   vec3 col = mix(warmChampagne, ochreBand, broadBands * 0.55);
-  col = mix(col, caramelBelt, eqBelts * 0.58);
+  col = mix(col, caramelBelt, eqBelts * 0.62);
   col = mix(col, eqBrightCream, eqZone * 0.72);
-  col = mix(col, caramelBelt * 0.92, tempZones * 0.26 * smoothstep(0.16, 0.55, abs(b)));
+  col = mix(col, caramelBelt * 0.90, tempZones * 0.28 * smoothstep(0.16, 0.55, abs(b)));
   col = mix(col, eqBrightCream * 0.94, fineBands * 0.18);
   col = mix(col, dustyOlive, smoothstep(0.54, 0.76, abs(yNorm)) * 0.48);
 
-  // Delicate storm filaments & wispy bright ammonia-ice eddies
-  float stormWisps = smoothstep(0.16, 0.38, fineStreak) * (1.0 - smoothstep(0.62, 0.85, abs(yNorm)));
-  col = mix(col, vec3(0.92, 0.86, 0.70), stormWisps * 0.34);
+  // Longitudinal atmospheric contrast: sheared convective cloud wisps, bright ammonia plumes & dark barges
+  float stormWisps = smoothstep(0.06, 0.34, eddyNoise + fineStreak * 0.55)
+                   * (1.0 - smoothstep(0.62, 0.86, abs(yNorm)));
+  float darkEddies = smoothstep(0.10, 0.34, -eddyNoise)
+                   * exp(-pow((abs(yNorm) - 0.28) / 0.18, 2.0));
+  col = mix(col, vec3(0.95, 0.89, 0.74), stormWisps * 0.48);
+  col = mix(col, caramelBelt * 0.76, darkEddies * 0.42);
+
+  // Cassini Great White Spot / northern convective storm head + sheared trailing plume (~33 deg N)
+  float dLonGws = atan(sin(lon - 0.55), cos(lon - 0.55));
+  float gwsHead = exp(-pow(length(vec2(dLonGws * 5.2, (lat - 0.56) * 11.0)), 2.0));
+  float gwsTail = exp(-pow((lat - 0.56 - 0.03 * sin(dLonGws * 6.0)) * 16.0, 2.0))
+                * smoothstep(0.0, 0.18, dLonGws) * (1.0 - smoothstep(0.25, 1.45, dLonGws));
+  // Southern "String of Pearls" / Dragon Storm bright convective ovals spaced across longitude
+  float dLonO1 = atan(sin(lon + 1.45), cos(lon + 1.45));
+  float dLonO2 = atan(sin(lon - 2.35), cos(lon - 2.35));
+  float dLonO3 = atan(sin(lon + 2.70), cos(lon + 2.70));
+  float oval1 = exp(-pow(length(vec2(dLonO1 * 6.0, (lat + 0.42) * 13.0)), 2.0));
+  float oval2 = exp(-pow(length(vec2(dLonO2 * 6.5, (lat - 0.24) * 14.0)), 2.0));
+  float darkBarge = exp(-pow(length(vec2(dLonO3 * 5.5, (lat + 0.25) * 15.0)), 2.0));
+
+  float brightStorms = clamp(gwsHead * 0.92 + gwsTail * 0.52 + oval1 * 0.72 + oval2 * 0.60, 0.0, 1.0);
+  col = mix(col, vec3(0.97, 0.94, 0.84), brightStorms * 0.68);
+  col = mix(col, vec3(0.38, 0.26, 0.14), darkBarge * 0.48);
 
   // Iconic Cassini 6-sided North Polar Hexagon (75-78 deg N) + central hurricane eye
   float hexRadius = acos(clamp(pLocal.y, -1.0, 1.0)); // 0 at North Pole
-  float hexShape = hexRadius * (1.0 + 0.068 * cos(lon * 6.0));
+  float hexShape = hexRadius * (1.0 + 0.075 * cos(lon * 6.0));
   float inHex = 1.0 - smoothstep(0.22, 0.27, hexShape);
-  float hexJetEdge = exp(-pow((hexShape - 0.245) / 0.018, 2.0));
+  float hexJetEdge = exp(-pow((hexShape - 0.245) / 0.020, 2.0));
   float polarEye = 1.0 - smoothstep(0.03, 0.09, hexRadius);
 
   // Seasonal golden-teal Cassini polar hexagon interior + deep teal central vortex
   vec3 hexInterior = mix(polarTealEye, polarGoldHaze, smoothstep(0.06, 0.22, hexShape) * 0.65);
-  col = mix(col, hexInterior, inHex * 0.88);
-  col = mix(col, vec3(0.76, 0.66, 0.42), hexJetEdge * 0.42);
-  col = mix(col, vec3(0.11, 0.16, 0.19), polarEye * 0.72);
+  col = mix(col, hexInterior, inHex * 0.90);
+  col = mix(col, vec3(0.84, 0.74, 0.48), hexJetEdge * 0.55);
+  col = mix(col, vec3(0.11, 0.16, 0.19), polarEye * 0.74);
 
   // Southern polar vortex (darker slate-olive with subtle Hubble decagon wave)
-  float southMask = smoothstep(-0.78, -0.94, yNorm + 0.012 * cos(lon * 10.0));
+  float southMask = smoothstep(-0.78, -0.94, yNorm + 0.015 * cos(lon * 10.0));
   col = mix(col, polarTealEye * 0.88, southMask * 0.68);
   return col;
 }
 
 // Anti-aliased Cassini Saturn rings (D, C, B, Cassini Div + Huygens, A + Encke/Keeler, F Ring)
-vec4 saturnRingProfile(float ringR, float dr) {
+// Includes subtle Keplerian orbital drift of ice-particle arcs, B-ring spokes, and F-ring shepherd clumps
+vec4 saturnRingProfile(float ringR, float ringAng, float rotAngle, float dr) {
   if (ringR < 1.15 || ringR > 2.42) {
     return vec4(0.0);
   }
@@ -416,6 +442,12 @@ vec4 saturnRingProfile(float ringR, float dr) {
   float att1 = clamp(1.0 - fw * 24.0, 0.0, 1.0);
   float att2 = clamp(1.0 - fw * 58.0, 0.0, 1.0);
   float att3 = clamp(1.0 - fw * 115.0, 0.0, 1.0);
+
+  // Differential Keplerian orbital angle (inner rings orbit faster than outer rings)
+  float keplerSpeed = pow(1.75 / max(ringR, 1.15), 1.5);
+  float orbAng = ringAng - rotAngle * 0.48 * keplerSpeed;
+  float iceArc = 0.5 + 0.5 * sin(orbAng * 3.0 + sin(ringR * 22.0) * 1.4);
+  float fineClump = 0.5 + 0.5 * cos(orbAng * 7.0 - ringR * 35.0);
 
   float ringlets = 0.5
     + 0.22 * sin(ringR * 72.0) * att1
@@ -430,10 +462,13 @@ vec4 saturnRingProfile(float ringR, float dr) {
   float maxwellGap = 1.0 - exp(-pow((ringR - 1.45) / max(0.006, fw), 2.0)) * 0.72;
   cRing *= maxwellGap;
 
-  // B Ring (bright, optically dense, multi-tiered creamy-ivory & sandy-gold bands) [1.52 .. 1.94]
+  // B Ring (bright, optically dense, multi-tiered creamy-ivory & sandy-gold bands + delicate Cassini spokes) [1.52 .. 1.94]
   float bEnv = smoothstep(1.515, 1.54, ringR) * (1.0 - smoothstep(1.92, 1.945, ringR));
   float bTier = 0.72 + 0.26 * smoothstep(1.62, 1.72, ringR) - 0.10 * exp(-pow((ringR - 1.66) / 0.035, 2.0));
-  float bRing = bEnv * clamp(bTier * (0.82 + 0.24 * ringlets), 0.0, 0.96);
+  float spokeAng = ringAng - rotAngle * 0.62;
+  float spokes = pow(max(0.0, cos(spokeAng * 2.0 + 0.4)), 6.0)
+               * smoothstep(1.60, 1.70, ringR) * (1.0 - smoothstep(1.86, 1.92, ringR)) * 0.12;
+  float bRing = bEnv * clamp(bTier * (0.82 + 0.24 * ringlets) - spokes, 0.0, 0.96);
 
   // Cassini Division [1.94 .. 2.02] with faint luminous Huygens Ringlet near inner edge (1.955)
   float huygens = exp(-pow((ringR - 1.956) / max(0.006, fw * 1.1), 2.0)) * 0.28;
@@ -445,22 +480,24 @@ vec4 saturnRingProfile(float ringR, float dr) {
   float keelerGap = 1.0 - exp(-pow((ringR - 2.282) / max(0.0045, fw * 1.0), 2.0)) * 0.80;
   aRing *= enckeGap * keelerGap;
 
-  // F Ring (delicate bright braided shepherd-moon ring at ~2.36)
-  float fRing = exp(-pow((ringR - 2.365) / max(0.0075, fw * 1.2), 2.0)) * 0.44;
+  // F Ring (delicate bright braided shepherd-moon ring with orbiting Prometheus/Pandora clumps at ~2.365)
+  float fBraid = 0.72 + 0.38 * (0.5 + 0.5 * sin(orbAng * 4.0 + 1.1)) + 0.22 * fineClump;
+  float fRing = exp(-pow((ringR - 2.365) / max(0.0075, fw * 1.2), 2.0)) * 0.42 * fBraid;
 
   float alpha = clamp(dRing + cRing + bRing + huygens + aRing + fRing, 0.0, 0.96);
 
-  // Authentic Cassini icy/sandy/charcoal ring color variations
-  vec3 cCol = vec3(0.30, 0.29, 0.30);
+  // Authentic Cassini icy/sandy/charcoal ring color variations with subtle orbiting glint modulation
+  float azShimmer = 0.93 + 0.09 * iceArc + 0.05 * fineClump * att1;
+  vec3 cCol = vec3(0.30, 0.29, 0.30) * azShimmer;
   vec3 bInner = vec3(0.76, 0.67, 0.52);
   vec3 bBright = vec3(0.95, 0.89, 0.77);
   vec3 bSandy = vec3(0.84, 0.73, 0.55);
   vec3 bCol = mix(bInner, bBright, smoothstep(1.56, 1.80, ringR));
   bCol = mix(bCol, bSandy, (0.5 + 0.5 * sin(ringR * 44.0)) * 0.38 * att1);
-  bCol *= (0.90 + 0.16 * ringlets);
+  bCol *= (0.90 + 0.16 * ringlets) * azShimmer * (1.0 - spokes * 0.65);
 
-  vec3 aCol = mix(vec3(0.68, 0.64, 0.57), vec3(0.84, 0.80, 0.73), ringlets);
-  vec3 fCol = vec3(0.88, 0.85, 0.79);
+  vec3 aCol = mix(vec3(0.68, 0.64, 0.57), vec3(0.84, 0.80, 0.73), ringlets) * azShimmer;
+  vec3 fCol = vec3(0.88, 0.85, 0.79) * (0.85 + 0.25 * fineClump);
 
   vec3 col = cCol;
   col = mix(col, bCol, smoothstep(1.50, 1.545, ringR));
@@ -470,54 +507,69 @@ vec4 saturnRingProfile(float ringR, float dr) {
 }
 
 // NASA 2024 True-Color + JWST NIRCam Uranus: pale cyan-aquamarine atmosphere,
-// bright seasonal north polar cap + dark bounding collar lane + bright methane storms
+// bright seasonal north polar cap + dark bounding collar lane + rolling methane storms & dark vortex
 vec3 uranusBandAlbedo(vec3 pLocal, float rotAngle) {
   float lat = asin(clamp(pLocal.y, -1.0, 1.0));
   float lon = atan(pLocal.x, pLocal.z) - rotAngle;
   float yNorm = lat / (PI * 0.5);
 
   vec3 pRot = rotY(rotAngle) * pLocal;
-  float fineFlow = fbm3(vec3(pRot.x * 4.5, pRot.y * 20.0, pRot.z * 4.5)) - 0.5;
-  float b = yNorm + fineFlow * 0.045;
+  float fineFlow = fbm3(vec3(pRot.x * 4.8, pRot.y * 18.0, pRot.z * 4.8)) - 0.5;
+  float cloudMottle = fbm3(vec3(pRot.x * 8.5, pRot.y * 28.0, pRot.z * 8.5)) - 0.5;
+  // Subtle planetary Rossby wave along the polar collar edge so rotation reads smoothly
+  float collarWave = sin(lon * 4.0 + fineFlow * 3.0) * 0.024 * exp(-pow((yNorm - 0.44) / 0.14, 2.0));
+  float b = yNorm + fineFlow * 0.068 + cloudMottle * 0.022 + collarWave;
 
   // 2024 recalibrated pale glacial cyan-blue palette (softer & richer than flat mint)
-  vec3 deepCyan = vec3(0.24, 0.54, 0.66);
+  vec3 deepCyan = vec3(0.23, 0.53, 0.65);
   vec3 midAqua = vec3(0.37, 0.70, 0.79);
-  vec3 paleIce = vec3(0.52, 0.81, 0.88);
-  vec3 darkCollar = vec3(0.22, 0.49, 0.62);
-  vec3 polarCapWhite = vec3(0.86, 0.94, 0.97);
+  vec3 paleIce = vec3(0.54, 0.82, 0.89);
+  vec3 darkCollar = vec3(0.19, 0.46, 0.59);
+  vec3 polarCapWhite = vec3(0.88, 0.95, 0.98);
 
   vec3 col = mix(deepCyan, midAqua, 0.55 + 0.45 * sin(b * 8.5));
-  col = mix(col, paleIce, (0.5 + 0.5 * cos(b * 24.0 + 0.7)) * 0.24);
-  col *= (0.95 + 0.10 * fineFlow);
+  col = mix(col, paleIce, (0.5 + 0.5 * cos(b * 24.0 + 0.7)) * 0.26);
+  col *= (0.91 + 0.18 * fineFlow + 0.09 * cloudMottle);
 
   // Iconic JWST dark lane bordering the equatorward edge of the north polar cap (~38-52 deg N)
   float collarLane = exp(-pow((b - 0.44) / 0.075, 2.0));
-  col = mix(col, darkCollar, collarLane * 0.52);
+  col = mix(col, darkCollar, collarLane * 0.56);
 
-  // Bright seasonal North Polar Cloud Cap (brightest at inner core, fading smoothly outward)
+  // Bright seasonal North Polar Cloud Cap (brightest at inner core, with textured swirls that rotate)
   float polarCapOuter = smoothstep(0.46, 0.84, b);
   float polarCapCore = smoothstep(0.72, 0.96, yNorm);
-  float capTexture = 0.85 + 0.15 * fbm3(pRot * 12.0);
-  col = mix(col, mix(paleIce, polarCapWhite, 0.68) * capTexture, polarCapOuter * 0.72);
+  float capTexture = 0.78 + 0.28 * fbm3(pRot * 10.5);
+  col = mix(col, mix(paleIce, polarCapWhite, 0.68) * capTexture, polarCapOuter * 0.74);
   col = mix(col, polarCapWhite, polarCapCore * 0.48);
 
-  // JWST bright localized convective methane storm clouds near the polar cap edge & mid-latitudes
-  float s1 = exp(-pow(length(vec2(atan(sin(lon - 0.45), cos(lon - 0.45)) * 4.5, (lat - 0.62) * 8.5)), 2.0));
-  float s2 = exp(-pow(length(vec2(atan(sin(lon + 1.35), cos(lon + 1.35)) * 5.2, (lat - 0.48) * 9.5)), 2.0));
-  float s3 = exp(-pow(length(vec2(atan(sin(lon - 2.15), cos(lon - 2.15)) * 4.0, (lat + 0.22) * 9.0)), 2.0));
-  float storms = clamp(s1 * 0.78 + s2 * 0.62 + s3 * 0.55, 0.0, 1.0);
-  col = mix(col, vec3(0.92, 0.97, 1.0), storms * 0.76);
+  // Subtle Keck/Hubble mid-latitude dark vortex (Uranus Dark Spot)
+  float dLonDark = atan(sin(lon + 2.45), cos(lon + 2.45));
+  float darkSpot = exp(-pow(length(vec2(dLonDark * 4.2, (lat - 0.34) * 8.2)), 2.0));
+  col = mix(col, vec3(0.14, 0.36, 0.48), darkSpot * 0.52);
+
+  // JWST bright localized convective methane storm clouds distributed around 360 deg of longitude
+  // so storms continuously roll across the sunlit face as Uranus rotates on its 97.77 deg side
+  float s1 = exp(-pow(length(vec2(atan(sin(lon - 0.35), cos(lon - 0.35)) * 4.0, (lat - 0.60) * 8.0)), 2.0));
+  float s2 = exp(-pow(length(vec2(atan(sin(lon + 1.15), cos(lon + 1.15)) * 4.6, (lat - 0.46) * 8.8)), 2.0));
+  float s3 = exp(-pow(length(vec2(atan(sin(lon - 1.95), cos(lon - 1.95)) * 3.8, (lat + 0.18) * 8.5)), 2.0));
+  float s4 = exp(-pow(length(vec2(atan(sin(lon + 2.85), cos(lon + 2.85)) * 4.2, (lat - 0.12) * 9.0)), 2.0));
+  float s5 = exp(-pow(length(vec2(atan(sin(lon - 0.95), cos(lon - 0.95)) * 3.2, (lat + 0.42) * 10.5)), 2.0));
+  // Elongated bright methane cirrus streak near the dark collar edge
+  float streakLon = atan(sin(lon + 0.55), cos(lon + 0.55));
+  float sStreak = exp(-pow(length(vec2(streakLon * 2.2, (lat - 0.50) * 15.0)), 2.0));
+  float storms = clamp(s1 * 0.88 + s2 * 0.78 + s3 * 0.72 + s4 * 0.74 + s5 * 0.64 + sStreak * 0.68, 0.0, 1.0);
+  col = mix(col, vec3(0.95, 0.98, 1.0), storms * 0.82);
   return col;
 }
 
-// JWST NIRCam-resolved Uranus ring system (Zeta, 6/5/4, Alpha, Beta, Eta, Gamma, Delta, bright Epsilon)
-vec4 uranusRingProfile(float ringR, float ringAng, float dr) {
+// JWST NIRCam-resolved Uranus ring system (Zeta, 6/5/4, Alpha, Beta, Eta, Gamma, Delta, orbiting eccentric Epsilon)
+vec4 uranusRingProfile(float ringR, float ringAng, float rotAngle, float dr) {
   if (ringR < 1.38 || ringR > 2.18) {
     return vec4(0.0);
   }
   float fw = max(dr, 0.002);
   float wThin = max(0.0085, fw * 1.15);
+  float orbAng = ringAng - rotAngle * 0.55;
 
   // Diffuse inner Zeta ring (famously resolved by JWST!)
   float rZeta = smoothstep(1.40, 1.47, ringR) * (1.0 - smoothstep(1.52, 1.57, ringR)) * 0.14;
@@ -530,13 +582,14 @@ vec4 uranusRingProfile(float ringR, float ringAng, float dr) {
   // Alpha & Beta rings
   float rAlpha = exp(-pow((ringR - 1.715) / (wThin * 1.1), 2.0)) * 0.34;
   float rBeta = exp(-pow((ringR - 1.76) / (wThin * 1.1), 2.0)) * 0.32;
-  // Eta, Gamma, Delta rings
-  float rEta = exp(-pow((ringR - 1.815) / (wThin * 1.2), 2.0)) * 0.30;
-  float rGamma = exp(-pow((ringR - 1.86) / (wThin * 1.1), 2.0)) * 0.42;
-  float rDelta = exp(-pow((ringR - 1.91) / (wThin * 1.1), 2.0)) * 0.40;
-  // Bright eccentric Epsilon ring (wider & brighter on one side just like in JWST images!)
-  float epsMod = 0.78 + 0.26 * cos(ringAng - 0.65);
-  float rEpsilon = exp(-pow((ringR - 2.02) / max(0.020 * epsMod, fw * 1.5), 2.0)) * (0.76 * epsMod);
+  // Eta, Gamma, Delta rings with subtle orbiting arc shimmer
+  float ringArc = 0.88 + 0.16 * sin(orbAng * 3.0 + ringR * 18.0);
+  float rEta = exp(-pow((ringR - 1.815) / (wThin * 1.2), 2.0)) * 0.30 * ringArc;
+  float rGamma = exp(-pow((ringR - 1.86) / (wThin * 1.1), 2.0)) * 0.42 * ringArc;
+  float rDelta = exp(-pow((ringR - 1.91) / (wThin * 1.1), 2.0)) * 0.40 * ringArc;
+  // Bright eccentric Epsilon ring (wider & brighter apoapsis lobe gently orbiting around Uranus)
+  float epsMod = 0.74 + 0.32 * cos(orbAng - 0.65);
+  float rEpsilon = exp(-pow((ringR - 2.02) / max(0.021 * epsMod, fw * 1.5), 2.0)) * (0.78 * epsMod);
   // Subtle outer dusty Mu/Nu glow
   float outerDust = smoothstep(2.06, 2.10, ringR) * (1.0 - smoothstep(2.13, 2.18, ringR)) * 0.08;
 
@@ -715,15 +768,15 @@ vec4 shadeRingedPlanet(
   float ringT = -roP.y / denom;
   vec3 ringPosP = roP + rdP * ringT;
   float ringR = length(ringPosP.xz);
-  float ringAng = atan(ringPosP.z, ringPosP.x);
+  float ringAng = atan(ringPosP.x, ringPosP.z);
   // Analytic radial pixel footprint on the oblique ring plane to eliminate ring moire aliasing
   float ringDr = (pixelSize / scale) / max(abs(rdP.y), 0.14);
 
   vec4 ringData = vec4(0.0);
   if (ringT > 0.0) {
     ringData = isUranus
-      ? uranusRingProfile(ringR, ringAng, ringDr)
-      : saturnRingProfile(ringR, ringDr);
+      ? uranusRingProfile(ringR, ringAng, rotation, ringDr)
+      : saturnRingProfile(ringR, ringAng, rotation, ringDr);
   }
   bool hitRing = ringData.a > 0.004;
 
@@ -746,10 +799,10 @@ vec4 shadeRingedPlanet(
       if (tShadow > 0.0) {
         vec3 shadowHit = hitP + sunP * tShadow;
         float shadowR = length(shadowHit.xz);
-        float shadowAng = atan(shadowHit.z, shadowHit.x);
+        float shadowAng = atan(shadowHit.x, shadowHit.z);
         float shadowA = isUranus
-          ? uranusRingProfile(shadowR, shadowAng, 0.012).a
-          : saturnRingProfile(shadowR, 0.012).a;
+          ? uranusRingProfile(shadowR, shadowAng, rotation, 0.012).a
+          : saturnRingProfile(shadowR, shadowAng, rotation, 0.012).a;
         ringShadow = 1.0 - shadowA * (isUranus ? 0.52 : 0.80);
       }
     }

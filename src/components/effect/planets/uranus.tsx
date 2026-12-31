@@ -15,7 +15,7 @@ export interface UranusProps {
 
 function Uranus({
   size = 60,
-  rotationDuration = 72,
+  rotationDuration = 46,
   axialTilt = 97.77,
   viewerPitch = 20,
   sunDirection,
