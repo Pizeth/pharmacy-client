@@ -12,16 +12,14 @@ export function SignupCallback() {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    if (typeof AbortController === "undefined") {
-      setChecking(false);
-      return undefined;
-    }
-    const controller = new AbortController();
-    const { signal } = controller;
+    const controller = typeof AbortController === "undefined" ? undefined : new AbortController();
+    const signal = controller?.signal;
+    let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = setTimeout(() => {
       clearTimeout(timer);
-      controller.abort();
+      stopped = true;
+      controller?.abort();
       setChecking(false);
     }, 10000);
 
@@ -32,7 +30,7 @@ export function SignupCallback() {
         });
         const session = response.ok ? await response.json() : null;
         const verified = session?.user?.emailVerified === true && await matchesSignup(session.user);
-        if (verified && !signal.aborted) {
+        if (verified && !stopped) {
           try {
             sessionStorage.removeItem(TOKEN_KEY);
           } catch {
@@ -44,11 +42,11 @@ export function SignupCallback() {
           return;
         }
       } catch {
-        if (signal.aborted) return;
+        if (stopped) return;
       }
-      if (signal.aborted) return;
+      if (stopped) return;
       if (attempt < 2) {
-        timer = setTimeout(() => { checkSession(attempt + 1).catch(() => { if (!signal.aborted) setChecking(false); }); }, 750 * (attempt + 1));
+        timer = setTimeout(() => { checkSession(attempt + 1).catch(() => { if (!stopped) setChecking(false); }); }, 750 * (attempt + 1));
       } else {
         clearTimeout(timeout);
         setChecking(false);
@@ -56,9 +54,10 @@ export function SignupCallback() {
     }
 
 
-    checkSession(0).catch(() => { if (!signal.aborted) setChecking(false); });
+    checkSession(0).catch(() => { if (!stopped) setChecking(false); });
     return () => {
-      controller.abort();
+      stopped = true;
+      controller?.abort();
       clearTimeout(timer);
       clearTimeout(timeout);
     };

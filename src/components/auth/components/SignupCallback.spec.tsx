@@ -130,3 +130,19 @@ it("rejects malformed callback URLs without throwing", async () => {
   await expect(matchesSignup({ id: 42 }, "not a URL")).resolves.toBe(false);
   expect(() => { clearSignup({}, "not a URL"); }).not.toThrow();
 });
+
+it("checks the cookie session even without AbortController", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "AbortController");
+  const originalFetch = globalThis.fetch;
+  const request = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(null) });
+  globalThis.fetch = request;
+  Object.defineProperty(globalThis, "AbortController", { configurable: true, value: undefined });
+  try {
+    await act(async () => { render(<SignupCallback />); });
+    expect(request).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({ credentials: "include" }));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (original) Object.defineProperty(globalThis, "AbortController", original);
+    else Reflect.deleteProperty(globalThis, "AbortController");
+  }
+});

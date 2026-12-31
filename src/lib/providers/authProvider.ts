@@ -295,6 +295,7 @@ export const authProvider: AuthProvider = {
       id: user.id,
       name: user.name,
       email: user.email,
+      image: user.image,
       avatar: user.image || getGeneratedAvatarUrl(user.id),
       role: user.role, // ✅ now typed correctly
       isLinked: user.isLinked, // 👈 add this

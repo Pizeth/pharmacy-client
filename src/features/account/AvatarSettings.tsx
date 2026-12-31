@@ -112,7 +112,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   readonly onPendingChange?: (pending: boolean) => void;
   readonly onCancel?: () => void;
 }) {
-  const { refetch: refreshIdentity } = useGetIdentity<{ id: string | number; avatar?: string }>({ queryOptions: { enabled: false } });
+  const { refetch: refreshIdentity } = useGetIdentity<{ id: string | number; image?: string | null }>({ queryOptions: { enabled: false } });
   const latestImage = useRef(user.image);
   const lastSave = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
@@ -180,7 +180,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
           result = await refresh();
         }
         if (lastSave.current !== controller || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return;
-        const avatar = result.data.avatar;
+        const avatar = result.data.image;
         if (avatar && avatar !== saved.base && avatar !== user.image) setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
       };
       reconcile().catch(() => undefined);
