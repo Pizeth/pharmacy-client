@@ -5,7 +5,6 @@ import {
   PLANET_TEXTURE_URLS,
 } from "../celestialRenderer";
 import Earth, { EarthSvg } from "../earth";
-import EarthComparison from "../earthComparison";
 import { createEarthWebGLRenderer } from "../earthRenderer";
 import { computeSvgLightingGeometry } from "../earthSvg";
 import Jupiter from "../jupiter";
@@ -22,6 +21,18 @@ import Mercury from "../mercury";
 import Moon from "../moon";
 import Neptune from "../neptune";
 import Saturn from "../saturn";
+import SolarSystem from "../SolarSystem";
+import {
+  computeCameraSpaceOrientation,
+  computeCameraSpaceSunDirection,
+  computeCameraState,
+  computeSolarSystemPositions,
+  SOLAR_SYSTEM_BODIES,
+} from "../solarSystemData";
+import {
+  createSolarSystemWebGLRenderer,
+  type SolarSystemRenderParams,
+} from "../solarSystemRenderer";
 import Sun from "../sun";
 import Uranus from "../uranus";
 import Venus from "../venus";
@@ -46,9 +57,22 @@ jest.mock("../celestialRenderer", () => {
   };
 });
 
+jest.mock("../solarSystemRenderer", () => {
+  const actual = jest.requireActual<typeof import("../solarSystemRenderer")>(
+    "../solarSystemRenderer",
+  );
+  return {
+    ...actual,
+    createSolarSystemWebGLRenderer: jest.fn(),
+  };
+});
+
 const mockedCreateEarthWebGLRenderer = jest.mocked(createEarthWebGLRenderer);
 const mockedCreateCelestialWebGLRenderer = jest.mocked(
   createCelestialWebGLRenderer,
+);
+const mockedCreateSolarSystemWebGLRenderer = jest.mocked(
+  createSolarSystemWebGLRenderer,
 );
 
 describe("Earth and Solar System planets", () => {
@@ -328,89 +352,179 @@ describe("Earth and Solar System planets", () => {
     expect(container.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("lazily mounts and unmounts full-view Solar System planets via IntersectionObserver", () => {
-    mockedCreateEarthWebGLRenderer.mockReturnValue(null);
-    mockedCreateCelestialWebGLRenderer.mockReturnValue(null);
+  it("computes 3D Solar System orbital positions, camera-space orientation, and sunlight cleanly", () => {
+    const bodyIds = SOLAR_SYSTEM_BODIES.map((body) => body.id);
+    expect(bodyIds).toEqual([
+      "sun",
+      "mercury",
+      "venus",
+      "earth",
+      "moon",
+      "mars",
+      "jupiter",
+      "saturn",
+      "uranus",
+      "neptune",
+    ]);
 
-    const observerCallbacks = new Map<Element, IntersectionObserverCallback>();
-    const originalIO = global.IntersectionObserver;
-    class MockIntersectionObserver {
-      private callback: IntersectionObserverCallback;
-      private targets = new Set<Element>();
-      constructor(callback: IntersectionObserverCallback) {
-        this.callback = callback;
-      }
-      observe(target: Element) {
-        this.targets.add(target);
-        observerCallbacks.set(target, this.callback);
-      }
-      disconnect() {
-        for (const target of this.targets) {
-          observerCallbacks.delete(target);
-        }
-        this.targets.clear();
-      }
-      unobserve(target: Element) {
-        this.targets.delete(target);
-        observerCallbacks.delete(target);
-      }
+    const t0 = computeSolarSystemPositions(0);
+    const t5 = computeSolarSystemPositions(5);
+    expect(t0.get("sun")).toEqual([0, 0, 0]);
+    expect(t5.get("earth")).not.toEqual(t0.get("earth"));
+
+    // Moon orbits Earth at its configured local radius
+    const earthPos = t5.get("earth");
+    const moonPos = t5.get("moon");
+    expect(earthPos).toBeDefined();
+    expect(moonPos).toBeDefined();
+    if (earthPos && moonPos) {
+      const dist = Math.hypot(
+        moonPos[0] - earthPos[0],
+        moonPos[1] - earthPos[1],
+        moonPos[2] - earthPos[2],
+      );
+      expect(dist).toBeCloseTo(2.15, 2);
     }
-    global.IntersectionObserver =
-      MockIntersectionObserver as unknown as typeof IntersectionObserver;
+
+    // Identity camera preserves axial tilt & spin; opposite camera flips to opposite hemisphere
+    const frontCam = computeCameraState([0, 0, 0], 0, 0, 50);
+    const backCam = computeCameraState([0, 0, 0], Math.PI, 0, 50);
+    const frontOrient = computeCameraSpaceOrientation(0.4, 0.7, frontCam);
+    const backOrient = computeCameraSpaceOrientation(0.4, 0.7, backCam);
+    expect(frontOrient.axialTiltRad).toBeCloseTo(0.4, 4);
+    expect(frontOrient.pitchRad).toBeCloseTo(0, 4);
+    expect(frontOrient.rotationRad).toBeCloseTo(0.7, 4);
+    expect(backOrient.axialTiltRad).toBeCloseTo(-0.4, 4);
+    expect(Math.abs(backOrient.rotationRad - frontOrient.rotationRad)).toBeGreaterThan(2.5);
+
+    // Sun direction points from a body at (+10, 0, 0) toward the Sun at (0, 0, 0) => (-1, 0, 0)
+    const sunDir = computeCameraSpaceSunDirection([10, 0, 0], [0, 0, 0], frontCam);
+    expect(sunDir[0]).toBeCloseTo(-1, 4);
+    expect(sunDir[1]).toBeCloseTo(0, 4);
+    expect(sunDir[2]).toBeCloseTo(0, 4);
+  });
+
+  it("supports zoom in/out, manual 360-degree rotation, planet focus, and excludes EarthSvg from SolarSystem", () => {
+    const renderedFrames: SolarSystemRenderParams[] = [];
+    const dispose = jest.fn();
+    const resize = jest.fn();
+
+    mockedCreateSolarSystemWebGLRenderer.mockImplementation(() => ({
+      render: (params: SolarSystemRenderParams) => {
+        renderedFrames.push(params);
+        return {
+          positions: computeSolarSystemPositions(params.simTimeSec),
+          projectedBodies: [],
+        };
+      },
+      resize,
+      dispose,
+    }));
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = jest
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      });
+    const cancelSpy = jest
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => undefined);
+
+    const flushFrame = (timeMs: number) => {
+      const cb = rafCallbacks.shift();
+      if (cb) {
+        act(() => {
+          cb(timeMs);
+        });
+      }
+    };
 
     try {
-      const { container } = render(<EarthComparison planetSize={46} />);
+      const { unmount } = render(<SolarSystem />);
 
-      expect(screen.queryByText("1. Original SVG")).not.toBeInTheDocument();
-      expect(screen.getByText("1. Improved Pure SVG")).toBeInTheDocument();
-      expect(screen.getByText("2. Improved WebGL")).toBeInTheDocument();
+      expect(screen.getByText("Interactive 3D Solar System")).toBeInTheDocument();
+      expect(screen.queryByText("1. Improved Pure SVG")).not.toBeInTheDocument();
 
-      // Eager Sun is mounted immediately, while offscreen Neptune waits for intersection
-      expect(
-        screen.getByRole("img", { name: "Glowing rotating Sun" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("img", { name: "Rotating ice giant planet Neptune" }),
-      ).not.toBeInTheDocument();
+      flushFrame(100);
+      expect(renderedFrames.length).toBeGreaterThan(0);
+      const initialCam = renderedFrames[renderedFrames.length - 1].camera;
 
-      const neptuneSection = container.querySelector("#planet-neptune");
-      expect(neptuneSection).not.toBeNull();
-      if (!neptuneSection) return;
-      const notifyNeptune = observerCallbacks.get(neptuneSection);
-      expect(notifyNeptune).toBeDefined();
-
-      act(() => {
-        notifyNeptune?.(
-          [
-            {
-              isIntersecting: true,
-              target: neptuneSection,
-            } as IntersectionObserverEntry,
-          ],
-          {} as IntersectionObserver,
-        );
+      // Manual drag rotates camera yaw & pitch
+      const canvasEl = screen.getByRole("img", {
+        name: "Interactive 3D Solar System canvas",
       });
-      expect(
-        screen.getByRole("img", { name: "Rotating ice giant planet Neptune" }),
-      ).toBeInTheDocument();
+      const stageEl = canvasEl.parentElement;
+      expect(stageEl).not.toBeNull();
+      if (!stageEl) return;
 
-      act(() => {
-        notifyNeptune?.(
-          [
-            {
-              isIntersecting: false,
-              target: neptuneSection,
-            } as IntersectionObserverEntry,
-          ],
-          {} as IntersectionObserver,
-        );
+      fireEvent.pointerDown(stageEl, {
+        pointerId: 1,
+        pointerType: "mouse",
+        button: 0,
+        clientX: 300,
+        clientY: 200,
       });
-      expect(
-        screen.queryByRole("img", { name: "Rotating ice giant planet Neptune" }),
-      ).not.toBeInTheDocument();
+      fireEvent.pointerMove(stageEl, {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: 390,
+        clientY: 250,
+      });
+      fireEvent.pointerUp(stageEl, {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: 390,
+        clientY: 250,
+      });
+      flushFrame(180);
+
+      const rotatedCam = renderedFrames[renderedFrames.length - 1].camera;
+      expect(rotatedCam.yawRad).not.toBeCloseTo(initialCam.yawRad, 3);
+      expect(rotatedCam.pitchRad).not.toBeCloseTo(initialCam.pitchRad, 3);
+
+      // Zoom in and zoom out buttons change camera distance
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      flushFrame(260);
+      const zoomedInDist =
+        renderedFrames[renderedFrames.length - 1].camera.distance;
+      expect(zoomedInDist).toBeLessThan(rotatedCam.distance);
+
+      fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+      fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+      flushFrame(340);
+      const zoomedOutDist =
+        renderedFrames[renderedFrames.length - 1].camera.distance;
+      expect(zoomedOutDist).toBeGreaterThan(zoomedInDist);
+
+      // Focus Saturn pill switches HUD and orbits/labels toggles work
+      fireEvent.click(screen.getAllByRole("button", { name: "Saturn" })[0]);
+      expect(screen.getByRole("heading", { name: "Saturn" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Hide orbit lines" }));
+      flushFrame(420);
+      expect(renderedFrames[renderedFrames.length - 1].showOrbits).toBe(false);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Reset Solar System camera view" }),
+      );
+      expect(screen.getByText("Interactive 3D Solar System")).toBeInTheDocument();
+
+      unmount();
+      expect(dispose).toHaveBeenCalledTimes(1);
     } finally {
-      global.IntersectionObserver = originalIO;
+      rafSpy.mockRestore();
+      cancelSpy.mockRestore();
     }
+  });
+
+  it("falls back cleanly when SolarSystem WebGL is unavailable", () => {
+    mockedCreateSolarSystemWebGLRenderer.mockReturnValue(null);
+    render(<SolarSystem />);
+    expect(
+      screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
+    ).toBeInTheDocument();
   });
 
   it("renders standalone complete Solar System planets and preserved legacy SVG planets cleanly", () => {

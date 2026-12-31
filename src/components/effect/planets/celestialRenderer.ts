@@ -1334,3 +1334,8 @@ export function createCelestialWebGLRenderer(
     isTexturesLoaded: () => textureLoaded,
   };
 }
+
+export {
+  FRAGMENT_SHADER_WEBGL1 as CELESTIAL_FRAGMENT_SHADER_WEBGL1,
+  FRAGMENT_SHADER_WEBGL2 as CELESTIAL_FRAGMENT_SHADER_WEBGL2,
+};

@@ -54,7 +54,7 @@ export function compileWebGLShader(
   return shader;
 }
 
-function toNullable<T>(value: T | null | undefined): T | null {
+export function toNullable<T>(value: T | null | undefined): T | null {
   return value ?? null;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import EarthComparison from "@/components/effect/planets/earthComparison";
+import SolarSystem from "@/components/effect/planets/SolarSystem";
 import TV from "@/components/effect/customs/tv/tv";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -24,8 +24,8 @@ export function NotFoundUI() {
       </div>
 
       <div className="relative z-10">
+        <SolarSystem />
         <TV />
-        <EarthComparison planetSize={46} />
       </div>
     </div>
   );
