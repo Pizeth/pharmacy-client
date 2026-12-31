@@ -1,10 +1,11 @@
 "use client";
 
 import TV from "@/components/effect/customs/tv/tv";
-import Earth from "@/components/effect/planets/earth";
+import EarthMoonSystem from "@/components/effect/planets/EarthMoonSystem";
 import SolarSystem from "@/components/effect/planets/SolarSystem";
 import EclipseThemeToggle from "@/components/effect/themes/EclipseThemeToggle";
 import { interpolateEclipseBackdropColor } from "@/components/effect/themes/eclipseVortex";
+import HomeIcon from "@mui/icons-material/Home";
 import PublicIcon from "@mui/icons-material/Public";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import { styled, useMediaQuery, useTheme } from "@mui/material";
@@ -60,43 +61,23 @@ const TopHero = styled("div", {
   gap: theme.spacing(1.25),
   width: "100%",
   maxWidth: 960,
-  padding: theme.spacing(1, 3, 1.5),
+  padding: theme.spacing(1, 3, 0.75),
 }));
 
-const MessageBlock = styled("div", {
+const SrOnlyHeading = styled("h1", {
   name: PREFIX,
-  slot: "MessageBlock",
+  slot: "SrOnlyHeading",
 })({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: 6,
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  border: 0,
 });
-
-const Heading = styled("h1", {
-  name: PREFIX,
-  slot: "Heading",
-  shouldForwardProp: omitTransientProp,
-})<{ $isDark: boolean }>(({ $isDark }) => ({
-  margin: 0,
-  fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)",
-  fontWeight: 800,
-  letterSpacing: "-0.02em",
-  color: $isDark ? "#f8fafc" : "#1c1917",
-  transition: "color 320ms ease",
-}));
-
-const SubtitleText = styled("p", {
-  name: PREFIX,
-  slot: "Subtitle",
-  shouldForwardProp: omitTransientProp,
-})<{ $isDark: boolean }>(({ $isDark }) => ({
-  margin: 0,
-  fontSize: "0.98rem",
-  lineHeight: 1.5,
-  color: $isDark ? "rgba(226, 232, 240, 0.8)" : "rgba(41, 37, 36, 0.78)",
-  transition: "color 320ms ease",
-}));
 
 const SolarToggleButton = styled("button", {
   name: PREFIX,
@@ -184,17 +165,21 @@ const HomeLink = styled(Link, {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
+  gap: 8,
   minWidth: 200,
-  padding: "10px 26px",
+  padding: "10px 24px",
   borderRadius: 9999,
   border: "1px solid #e1232e",
-  backgroundColor: $isDark ? "rgba(225, 35, 46, 0.14)" : "rgba(225, 35, 46, 0.08)",
+  backgroundColor: $isDark
+    ? "rgba(225, 35, 46, 0.14)"
+    : "rgba(225, 35, 46, 0.08)",
   color: $isDark ? "#ffffff" : "#991b1b",
   fontSize: "0.92rem",
   fontWeight: 600,
   letterSpacing: "0.14em",
   textDecoration: "none",
-  transition: "background-color 220ms ease, color 220ms ease, transform 220ms ease",
+  transition:
+    "background-color 220ms ease, color 220ms ease, transform 220ms ease",
   "&:hover": {
     backgroundColor: "#e1232e",
     color: "#ffffff",
@@ -212,7 +197,8 @@ const EarthShowcase = styled("div", {
   alignItems: "center",
   justifyContent: "center",
   width: "100%",
-  padding: theme.spacing(0.5, 2, 4),
+  padding: theme.spacing(0, 2, 2.5),
+  background: "transparent",
 }));
 
 const SolarSection = styled("div", {
@@ -271,18 +257,12 @@ function NotFoundHero({
 }: NotFoundHeroProps) {
   return (
     <TopHero>
+      <SrOnlyHeading>404 — Page not found</SrOnlyHeading>
       <TV />
 
-      <MessageBlock>
-        <Heading $isDark={isDarkText}>404 — Oh no!!</Heading>
-        <SubtitleText $isDark={isDarkText}>
-          You&rsquo;re either misspelling the URL or requesting a page
-          that&apos;s no longer here.
-        </SubtitleText>
-      </MessageBlock>
-
       <HomeLink href="/admin" $isDark={isDarkText}>
-        GO BACK HOME
+        <HomeIcon fontSize="small" aria-hidden="true" />
+        BACK TO HOME
       </HomeLink>
 
       <SolarSystemModeToggle
@@ -337,7 +317,7 @@ export function NotFoundUI() {
           </SolarSection>
         ) : (
           <EarthShowcase>
-            <Earth size={75} interactive realTimeUtc />
+            <EarthMoonSystem isDark={isDarkText} />
           </EarthShowcase>
         )}
       </ContentColumn>

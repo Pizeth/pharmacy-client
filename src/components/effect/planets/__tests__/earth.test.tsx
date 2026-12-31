@@ -5,6 +5,7 @@ import {
   PLANET_TEXTURE_URLS,
 } from "../celestialRenderer";
 import Earth, { EarthSvg } from "../earth";
+import EarthMoonSystem from "../EarthMoonSystem";
 import { createEarthWebGLRenderer } from "../earthRenderer";
 import { computeSvgLightingGeometry } from "../earthSvg";
 import Jupiter from "../jupiter";
@@ -660,6 +661,98 @@ describe("Earth and Solar System planets", () => {
     render(<SolarSystem />);
     expect(
       screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders transparent zoomable EarthMoonSystem at 1K speed with Moon focus and WebGL fallback", () => {
+    const renderedFrames: SolarSystemRenderParams[] = [];
+    const dispose = jest.fn();
+
+    mockedCreateSolarSystemWebGLRenderer.mockImplementation(
+      (_canvas, _onReady, options) => {
+        expect(options).toEqual({
+          scene: "earth-moon",
+          transparentBackground: true,
+        });
+        return {
+          render: (params: SolarSystemRenderParams) => {
+            renderedFrames.push(params);
+            return {
+              positions: new Map([
+                ["earth", [0, 0, 0] as const],
+                ["moon", [2.15, 0, 0] as const],
+              ]),
+              projectedBodies: [],
+            };
+          },
+          resize: jest.fn(),
+          dispose,
+        };
+      },
+    );
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = jest
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      });
+    const cancelSpy = jest
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => undefined);
+
+    const flushFrame = (timeMs: number) => {
+      const cb = rafCallbacks.shift();
+      if (cb) {
+        act(() => {
+          cb(timeMs);
+        });
+      }
+    };
+
+    try {
+      const { unmount } = render(<EarthMoonSystem isDark />);
+      flushFrame(100);
+      flushFrame(150);
+      expect(renderedFrames.length).toBeGreaterThanOrEqual(2);
+      // 1000x speed advances simEpochMs ~50s over a 50ms frame
+      const deltaEpochMs =
+        renderedFrames[1].simEpochMs - renderedFrames[0].simEpochMs;
+      expect(deltaEpochMs).toBeGreaterThan(20000);
+
+      const distBeforeZoom = renderedFrames[1].camera.distance;
+      fireEvent.click(
+        screen.getByRole("button", { name: "Zoom in Earth and Moon" }),
+      );
+      flushFrame(220);
+      expect(
+        renderedFrames[renderedFrames.length - 1].camera.distance,
+      ).toBeLessThan(distBeforeZoom);
+
+      fireEvent.click(screen.getByRole("button", { name: "Focus Moon" }));
+      flushFrame(290);
+      expect(renderedFrames[renderedFrames.length - 1].focusedId).toBe("moon");
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Reset Earth and Moon view" }),
+      );
+      flushFrame(360);
+      expect(renderedFrames[renderedFrames.length - 1].focusedId).toBe("earth");
+
+      unmount();
+      expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
+      rafSpy.mockRestore();
+      cancelSpy.mockRestore();
+    }
+
+    // Fallback renders Earth cleanly when WebGL is unavailable
+    mockedCreateSolarSystemWebGLRenderer.mockReturnValue(null);
+    mockedCreateEarthWebGLRenderer.mockReturnValue(null);
+    render(<EarthMoonSystem isDark={false} />);
+    expect(
+      screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
   });
 

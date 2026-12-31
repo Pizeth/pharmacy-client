@@ -161,10 +161,12 @@ describe("EclipseThemeToggle and 404 integration", () => {
 
     render(<NotFoundUI />);
 
-    expect(screen.getByText("404 — Oh no!!")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "GO BACK HOME" })).toBeInTheDocument();
+    expect(screen.queryByText("404 — Oh no!!")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "BACK TO HOME" }),
+    ).toBeInTheDocument();
 
-    // Default: Earth is shown below GO BACK HOME, Solar System is OFF
+    // Default: Earth/Moon is shown below BACK TO HOME, Solar System is OFF
     expect(
       screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();

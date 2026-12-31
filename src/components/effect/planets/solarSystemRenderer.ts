@@ -38,6 +38,15 @@ import {
   type WebGLContext,
 } from "./webglUtils";
 
+export type SolarSystemSceneMode = "full" | "earth-moon";
+
+export interface SolarSystemRendererOptions {
+  /** "full" renders all 10 bodies + sky; "earth-moon" renders Earth centered at origin with its orbiting Moon. */
+  scene?: SolarSystemSceneMode;
+  /** Clear canvas to transparent RGBA(0, 0, 0, 0) and omit internal skybox so page background shows through. */
+  transparentBackground?: boolean;
+}
+
 export interface SolarSystemRenderParams {
   camera: SolarCameraState;
   /** Simulated UTC epoch timestamp in milliseconds (starts at Date.now() at 1x real speed). */
@@ -49,6 +58,8 @@ export interface SolarSystemRenderParams {
   viewportWidth: number;
   viewportHeight: number;
   dpr: number;
+  /** Optional RGBA override for orbit path tint (useful for light/dark transparent scenes). */
+  orbitLineTint?: readonly [number, number, number, number];
 }
 
 export interface SolarSystemFrameResult {
@@ -394,9 +405,19 @@ interface OrbitRingGpu {
 export function createSolarSystemWebGLRenderer(
   canvas: HTMLCanvasElement,
   onAssetReady?: () => void,
+  options?: SolarSystemRendererOptions,
 ): SolarSystemWebGLController | null {
+  const sceneMode: SolarSystemSceneMode = options?.scene ?? "full";
+  const isEarthMoonOnly = sceneMode === "earth-moon";
+  const transparentBg = options?.transparentBackground ?? false;
+  const activeBodies = isEarthMoonOnly
+    ? SOLAR_SYSTEM_BODIES.filter(
+        (body) => body.id === "earth" || body.id === "moon",
+      )
+    : SOLAR_SYSTEM_BODIES;
+
   const contextOptions: WebGLContextAttributes = {
-    alpha: false,
+    alpha: transparentBg,
     antialias: true,
     depth: false,
     stencil: false,
@@ -471,9 +492,11 @@ export function createSolarSystemWebGLRenderer(
     gl,
     new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
   );
-  const starData = buildStarfieldData(1700);
+  const starData =
+    transparentBg || isEarthMoonOnly ? new Float32Array(0) : buildStarfieldData(1700);
   const starBuffer = createBufferWithData(gl, starData);
-  const beltData = buildAsteroidBeltData(850);
+  const beltData =
+    transparentBg || isEarthMoonOnly ? new Float32Array(0) : buildAsteroidBeltData(850);
   const beltBuffer = createBufferWithData(gl, beltData);
 
   if (!quadBuffer || !starBuffer || !beltBuffer) {
@@ -489,9 +512,10 @@ export function createSolarSystemWebGLRenderer(
 
   const orbitRings: OrbitRingGpu[] = [];
   const origin: Vec3 = [0, 0, 0];
-  for (const body of SOLAR_SYSTEM_BODIES) {
+  for (const body of activeBodies) {
     if (body.orbitRadius <= 0) continue;
-    const segments = body.parentId ? 72 : 160;
+    if (isEarthMoonOnly && body.id !== "moon") continue;
+    const segments = body.parentId ? 96 : 160;
     const ringVerts = computeOrbitRingVertices(body, origin, segments);
     const buffer = createBufferWithData(gl, ringVerts);
     if (buffer) {
@@ -561,12 +585,16 @@ export function createSolarSystemWebGLRenderer(
     lights: createPlaceholderTexture(gl, [0, 0, 0, 255]),
     oceanMask: createPlaceholderTexture(gl, [255, 255, 255, 255]),
   };
-  const bodyTextures = new Map<SolarSystemBodyId, WebGLTexture | null>([
-    ["sun", createPlaceholderTexture(gl, [255, 168, 42, 255])],
-    ["moon", createPlaceholderTexture(gl, [145, 145, 148, 255])],
-    ["mars", createPlaceholderTexture(gl, [186, 102, 66, 255])],
-    ["jupiter", createPlaceholderTexture(gl, [196, 162, 126, 255])],
-  ]);
+  const bodyTextures = new Map<SolarSystemBodyId, WebGLTexture | null>(
+    isEarthMoonOnly
+      ? [["moon", createPlaceholderTexture(gl, [145, 145, 148, 255])]]
+      : [
+          ["sun", createPlaceholderTexture(gl, [255, 168, 42, 255])],
+          ["moon", createPlaceholderTexture(gl, [145, 145, 148, 255])],
+          ["mars", createPlaceholderTexture(gl, [186, 102, 66, 255])],
+          ["jupiter", createPlaceholderTexture(gl, [196, 162, 126, 255])],
+        ],
+  );
   const bodyTextureReady = new Map<SolarSystemBodyId, boolean>([
     ["sun", false],
     ["mercury", true],
@@ -639,12 +667,15 @@ export function createSolarSystemWebGLRenderer(
     onError: noopError,
   });
 
-  const singleTexSpecs: readonly { id: SolarSystemBodyId; url: string }[] = [
-    { id: "sun", url: PLANET_TEXTURE_URLS.sun },
-    { id: "moon", url: PLANET_TEXTURE_URLS.moon },
-    { id: "mars", url: PLANET_TEXTURE_URLS.mars },
-    { id: "jupiter", url: PLANET_TEXTURE_URLS.jupiter },
-  ];
+  const singleTexSpecs: readonly { id: SolarSystemBodyId; url: string }[] =
+    isEarthMoonOnly
+      ? [{ id: "moon", url: PLANET_TEXTURE_URLS.moon }]
+      : [
+          { id: "sun", url: PLANET_TEXTURE_URLS.sun },
+          { id: "moon", url: PLANET_TEXTURE_URLS.moon },
+          { id: "mars", url: PLANET_TEXTURE_URLS.mars },
+          { id: "jupiter", url: PLANET_TEXTURE_URLS.jupiter },
+        ];
 
   for (const spec of singleTexSpecs) {
     uploadEquirectTexture({
@@ -663,7 +694,11 @@ export function createSolarSystemWebGLRenderer(
 
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.clearColor(0.008, 0.014, 0.032, 1.0);
+  if (transparentBg) {
+    gl.clearColor(0, 0, 0, 0);
+  } else {
+    gl.clearColor(0.008, 0.014, 0.032, 1.0);
+  }
 
   const resize = (width: number, height: number) => {
     if (disposed) return;
@@ -708,6 +743,7 @@ export function createSolarSystemWebGLRenderer(
     positions: Map<SolarSystemBodyId, Vec3>,
     focusedId: SolarSystemFocusId,
     hoveredId: SolarSystemBodyId | null,
+    tintOverride?: readonly [number, number, number, number],
   ) => {
     gl.useProgram(lineProgram);
     gl.uniformMatrix4fv(lineLoc.uViewProj, false, viewProj);
@@ -716,24 +752,19 @@ export function createSolarSystemWebGLRenderer(
       const offset = ring.parentId
         ? (positions.get(ring.parentId) ?? origin)
         : origin;
+      const color = tintOverride ?? ring.baseColor;
       const isHighlighted =
         focusedId === ring.bodyId || hoveredId === ring.bodyId;
       const alpha = isHighlighted
-        ? Math.min(0.88, ring.baseColor[3] * 2.5)
-        : ring.baseColor[3];
+        ? Math.min(0.88, color[3] * 2.2)
+        : color[3];
       gl.bindBuffer(gl.ARRAY_BUFFER, ring.buffer);
       if (lineLoc.aWorldPos >= 0) {
         gl.enableVertexAttribArray(lineLoc.aWorldPos);
         gl.vertexAttribPointer(lineLoc.aWorldPos, 3, gl.FLOAT, false, 0, 0);
       }
       gl.uniform3f(lineLoc.uOffset, offset[0], offset[1], offset[2]);
-      gl.uniform4f(
-        lineLoc.uColor,
-        ring.baseColor[0],
-        ring.baseColor[1],
-        ring.baseColor[2],
-        alpha,
-      );
+      gl.uniform4f(lineLoc.uColor, color[0], color[1], color[2], alpha);
       gl.drawArrays(gl.LINE_LOOP, 0, ring.vertexCount);
     }
 
@@ -750,19 +781,29 @@ export function createSolarSystemWebGLRenderer(
 
   const render = (params: SolarSystemRenderParams): SolarSystemFrameResult => {
     const j2000ElapsedSec = (params.simEpochMs - J2000_EPOCH_MS) / 1000;
-    const positions = computeSolarSystemPositions(j2000ElapsedSec);
+    const rawPositions = computeSolarSystemPositions(j2000ElapsedSec);
+    let positions = rawPositions;
+    if (isEarthMoonOnly) {
+      const rawEarth = rawPositions.get("earth") ?? origin;
+      const rawMoon = rawPositions.get("moon") ?? [2.15, 0, 0];
+      positions = new Map<SolarSystemBodyId, Vec3>([
+        ["earth", origin],
+        [
+          "moon",
+          [
+            rawMoon[0] - rawEarth[0],
+            rawMoon[1] - rawEarth[1],
+            rawMoon[2] - rawEarth[2],
+          ],
+        ],
+        ["sun", [-rawEarth[0], -rawEarth[1], -rawEarth[2]]],
+      ]);
+    }
     if (disposed || canvas.width < 2 || canvas.height < 2) {
       return { positions, projectedBodies: [] };
     }
 
     const aspect = params.viewportWidth / Math.max(params.viewportHeight, 1);
-    const skyViewProj = buildViewProjMatrix(
-      params.camera,
-      aspect,
-      0.5,
-      900,
-      true,
-    );
     const worldViewProj = buildViewProjMatrix(
       params.camera,
       aspect,
@@ -774,27 +815,38 @@ export function createSolarSystemWebGLRenderer(
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // 1. Deep-space starfield & Milky Way band (at infinity)
-    drawPointCloud(
-      starBuffer,
-      starData.length / 7,
-      skyViewProj,
-      params.dpr,
-      params.realTimeSec,
-      0,
-    );
+    if (!transparentBg && !isEarthMoonOnly) {
+      const skyViewProj = buildViewProjMatrix(
+        params.camera,
+        aspect,
+        0.5,
+        900,
+        true,
+      );
 
-    // 2. Main Asteroid Belt dust ring (~4.6-year real average orbital period)
-    const beltOrbitalAngle =
-      (j2000ElapsedSec * (TWO_PI / (4.6 * 365.25 * SECONDS_PER_DAY))) % TWO_PI;
-    drawPointCloud(
-      beltBuffer,
-      beltData.length / 7,
-      worldViewProj,
-      params.dpr,
-      params.realTimeSec,
-      beltOrbitalAngle,
-    );
+      // 1. Deep-space starfield & Milky Way band (at infinity)
+      drawPointCloud(
+        starBuffer,
+        starData.length / 7,
+        skyViewProj,
+        params.dpr,
+        params.realTimeSec,
+        0,
+      );
+
+      // 2. Main Asteroid Belt dust ring (~4.6-year real average orbital period)
+      const beltOrbitalAngle =
+        (j2000ElapsedSec * (TWO_PI / (4.6 * 365.25 * SECONDS_PER_DAY))) %
+        TWO_PI;
+      drawPointCloud(
+        beltBuffer,
+        beltData.length / 7,
+        worldViewProj,
+        params.dpr,
+        params.realTimeSec,
+        beltOrbitalAngle,
+      );
+    }
 
     // 3. 3D orbital paths
     if (params.showOrbits) {
@@ -803,12 +855,13 @@ export function createSolarSystemWebGLRenderer(
         positions,
         params.focusedId,
         params.hoveredId,
+        params.orbitLineTint,
       );
     }
 
-    // 4. Project all 10 active WebGL bodies & depth-sort farthest-to-nearest
+    // 4. Project active WebGL bodies & depth-sort farthest-to-nearest
     const projected: BodyQuadProjection[] = [];
-    for (const body of SOLAR_SYSTEM_BODIES) {
+    for (const body of activeBodies) {
       const worldPos = positions.get(body.id) ?? origin;
       const quad = computeBodyQuadBounds(
         worldPos,

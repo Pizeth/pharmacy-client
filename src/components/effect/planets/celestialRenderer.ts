@@ -906,7 +906,10 @@ void main() {
   }
 
   float planetRadius = (uBodyKind == 0) ? 0.68 : 0.855;
-  float oblate = (uBodyKind == 3) ? 0.935 : ((uBodyKind == 8) ? 0.983 : 1.0);
+  float baseOblate = (uBodyKind == 3) ? 0.935 : ((uBodyKind == 8) ? 0.983 : 1.0);
+  float cosPitch = cos(uPitch);
+  float sinPitch = sin(uPitch);
+  float oblate = sqrt(baseOblate * baseOblate * cosPitch * cosPitch + sinPitch * sinPitch);
 
   mat3 viewToPlanet = rotX(uPitch) * rotZ(-uAxialTilt);
   mat3 planetToView = transpose(viewToPlanet);
@@ -961,9 +964,7 @@ void main() {
   vec3 pLocal = normalize(rotX(uPitch) * vec3(spClamped.x, spClamped.y, max(zEllip, 1e-4)));
 
   float driftOffset = 0.0;
-  if (uBodyKind == 3) {
-    driftOffset = sin(pLocal.y * 14.0) * uTime * 0.008;
-  } else if (uBodyKind == 0) {
+  if (uBodyKind == 0) {
     driftOffset = (1.0 - 0.28 * pLocal.y * pLocal.y) * uTime * 0.014;
   }
   vec2 uv = dirToEquirectUV(pLocal, uRotation + driftOffset);
@@ -1152,7 +1153,10 @@ void main() {
   }
 
   float planetRadius = (uBodyKind == 0) ? 0.68 : 0.855;
-  float oblate = (uBodyKind == 3) ? 0.935 : ((uBodyKind == 8) ? 0.983 : 1.0);
+  float baseOblate = (uBodyKind == 3) ? 0.935 : ((uBodyKind == 8) ? 0.983 : 1.0);
+  float cosPitch = cos(uPitch);
+  float sinPitch = sin(uPitch);
+  float oblate = sqrt(baseOblate * baseOblate * cosPitch * cosPitch + sinPitch * sinPitch);
   vec2 pRolled = (rotZ(-uAxialTilt) * vec3(p, 0.0)).xy;
   vec2 spEllip = vec2(pRolled.x, pRolled.y / oblate) / planetRadius;
   float rEllip = length(spEllip);
