@@ -41,6 +41,7 @@ it("keeps pending uploads separate across accounts", async () => {
   const file = new File([validPng()], "avatar.png", { type: "image/png" });
   await storeSignupAvatar("42", file);
   await storeSignupAvatar("43", file);
+  expect(await readSignupAvatar("43")).toMatchObject({ size: file.size });
   clearSignupAvatar("43");
   expect(await readSignupAvatar("42")).toMatchObject({ size: file.size });
   expect(await readSignupAvatar("43")).toBeNull();

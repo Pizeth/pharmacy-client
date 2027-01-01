@@ -42,6 +42,10 @@ export function readSignupAvatar(userId: string | number): Promise<File | null> 
   if (!draft) return Promise.resolve(null);
   return decodeDraft(draft.data).then(() => true).catch(() => false).then(decoded => {
     if (localStorage.getItem(draftKey(userId)) !== draft.raw) return null;
+    if (draft.expires <= Date.now()) {
+      clearSignupAvatar(userId);
+      return null;
+    }
     if (decoded) return draft.file;
     clearSignupAvatar(userId);
     return null;
