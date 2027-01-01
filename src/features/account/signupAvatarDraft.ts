@@ -2,6 +2,11 @@ import { isValidAvatar } from "./avatarImage";
 
 const draftKey = (userId: string | number) => `razeth.signupAvatar:${userId}`;
 const lifetime = 24 * 60 * 60 * 1000;
+const hasImageSignature = (bytes: Uint8Array, type: string) => {
+  if (type === "image/png") return bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, index) => bytes[index] === value);
+  if (type === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return type === "image/webp" && bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+};
 
 export async function storeSignupAvatar(userId: string | number, file: File): Promise<boolean> {
   if (!isValidAvatar(file)) return false;
@@ -48,6 +53,10 @@ export function readSignupAvatar(userId: string | number): File | null {
       return null;
     }
     const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+    if (!hasImageSignature(bytes, match[1])) {
+      clearSignupAvatar(userId);
+      return null;
+    }
     const file = new File([bytes], "Registration avatar", { type: match[1] });
     if (isValidAvatar(file)) return file;
     clearSignupAvatar(userId);
