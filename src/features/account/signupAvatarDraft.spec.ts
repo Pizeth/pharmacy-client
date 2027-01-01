@@ -1,15 +1,16 @@
 import { clearSignupAvatar, readSignupAvatar, storeSignupAvatar } from "./signupAvatarDraft";
 
-const decode = jest.fn();
-const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "decode");
+import { decodeDraft } from "./avatarImage";
+
+jest.mock("./avatarImage", () => ({
+  ...jest.requireActual("./avatarImage"),
+  decodeDraft: jest.fn(),
+}));
+
+const decode = jest.mocked(decodeDraft);
 beforeEach(() => {
   localStorage.clear();
-  decode.mockReset().mockResolvedValue(null);
-  Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: decode });
-});
-afterEach(() => {
-  if (original) Object.defineProperty(HTMLImageElement.prototype, "decode", original);
-  else Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  decode.mockReset().mockImplementation(() => Promise.resolve());
 });
 
 it("retains an uploaded registration avatar only for the created account", async () => {
@@ -28,6 +29,7 @@ it("rejects unsupported files and expires stored drafts", async () => {
   const clock = jest.spyOn(Date, "now").mockReturnValue(0);
   try {
     expect(await storeSignupAvatar("42", new File([new Uint8Array([0x52, 0x49, 0x46, 0x46, 8, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0])], "avatar.webp", { type: "image/webp" }))).toBe(true);
+    expect(await readSignupAvatar("42")).not.toBeNull();
     clock.mockReturnValue(24 * 60 * 60 * 1000);
     expect(await readSignupAvatar("42")).toBeNull();
   } finally {

@@ -134,6 +134,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     upload.current = null;
   }, []);
   const avatarChosen = useRef(false);
+  const [draftChecked, setDraftChecked] = useState(false);
   const { file, preview, setFile } = useAvatarFile();
   const [generated, setGenerated] = useState<{ style: AvatarStyle; url: string } | null>(null);
   const [urlInput, setUrlInput] = useState("");
@@ -143,13 +144,15 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
     if (!afterSignup || image || avatarChosen.current) return;
     let active = true;
     readSignupAvatar(user.id).then(draft => {
-      if (!active || !draft || avatarChosen.current) return;
+      if (!active) return;
+      setDraftChecked(true);
+      if (!draft || avatarChosen.current) return;
       avatarChosen.current = true;
       setFile(draft);
     }).catch(() => undefined);
     return () => { active = false; };
   }, [afterSignup, image, user.id, setFile]);
-  useSignupGravatar(afterSignup && !image ? user.email : undefined, avatarChosen, setFile);
+  useSignupGravatar(afterSignup && draftChecked && !image ? user.email : undefined, avatarChosen, setFile);
 
   async function saveAvatar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

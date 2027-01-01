@@ -1,18 +1,12 @@
-import { isValidAvatar } from "./avatarImage";
+import { decodeDraft, isValidAvatar } from "./avatarImage";
 
 const draftKey = (userId: string | number) => `razeth.signupAvatar:${userId}`;
 const lifetime = 24 * 60 * 60 * 1000;
 const hasImageSignature = (bytes: Uint8Array, type: string) => {
   if (type === "image/png") return bytes.length >= 24 && String.fromCharCode(...bytes.slice(0, 8)) === "\x89PNG\r\n\x1a\n" && String.fromCharCode(...bytes.slice(12, 16)) === "IHDR";
-  if (type === "image/jpeg") return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  if (type === "image/jpeg") return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   return type === "image/webp" && bytes.length >= 16 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) <= bytes.length - 8;
 };
-
-async function decodeDraft(data: string) {
-  const image = new Image();
-  image.src = data;
-  await image.decode();
-}
 
 export async function storeSignupAvatar(userId: string | number, file: File): Promise<boolean> {
   if (!isValidAvatar(file)) return false;
@@ -43,7 +37,11 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
   }
 }
 
-export async function readSignupAvatar(userId: string | number): Promise<File | null> {
+export function readSignupAvatar(userId: string | number): Promise<File | null> {
+  return restoreDraft(userId).catch(() => null);
+}
+
+async function restoreDraft(userId: string | number): Promise<File | null> {
   try {
     const raw = localStorage.getItem(draftKey(userId));
     if (raw === null) return null;

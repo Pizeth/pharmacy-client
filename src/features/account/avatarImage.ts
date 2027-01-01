@@ -32,3 +32,9 @@ export async function fetchAvatar(url: string, signal: AbortSignal) {
   }
   return new File(chunks, "avatar", { type });
 }
+
+export async function decodeDraft(data: string) {
+  const image = new Image();
+  image.src = data;
+  await image.decode();
+}
