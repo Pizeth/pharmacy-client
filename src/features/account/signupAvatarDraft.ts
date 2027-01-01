@@ -3,9 +3,9 @@ import { isValidAvatar } from "./avatarImage";
 const draftKey = (userId: string | number) => `razeth.signupAvatar:${userId}`;
 const lifetime = 24 * 60 * 60 * 1000;
 const hasImageSignature = (bytes: Uint8Array, type: string) => {
-  if (type === "image/png") return String.fromCharCode(...bytes.slice(0, 8)) === "\x89PNG\r\n\x1a\n";
-  if (type === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  return type === "image/webp" && bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (type === "image/png") return bytes.length >= 24 && String.fromCharCode(...bytes.slice(0, 8)) === "\x89PNG\r\n\x1a\n" && String.fromCharCode(...bytes.slice(12, 16)) === "IHDR";
+  if (type === "image/jpeg") return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  return type === "image/webp" && bytes.length >= 16 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) <= bytes.length - 8;
 };
 
 export async function storeSignupAvatar(userId: string | number, file: File): Promise<boolean> {
@@ -17,6 +17,8 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
       reader.onerror = () => { reject(new Error("Could not read avatar", { cause: reader.error })); };
       reader.readAsDataURL(file);
     });
+    const encoded = data.split(",", 2)[1];
+    if (!encoded || !hasImageSignature(Uint8Array.from(atob(encoded), char => char.charCodeAt(0)), file.type)) return false;
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith("razeth.signupAvatar:")) continue;
       let draft: { expires?: number } | null = null;

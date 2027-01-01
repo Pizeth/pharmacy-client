@@ -183,7 +183,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
         }
         if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return fallback;
         const avatar = result.data.image;
-        if (!avatar || avatar === saved.base || avatar === user.image || avatar === image) return fallback;
+        if (!avatar || avatar === user.image || avatar === image || (avatar === saved.base && saved.base === user.image)) return fallback;
         setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
         return { image: avatar, confirmed: true };
       };
