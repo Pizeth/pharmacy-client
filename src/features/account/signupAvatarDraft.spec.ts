@@ -75,3 +75,19 @@ it("rejects undecodable images on both storage and restoration", async () => {
   expect(localStorage.getItem(key)).toBeNull();
   expect(await storeSignupAvatar("42", file)).toBe(false);
 });
+
+it("discards a draft that expires during decoding", async () => {
+  const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+  try {
+    const file = new File([validPng()], "avatar.png", { type: "image/png" });
+    expect(await storeSignupAvatar("42", file)).toBe(true);
+    decode.mockImplementationOnce(() => {
+      clock.mockReturnValue(24 * 60 * 60 * 1000);
+      return Promise.resolve();
+    });
+    expect(await readSignupAvatar("42")).toBeNull();
+    expect(localStorage.getItem("razeth.signupAvatar:42")).toBeNull();
+  } finally {
+    clock.mockRestore();
+  }
+});
