@@ -153,7 +153,7 @@ describe("EclipseThemeToggle and 404 integration", () => {
     expect(onChange).toHaveBeenCalledTimes(3);
   });
 
-  it("keeps Eclipse mode independent of Solar System and swaps 75% Earth with SolarSystem via separate toggle", () => {
+  it("supports 3-way mode switch (Default standalone Earth + Reset, fullscreen Moon Orbit, fullscreen Solar System) independently of Eclipse mode", () => {
     mockedCreateEarthWebGLRenderer.mockReturnValue(null);
     mockedCreateCelestialWebGLRenderer.mockReturnValue(null);
     mockedCreateSolarSystemWebGLRenderer.mockReturnValue(null);
@@ -161,20 +161,38 @@ describe("EclipseThemeToggle and 404 integration", () => {
 
     render(<NotFoundUI />);
 
+    // Default mode: no "404 — Oh no!!" heading, subtitle IS shown, BACK TO HOME at top-left, standalone Earth + Reset button
     expect(screen.queryByText("404 — Oh no!!")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "You’re either misspelling the URL or requesting a page that's no longer here.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "BACK TO HOME" }),
     ).toBeInTheDocument();
-
-    // Default: Earth/Moon is shown below BACK TO HOME, Solar System is OFF
     expect(
       screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("img", { name: "Interactive 3D Solar System overview" }),
+      screen.getByRole("button", { name: "Reset Earth position and angle" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", {
+        name: "Interactive 3D Solar System overview",
+      }),
     ).not.toBeInTheDocument();
 
-    // Toggling Eclipse dark/daylight does NOT hide Earth
+    const defaultRadio = screen.getByRole("radio", { name: "Default" });
+    const moonOrbitRadio = screen.getByRole("radio", { name: "Moon Orbit" });
+    const solarSystemRadio = screen.getByRole("radio", {
+      name: "Solar System",
+    });
+    expect(defaultRadio).toHaveAttribute("aria-checked", "true");
+    expect(moonOrbitRadio).toHaveAttribute("aria-checked", "false");
+    expect(solarSystemRadio).toHaveAttribute("aria-checked", "false");
+
+    // Toggling Eclipse dark/daylight does NOT switch planetary mode
     const eclipseToggle = screen.getByRole("switch", {
       name: "Toggle 404 eclipse dark mode",
     });
@@ -186,28 +204,48 @@ describe("EclipseThemeToggle and 404 integration", () => {
       screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
 
-    // Separate Solar System toggle hides Earth and mounts SolarSystem
-    const solarToggle = screen.getByRole("switch", {
-      name: "Toggle 3D Solar System view",
-    });
-    expect(solarToggle).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(solarToggle);
-    expect(solarToggle).toHaveAttribute("aria-checked", "true");
+    // Switching to Moon Orbit hides subtitle & Reset Earth button and shows Moon Orbit full-screen
+    fireEvent.click(moonOrbitRadio);
     expect(
-      screen.queryByRole("img", { name: "Rotating planet Earth" }),
+      screen.getByRole("radio", { name: "Moon Orbit" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.queryByText(
+        "You’re either misspelling the URL or requesting a page that's no longer here.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reset Earth position and angle" }),
+    ).not.toBeInTheDocument();
+
+    // Switching to Solar System hides TV & subtitle and mounts full-screen SolarSystem
+    fireEvent.click(screen.getByRole("radio", { name: "Solar System" }));
+    expect(
+      screen.getByRole("radio", { name: "Solar System" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.queryByText(
+        "You’re either misspelling the URL or requesting a page that's no longer here.",
+      ),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
     ).toBeInTheDocument();
 
-    // Toggling Solar System back OFF brings Earth back
-    fireEvent.click(solarToggle);
-    expect(solarToggle).toHaveAttribute("aria-checked", "false");
+    // Switching back to Default restores subtitle, standalone Earth, and Reset button
+    fireEvent.click(screen.getByRole("radio", { name: "Default" }));
     expect(
-      screen.getByRole("img", { name: "Rotating planet Earth" }),
+      screen.getByText(
+        "You’re either misspelling the URL or requesting a page that's no longer here.",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("img", { name: "Interactive 3D Solar System overview" }),
+      screen.getByRole("button", { name: "Reset Earth position and angle" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", {
+        name: "Interactive 3D Solar System overview",
+      }),
     ).not.toBeInTheDocument();
   });
 });

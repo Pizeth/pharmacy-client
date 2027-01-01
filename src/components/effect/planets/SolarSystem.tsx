@@ -68,40 +68,49 @@ const classes = {
   fallbackCard: `${PREFIX}-fallbackCard`,
 };
 
+const omitTransientProp = (prop: PropertyKey): boolean =>
+  typeof prop !== "string" || !prop.startsWith("$");
+
 const Root = styled("section", {
   name: PREFIX,
   slot: "Root",
-})(({ theme }) => ({
+  shouldForwardProp: omitTransientProp,
+})<{ $fullScreen?: boolean }>(({ theme, $fullScreen }) => ({
   position: "relative",
-  width: "100%",
-  maxWidth: 1600,
-  margin: "0 auto",
-  padding: theme.spacing(1.5, 2, 3),
+  width: $fullScreen ? "100vw" : "100%",
+  maxWidth: $fullScreen ? "none" : 1600,
+  height: $fullScreen ? "100dvh" : "auto",
+  minHeight: $fullScreen ? "100vh" : undefined,
+  margin: $fullScreen ? 0 : "0 auto",
+  padding: $fullScreen ? 0 : theme.spacing(1.5, 2, 3),
   boxSizing: "border-box",
 }));
 
 const Stage = styled("div", {
   name: PREFIX,
   slot: "Stage",
-})({
+  shouldForwardProp: omitTransientProp,
+})<{ $fullScreen?: boolean }>(({ $fullScreen }) => ({
   position: "relative",
   width: "100%",
-  height: "min(84vh, 860px)",
-  minHeight: 520,
-  borderRadius: 20,
+  height: $fullScreen ? "100%" : "min(84vh, 860px)",
+  minHeight: $fullScreen ? "100dvh" : 520,
+  borderRadius: $fullScreen ? 0 : 20,
   overflow: "hidden",
-  border: "1px solid rgba(148, 163, 184, 0.24)",
+  border: $fullScreen ? "none" : "1px solid rgba(148, 163, 184, 0.24)",
   background:
     "radial-gradient(circle at 50% 45%, #071024 0%, #030712 65%, #02040a 100%)",
-  boxShadow: "0 24px 64px rgba(0, 0, 0, 0.65)",
+  boxShadow: $fullScreen ? "none" : "0 24px 64px rgba(0, 0, 0, 0.65)",
   touchAction: "none",
   userSelect: "none",
   outline: "none",
   "&:focus-visible": {
     borderColor: "rgba(56, 189, 248, 0.72)",
-    boxShadow: "0 0 0 2px rgba(56, 189, 248, 0.35), 0 24px 64px rgba(0, 0, 0, 0.65)",
+    boxShadow: $fullScreen
+      ? "inset 0 0 0 2px rgba(56, 189, 248, 0.45)"
+      : "0 0 0 2px rgba(56, 189, 248, 0.35), 0 24px 64px rgba(0, 0, 0, 0.65)",
   },
-});
+}));
 
 const WebGLCanvas = styled("canvas", {
   name: PREFIX,
@@ -115,9 +124,10 @@ const WebGLCanvas = styled("canvas", {
 const TopHud = styled("div", {
   name: PREFIX,
   slot: "TopHud",
-})(({ theme }) => ({
+  shouldForwardProp: omitTransientProp,
+})<{ $fullScreen?: boolean }>(({ theme, $fullScreen }) => ({
   position: "absolute",
-  top: theme.spacing(1.75),
+  top: $fullScreen ? 78 : theme.spacing(1.75),
   left: theme.spacing(1.75),
   right: theme.spacing(1.75),
   zIndex: 4,
@@ -132,6 +142,13 @@ const TopHud = styled("div", {
   border: "1px solid rgba(148, 163, 184, 0.22)",
   backdropFilter: "blur(12px)",
   pointerEvents: "auto",
+  ...($fullScreen
+    ? {
+        [theme.breakpoints.down("sm")]: {
+          top: 112,
+        },
+      }
+    : {}),
 }));
 
 const TitleGroup = styled("div", {
@@ -173,9 +190,6 @@ const Subtitle = styled("p", {
   fontSize: "0.75rem",
   color: "rgba(203, 213, 225, 0.8)",
 });
-
-const omitTransientProp = (prop: PropertyKey): boolean =>
-  typeof prop !== "string" || !prop.startsWith("$");
 
 const Badge = styled("span", {
   name: PREFIX,
@@ -410,6 +424,8 @@ const FallbackCard = styled("button", {
 export interface SolarSystemProps {
   className?: string;
   initialFocus?: SolarSystemFocusId;
+  /** Fill 100% of the viewport edge-to-edge while keeping HUD clear of fixed top navigation. */
+  fullScreen?: boolean;
 }
 
 interface TopHudProps {
@@ -420,6 +436,7 @@ interface TopHudProps {
   utcClockRef: React.RefObject<HTMLSpanElement | null>;
   showOrbits: boolean;
   showLabels: boolean;
+  fullScreen: boolean;
   onTogglePause: () => void;
   onCycleSpeed: () => void;
   onToggleOrbits: () => void;
@@ -437,6 +454,7 @@ function SolarSystemTopBar({
   utcClockRef,
   showOrbits,
   showLabels,
+  fullScreen,
   onTogglePause,
   onCycleSpeed,
   onToggleOrbits,
@@ -455,7 +473,7 @@ function SolarSystemTopBar({
   const accent = focusedBody ? focusedBody.accentColor : "#38bdf8";
 
   return (
-    <TopHud className={classes.topHud}>
+    <TopHud className={classes.topHud} $fullScreen={fullScreen}>
       <TitleGroup className={classes.titleGroup}>
         <TitleRow className={classes.titleRow}>
           <Title className={classes.title}>{heading}</Title>
@@ -708,6 +726,7 @@ function getSpeedPreset(index: number): SpeedPreset {
 function SolarSystem({
   className,
   initialFocus = "overview",
+  fullScreen = false,
 }: SolarSystemProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -740,6 +759,7 @@ function SolarSystem({
     showOrbits,
     showLabels,
     focusedId,
+    fullScreen,
   });
 
   const simRef = useRef({
@@ -776,9 +796,17 @@ function SolarSystem({
       showOrbits,
       showLabels,
       focusedId,
+      fullScreen,
     };
     scheduleFrameRef.current();
-  }, [effectivePaused, speedMultiplier, showOrbits, showLabels, focusedId]);
+  }, [
+    effectivePaused,
+    speedMultiplier,
+    showOrbits,
+    showLabels,
+    focusedId,
+    fullScreen,
+  ]);
 
   const getMinZoom = useCallback((focus: SolarSystemFocusId): number => {
     if (focus === "overview") return MIN_OVERVIEW_DISTANCE;
@@ -880,10 +908,11 @@ function SolarSystem({
         const yOffset = Math.min(proj.bodyRadiusPx + 12, 92);
         const tx = Math.round(proj.screenX);
         const ty = Math.round(proj.screenY + yOffset);
+        const topBound = uiRef.current.fullScreen ? 148 : 74;
         const inBounds =
           tx > 28 &&
           tx < viewportWidth - 28 &&
-          ty > 74 &&
+          ty > topBound &&
           ty < viewportHeight - 86;
         if (!inBounds) {
           el.style.opacity = "0";
@@ -1274,11 +1303,13 @@ function SolarSystem({
   return (
     <Root
       className={className ? `${classes.root} ${className}` : classes.root}
+      $fullScreen={fullScreen}
       aria-label="Interactive 3D Solar System"
     >
       <Stage
         ref={stageRef}
         className={classes.stage}
+        $fullScreen={fullScreen}
         tabIndex={0}
         style={{ cursor: cursorMode }}
         onPointerDown={handlePointerDown}
@@ -1295,6 +1326,7 @@ function SolarSystem({
           utcClockRef={utcClockRef}
           showOrbits={showOrbits}
           showLabels={showLabels}
+          fullScreen={fullScreen}
           onTogglePause={() => {
             setPaused((prev) => !prev);
           }}

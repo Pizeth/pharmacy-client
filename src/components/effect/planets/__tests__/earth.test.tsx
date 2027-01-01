@@ -218,6 +218,18 @@ describe("Earth and Solar System planets", () => {
       rotBeforeDrag,
     );
 
+    // Incrementing resetToken restores Earth back to its default position and angle
+    rerender(<Earth size={80} interactive paused resetToken={1} />);
+    rafCallbacks.shift()?.(performance.now() + 1020);
+    expect(renderMock.mock.calls.at(-1)?.[0].rotationRad).toBeCloseTo(
+      (-22 * Math.PI) / 180,
+      3,
+    );
+    expect(renderMock.mock.calls.at(-1)?.[0].pitchRad).toBeCloseTo(
+      (10 * Math.PI) / 180,
+      3,
+    );
+
     // Leave a pending RAF queued before context lost so cancelAnimationFrame is exercised
     rerender(<Earth size={80} interactive paused={false} />);
     texturesLoaded = false;

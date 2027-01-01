@@ -52,6 +52,8 @@ export interface EarthProps {
   paused?: boolean;
   /** Optional pointer drag to spin the globe interactively (WebGL mode). */
   interactive?: boolean;
+  /** Increment this counter to smoothly snap Earth back to its default starting longitude and tilt angle. */
+  resetToken?: number;
   /** Rendering engine preference: "auto" or "webgl" uses WebGL with SVG fallback if unavailable. */
   renderer?: "auto" | "webgl" | "svg";
   className?: string;
@@ -119,6 +121,7 @@ function Earth({
   realTimeUtc = false,
   paused = false,
   interactive = false,
+  resetToken = 0,
   renderer = "auto",
   className,
 }: EarthProps) {
@@ -174,6 +177,28 @@ function Earth({
     stateRef.current.cloudRotationRad = -(initialLongitude - 14) * DEG_TO_RAD;
     scheduleFrameRef.current();
   }, [initialLongitude, realTimeUtc]);
+
+  // Reset manual drag rotation, pitch, and coasting inertia back to default position & angle
+  const prevResetTokenRef = useRef(resetToken);
+  useEffect(() => {
+    if (prevResetTokenRef.current === resetToken) return;
+    prevResetTokenRef.current = resetToken;
+    if (realTimeUtc) {
+      const view = computeRealTimeEarthView(Date.now(), axialTilt, viewerPitch);
+      configRef.current.sunDirection = view.sunDirection;
+      stateRef.current.rotationRad = -view.initialLongitudeDeg * DEG_TO_RAD;
+      stateRef.current.cloudRotationRad =
+        -(view.initialLongitudeDeg - 14) * DEG_TO_RAD;
+    } else {
+      stateRef.current.rotationRad = -initialLongitude * DEG_TO_RAD;
+      stateRef.current.cloudRotationRad = -(initialLongitude - 14) * DEG_TO_RAD;
+    }
+    stateRef.current.pitchOffsetRad = 0;
+    stateRef.current.velLon = 0;
+    stateRef.current.velPitch = 0;
+    stateRef.current.dragActive = false;
+    scheduleFrameRef.current();
+  }, [resetToken, realTimeUtc, axialTilt, viewerPitch, initialLongitude]);
 
   useEffect(() => {
     configRef.current = {

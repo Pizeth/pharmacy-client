@@ -52,23 +52,27 @@ const omitTransientProp = (prop: PropertyKey): boolean =>
 const Root = styled("section", {
   name: PREFIX,
   slot: "Root",
-})({
+  shouldForwardProp: omitTransientProp,
+})<{ $fullScreen?: boolean }>(({ $fullScreen }) => ({
   position: "relative",
-  width: "100%",
-  maxWidth: 1120,
-  margin: "0 auto",
+  width: $fullScreen ? "100vw" : "100%",
+  maxWidth: $fullScreen ? "none" : 1120,
+  height: $fullScreen ? "100dvh" : "auto",
+  minHeight: $fullScreen ? "100vh" : undefined,
+  margin: $fullScreen ? 0 : "0 auto",
   background: "transparent",
   boxSizing: "border-box",
-});
+}));
 
 const Stage = styled("div", {
   name: PREFIX,
   slot: "Stage",
-})({
+  shouldForwardProp: omitTransientProp,
+})<{ $fullScreen?: boolean }>(({ $fullScreen }) => ({
   position: "relative",
   width: "100%",
-  height: "min(68vh, 640px)",
-  minHeight: 380,
+  height: $fullScreen ? "100%" : "min(68vh, 640px)",
+  minHeight: $fullScreen ? "100dvh" : 380,
   background: "transparent",
   touchAction: "none",
   userSelect: "none",
@@ -76,9 +80,9 @@ const Stage = styled("div", {
   "&:focus-visible": {
     outline: "2px solid rgba(56, 189, 248, 0.55)",
     outlineOffset: -2,
-    borderRadius: 16,
+    borderRadius: $fullScreen ? 0 : 16,
   },
-});
+}));
 
 const TransparentCanvas = styled("canvas", {
   name: PREFIX,
@@ -95,7 +99,7 @@ const BottomControls = styled("div", {
   slot: "BottomControls",
 })({
   position: "absolute",
-  bottom: 10,
+  bottom: 18,
   left: "50%",
   transform: "translateX(-50%)",
   zIndex: 4,
@@ -294,12 +298,15 @@ export interface EarthMoonSystemProps {
   isDark?: boolean;
   /** Simulation speed multiplier (default 1000x so Earth completes 1 rotation in ~86s). */
   speedMultiplier?: number;
+  /** Expand canvas edge-to-edge to fill 100% of the viewport while remaining transparent. */
+  fullScreen?: boolean;
   className?: string;
 }
 
 function EarthMoonSystem({
   isDark = true,
   speedMultiplier = EARTH_MOON_SPEED_MULTIPLIER,
+  fullScreen = false,
   className,
 }: EarthMoonSystemProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -801,9 +808,14 @@ function EarthMoonSystem({
   }
 
   return (
-    <Root className={className} aria-label="Interactive 3D Earth and Moon">
+    <Root
+      className={className}
+      $fullScreen={fullScreen}
+      aria-label="Interactive 3D Earth and Moon"
+    >
       <Stage
         ref={stageRef}
+        $fullScreen={fullScreen}
         tabIndex={0}
         style={{ cursor: cursorMode }}
         onPointerDown={handlePointerDown}
