@@ -141,10 +141,13 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const hasUrlInput = urlInput.trim().length > 0;
   useEffect(() => {
     if (!afterSignup || image || avatarChosen.current) return;
-    const draft = readSignupAvatar(user.id);
-    if (!draft) return;
-    avatarChosen.current = true;
-    setFile(draft);
+    let active = true;
+    readSignupAvatar(user.id).then(draft => {
+      if (!active || !draft || avatarChosen.current) return;
+      avatarChosen.current = true;
+      setFile(draft);
+    }).catch(() => undefined);
+    return () => { active = false; };
   }, [afterSignup, image, user.id, setFile]);
   useSignupGravatar(afterSignup && !image ? user.email : undefined, avatarChosen, setFile);
 

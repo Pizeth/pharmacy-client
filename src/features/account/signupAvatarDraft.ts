@@ -8,6 +8,12 @@ const hasImageSignature = (bytes: Uint8Array, type: string) => {
   return type === "image/webp" && bytes.length >= 16 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) <= bytes.length - 8;
 };
 
+async function decodeDraft(data: string) {
+  const image = new Image();
+  image.src = data;
+  await image.decode();
+}
+
 export async function storeSignupAvatar(userId: string | number, file: File): Promise<boolean> {
   if (!isValidAvatar(file)) return false;
   try {
@@ -19,6 +25,7 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
     });
     const encoded = data.split(",", 2)[1];
     if (!encoded || !hasImageSignature(Uint8Array.from(atob(encoded), char => char.charCodeAt(0)), file.type)) return false;
+    await decodeDraft(data);
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith("razeth.signupAvatar:")) continue;
       let draft: { expires?: number } | null = null;
@@ -36,7 +43,7 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
   }
 }
 
-export function readSignupAvatar(userId: string | number): File | null {
+export async function readSignupAvatar(userId: string | number): Promise<File | null> {
   try {
     const raw = localStorage.getItem(draftKey(userId));
     if (raw === null) return null;
@@ -60,7 +67,14 @@ export function readSignupAvatar(userId: string | number): File | null {
       return null;
     }
     const file = new File([bytes], "Registration avatar", { type: match[1] });
-    if (isValidAvatar(file)) return file;
+    if (isValidAvatar(file)) {
+      const decoded = await decodeDraft(draft.data).then(() => true).catch(() => false);
+      if (!decoded) {
+        if (localStorage.getItem(draftKey(userId)) === raw) clearSignupAvatar(userId);
+        return null;
+      }
+      return localStorage.getItem(draftKey(userId)) === raw ? file : null;
+    }
     clearSignupAvatar(userId);
     return null;
   } catch {
