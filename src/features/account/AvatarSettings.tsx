@@ -149,7 +149,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       if (!draft || avatarChosen.current) return;
       avatarChosen.current = true;
       setFile(draft);
-    }).catch(() => undefined);
+    }).catch(() => { if (active) setDraftChecked(true); });
     return () => { active = false; };
   }, [afterSignup, image, user.id, setFile]);
   useSignupGravatar(afterSignup && draftChecked && !image ? user.email : undefined, avatarChosen, setFile);

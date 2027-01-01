@@ -76,7 +76,7 @@ function restoreDraft(userId: string | number) {
       return null;
     }
     const file = new File([bytes], "Registration avatar", { type: match[1] });
-    if (isValidAvatar(file)) return { file, data: draft.data, raw, expires: draft.expires };
+    if (isValidAvatar(file)) return { file, data: draft.data, raw };
     clearSignupAvatar(userId);
     return null;
   } catch {
