@@ -38,10 +38,17 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
 }
 
 export function readSignupAvatar(userId: string | number): Promise<File | null> {
-  return restoreDraft(userId).catch(() => null);
+  const draft = restoreDraft(userId);
+  if (!draft) return Promise.resolve(null);
+  return decodeDraft(draft.data).then(() => true).catch(() => false).then(decoded => {
+    if (localStorage.getItem(draftKey(userId)) !== draft.raw) return null;
+    if (decoded) return draft.file;
+    clearSignupAvatar(userId);
+    return null;
+  }).catch(() => null);
 }
 
-async function restoreDraft(userId: string | number): Promise<File | null> {
+function restoreDraft(userId: string | number) {
   try {
     const raw = localStorage.getItem(draftKey(userId));
     if (raw === null) return null;
@@ -65,14 +72,7 @@ async function restoreDraft(userId: string | number): Promise<File | null> {
       return null;
     }
     const file = new File([bytes], "Registration avatar", { type: match[1] });
-    if (isValidAvatar(file)) {
-      const decoded = await decodeDraft(draft.data).then(() => true).catch(() => false);
-      if (!decoded) {
-        if (localStorage.getItem(draftKey(userId)) === raw) clearSignupAvatar(userId);
-        return null;
-      }
-      return localStorage.getItem(draftKey(userId)) === raw ? file : null;
-    }
+    if (isValidAvatar(file)) return { file, data: draft.data, raw };
     clearSignupAvatar(userId);
     return null;
   } catch {

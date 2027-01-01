@@ -141,7 +141,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
   const imageUrl = parseImageUrl(urlInput);
   const hasUrlInput = urlInput.trim().length > 0;
   useEffect(() => {
-    if (!afterSignup || image || avatarChosen.current) return;
+    if (!afterSignup || image || avatarChosen.current) return undefined;
     let active = true;
     readSignupAvatar(user.id).then(draft => {
       if (!active) return;
