@@ -317,7 +317,8 @@ vec3 venusCloudAlbedo(vec3 pRot, float timeSec) {
   float lon = atan(pRot.x, pRot.z);
   float yNorm = lat / (PI * 0.5);
 
-  float drift = timeSec * (0.045 * (1.0 - 0.38 * yNorm * yNorm));
+  // Subtle retrograde upper-deck sulfuric swirl (matches standalone & 1x Solar System without rapid spinning)
+  float drift = -timeSec * (0.0045 * (1.0 - 0.35 * yNorm * yNorm));
   vec3 q = rotY(drift) * pRot;
 
   float chevronPhase = lon - drift - abs(yNorm) * 1.75;
@@ -609,7 +610,7 @@ vec3 neptuneBandAlbedo(vec3 pLocal, float rotAngle, float timeSec) {
   float yNorm = lat / (PI * 0.5);
 
   vec3 pRot = rotY(rotAngle) * pLocal;
-  float jetTurb = fbm3(vec3(pRot.x * 3.8 - timeSec * 0.018, pRot.y * 22.0, pRot.z * 3.8)) - 0.5;
+  float jetTurb = fbm3(vec3(pRot.x * 3.8 - timeSec * 0.005, pRot.y * 22.0, pRot.z * 3.8)) - 0.5;
   float fineEddy = fbm3(vec3(pRot.x * 11.0, pRot.y * 48.0, pRot.z * 11.0)) - 0.5;
   float b = yNorm + jetTurb * 0.062 + fineEddy * 0.018;
 
@@ -658,7 +659,7 @@ vec3 neptuneBandAlbedo(vec3 pLocal, float rotAngle, float timeSec) {
   float scooter = exp(-pow(scootDist / 0.55, 2.0)) * 0.82;
 
   // High-altitude supersonic white methane-ice cirrus streaks (sharp, stretched zonally)
-  vec3 cirrusCoord = vec3(pRot.x * 2.2 - timeSec * 0.025, pRot.y * 44.0, pRot.z * 2.2);
+  vec3 cirrusCoord = vec3(pRot.x * 2.2 - timeSec * 0.007, pRot.y * 44.0, pRot.z * 2.2);
   float cNoise = fbm3(cirrusCoord + vec3(jetTurb * 1.4, fineEddy * 0.8, 0.0));
   float cMask = smoothstep(0.67, 0.80, cNoise) * (1.0 - smoothstep(0.64, 0.90, abs(yNorm)));
 
@@ -983,25 +984,25 @@ void main() {
   vec3 B = normalize(planetToView * northLocal);
 
   if (uBodyKind == 0) {
-    // --- SUN: Crisp 4K SDO photosphere with subtle, realistic slow convective plasma shimmer ---
+    // --- SUN: Crisp 4K SDO photosphere with realistic live convective plasma boiling & granulation ---
     vec3 pRot = rotY(uRotation) * pLocal;
 
-    // Gentle, slow convective UV drift so active regions and filaments breathe subtly without distortion
-    float flowX = fbm3(pRot * 4.5 + vec3(uTime * 0.08, -uTime * 0.06, uTime * 0.07)) - 0.5;
-    float flowY = fbm3(pRot * 4.5 + vec3(-uTime * 0.06, uTime * 0.09, -uTime * 0.05) + vec3(9.4, 3.1, -5.7)) - 0.5;
-    vec2 uvFlowA = vec2(fract(uv.x + flowX * 0.0045), clamp(uv.y + flowY * 0.0032, 0.002, 0.998));
-    vec2 uvFlowB = vec2(fract(uv.x - flowX * 0.0032 - uTime * 0.0025), clamp(uv.y - flowY * 0.0024, 0.002, 0.998));
+    // Live convective plasma eddies so photosphere visibly simmers even at 1x Real (25.38d) solar rotation
+    float flowX = fbm3(pRot * 4.8 + vec3(uTime * 0.16, -uTime * 0.12, uTime * 0.14)) - 0.5;
+    float flowY = fbm3(pRot * 4.8 + vec3(-uTime * 0.13, uTime * 0.17, -uTime * 0.11) + vec3(9.4, 3.1, -5.7)) - 0.5;
+    vec2 uvFlowA = vec2(fract(uv.x + flowX * 0.0085), clamp(uv.y + flowY * 0.0062, 0.002, 0.998));
+    vec2 uvFlowB = vec2(fract(uv.x - flowX * 0.0068 - uTime * 0.0042), clamp(uv.y - flowY * 0.0048, 0.002, 0.998));
 
     vec3 tex1 = pow(max(sampleEquirect(uMainTex, uvFlowA, uvDdx, uvDdy).rgb, vec3(0.0)), vec3(2.2));
     vec3 tex2 = pow(max(sampleEquirect(uMainTex, uvFlowB, uvDdx, uvDdy).rgb, vec3(0.0)), vec3(2.2));
-    vec3 plasma = mix(tex1, tex2, 0.24);
+    vec3 plasma = mix(tex1, tex2, 0.34);
 
-    // Delicate fine photospheric micro-granulation (keeps 4K SDO texture sharp and natural)
-    vec2 gran = solarGranules3(pRot * 34.0 + vec3(flowX, flowY, flowX - flowY) * 0.35, uTime * 0.28);
-    float thermalShimmer = 0.94 + 0.12 * fbm3(pRot * 16.0 + vec3(0.0, uTime * 0.14, -uTime * 0.12));
-    plasma = mix(plasma, plasma * vec3(0.86, 0.42, 0.12), gran.y * 0.10);
+    // Living cellular photospheric granulation (bright rising plasma cores + dark intergranular lanes)
+    vec2 gran = solarGranules3(pRot * 28.0 + vec3(flowX, flowY, flowX - flowY) * 0.45, uTime * 0.52);
+    float thermalShimmer = 0.89 + 0.22 * fbm3(pRot * 14.0 + vec3(uTime * 0.10, uTime * 0.24, -uTime * 0.20));
+    plasma = mix(plasma, plasma * vec3(0.80, 0.36, 0.08), gran.y * 0.17);
     plasma *= thermalShimmer;
-    plasma += vec3(1.0, 0.86, 0.48) * gran.x * 0.045;
+    plasma += vec3(1.0, 0.84, 0.44) * gran.x * 0.095;
     plasma = mix(vec3(1.2, 0.48, 0.06), plasma, uTexturesReady);
 
     float mu = clamp(nDotV, 0.0, 1.0);
@@ -1010,11 +1011,11 @@ void main() {
       0.16 + 0.84 * pow(mu, 0.72),
       0.04 + 0.96 * pow(mu, 1.05)
     );
-    float hotFaculae = smoothstep(0.46, 0.95, luma(plasma));
+    float hotFaculae = smoothstep(0.44, 0.94, luma(plasma));
     planetColor = plasma * limbDark * 2.18
-                + vec3(1.0, 0.90, 0.58) * hotFaculae * mu * (0.48 + 0.12 * thermalShimmer);
-    float rimShimmer = 0.88 + 0.12 * sin(atan(p.y, p.x) * 14.0 + uTime * 0.75 + flowX * 3.0);
-    planetColor += vec3(1.0, 0.34, 0.05) * pow(1.0 - mu, 3.5) * 0.96 * rimShimmer;
+                + vec3(1.0, 0.90, 0.58) * hotFaculae * mu * (0.48 + 0.18 * thermalShimmer);
+    float rimShimmer = 0.86 + 0.14 * sin(atan(p.y, p.x) * 14.0 + uTime * 0.85 + flowX * 3.5);
+    planetColor += vec3(1.0, 0.34, 0.05) * pow(1.0 - mu, 3.5) * 0.98 * rimShimmer;
   } else if (uBodyKind == 5) {
     // --- MERCURY: Authentic NASA MESSENGER geology, dark LRM, volcanic plains & aligned relief taps ---
     vec3 pRot = rotY(uRotation) * pLocal;

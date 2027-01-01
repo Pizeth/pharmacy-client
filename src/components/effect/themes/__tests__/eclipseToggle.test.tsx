@@ -159,9 +159,9 @@ describe("EclipseThemeToggle and 404 integration", () => {
     mockedCreateSolarSystemWebGLRenderer.mockReturnValue(null);
     mockedCreateEclipseVortexController.mockReturnValue(null);
 
-    render(<NotFoundUI />);
+    const { container } = render(<NotFoundUI />);
 
-    // Default mode: no "404 — Oh no!!" heading, subtitle IS shown, BACK TO HOME at top-left, standalone Earth + Reset button
+    // Default mode: no "404 — Oh no!!" heading, subtitle IS shown, BACK TO HOME at top-left, standalone Earth + Reset + Shuttle + Gundam
     expect(screen.queryByText("404 — Oh no!!")).not.toBeInTheDocument();
     expect(
       screen.getByText(
@@ -176,6 +176,12 @@ describe("EclipseThemeToggle and 404 integration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Reset Earth position and angle" }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Wandering orbital space shuttle"]'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Floating Razeth GN-001R Gundam"]'),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("img", {
@@ -204,7 +210,7 @@ describe("EclipseThemeToggle and 404 integration", () => {
       screen.getByRole("img", { name: "Rotating planet Earth" }),
     ).toBeInTheDocument();
 
-    // Switching to Moon Orbit hides subtitle & Reset Earth button and shows Moon Orbit full-screen
+    // Switching to Moon Orbit hides subtitle, Reset Earth, Shuttle & Gundam and shows Moon Orbit full-screen
     fireEvent.click(moonOrbitRadio);
     expect(
       screen.getByRole("radio", { name: "Moon Orbit" }),
@@ -216,6 +222,12 @@ describe("EclipseThemeToggle and 404 integration", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Reset Earth position and angle" }),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Wandering orbital space shuttle"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Floating Razeth GN-001R Gundam"]'),
     ).not.toBeInTheDocument();
 
     // Switching to Solar System hides TV & subtitle and mounts full-screen SolarSystem
@@ -232,7 +244,7 @@ describe("EclipseThemeToggle and 404 integration", () => {
       screen.getByRole("img", { name: "Interactive 3D Solar System overview" }),
     ).toBeInTheDocument();
 
-    // Switching back to Default restores subtitle, standalone Earth, and Reset button
+    // Switching back to Default restores subtitle, standalone Earth, Reset button, Shuttle & Gundam
     fireEvent.click(screen.getByRole("radio", { name: "Default" }));
     expect(
       screen.getByText(
@@ -241,6 +253,12 @@ describe("EclipseThemeToggle and 404 integration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Reset Earth position and angle" }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Wandering orbital space shuttle"]'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[aria-label="Floating Razeth GN-001R Gundam"]'),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("img", {

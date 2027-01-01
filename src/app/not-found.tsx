@@ -1,5 +1,7 @@
 "use client";
 
+import FloatingRazethGundam from "@/components/effect/customs/space/FloatingRazethGundam";
+import WanderingSpaceShuttle from "@/components/effect/customs/space/WanderingSpaceShuttle";
 import TV from "@/components/effect/customs/tv/tv";
 import Earth from "@/components/effect/planets/earth";
 import EarthMoonSystem from "@/components/effect/planets/EarthMoonSystem";
@@ -11,13 +13,24 @@ import HomeIcon from "@mui/icons-material/Home";
 import PublicIcon from "@mui/icons-material/Public";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
-import { styled, useMediaQuery, useTheme } from "@mui/material";
+import { keyframes, styled, useMediaQuery, useTheme } from "@mui/material";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
 const PREFIX = "RazethNotFound";
 
 type NotFoundViewMode = "default" | "moon-orbit" | "solar-system";
+
+const beaconPulse = keyframes`
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+`;
 
 const omitTransientProp = (prop: PropertyKey): boolean =>
   typeof prop !== "string" || !prop.startsWith("$");
@@ -101,6 +114,25 @@ const SubtitleText = styled("p", {
   transition: "color 320ms ease",
 }));
 
+const HomeBeacon = styled("span", {
+  name: PREFIX,
+  slot: "HomeBeacon",
+  shouldForwardProp: omitTransientProp,
+})<{ $isDark: boolean }>(({ $isDark }) => ({
+  width: 7,
+  height: 7,
+  borderRadius: "50%",
+  backgroundColor: $isDark ? "#38bdf8" : "#0284c7",
+  boxShadow: $isDark
+    ? "0 0 8px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.8)"
+    : "0 0 6px rgba(2, 132, 199, 0.65)",
+  flexShrink: 0,
+  animation: `${beaconPulse} 2.4s ease-in-out infinite`,
+  "@media (prefers-reduced-motion: reduce)": {
+    animation: "none",
+  },
+}));
+
 const HomeLink = styled(Link, {
   name: PREFIX,
   slot: "HomeLink",
@@ -115,30 +147,48 @@ const HomeLink = styled(Link, {
   justifyContent: "center",
   gap: 8,
   height: 52,
-  padding: "0 18px",
+  padding: "0 18px 0 14px",
   borderRadius: 9999,
+  overflow: "hidden",
   border: `1.5px solid ${
-    $isDark ? "rgba(248, 113, 113, 0.62)" : "rgba(225, 35, 46, 0.58)"
+    $isDark ? "rgba(56, 189, 248, 0.52)" : "rgba(2, 132, 199, 0.45)"
   }`,
-  backgroundColor: $isDark
-    ? "rgba(20, 25, 38, 0.86)"
-    : "rgba(255, 252, 245, 0.88)",
+  background: $isDark
+    ? "linear-gradient(135deg, rgba(10, 19, 38, 0.92) 0%, rgba(17, 32, 62, 0.86) 55%, rgba(9, 17, 35, 0.94) 100%)"
+    : "linear-gradient(135deg, rgba(255, 253, 248, 0.94) 0%, rgba(232, 244, 254, 0.9) 100%)",
   boxShadow: $isDark
-    ? "0 8px 22px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.14)"
-    : "0 6px 18px rgba(41, 37, 36, 0.14), 0 0 0 1px rgba(225, 35, 46, 0.12)",
-  color: $isDark ? "#f8fafc" : "#991b1b",
-  fontSize: "0.82rem",
+    ? "inset 0 1px 0 rgba(186, 230, 253, 0.28), inset 0 -1px 0 rgba(56, 189, 248, 0.16), 0 0 18px rgba(14, 165, 233, 0.22), 0 8px 24px rgba(0, 0, 0, 0.72)"
+    : "inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(14, 116, 144, 0.16), 0 0 0 1px rgba(56, 189, 248, 0.16)",
+  color: $isDark ? "#e0f2fe" : "#0c4a6e",
+  fontSize: "0.78rem",
   fontWeight: 700,
-  letterSpacing: "0.1em",
+  letterSpacing: "0.14em",
   textDecoration: "none",
-  backdropFilter: "blur(12px)",
+  backdropFilter: "blur(14px)",
   transition:
-    "background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 200ms ease",
+    "background 220ms ease, color 200ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 200ms ease",
+  "&::before": {
+    content: '""',
+    position: "absolute",
+    inset: 0,
+    background:
+      "linear-gradient(108deg, transparent 22%, rgba(125, 211, 252, 0.28) 50%, transparent 78%)",
+    transform: "translateX(-115%)",
+    transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+    pointerEvents: "none",
+  },
   "&:hover": {
-    backgroundColor: "#e1232e",
-    borderColor: "#e1232e",
+    borderColor: "#38bdf8",
+    background: $isDark
+      ? "linear-gradient(135deg, rgba(14, 116, 144, 0.85) 0%, rgba(30, 58, 138, 0.92) 100%)"
+      : "linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)",
     color: "#ffffff",
-    transform: "scale(1.03)",
+    boxShadow:
+      "inset 0 1px 0 rgba(224, 242, 254, 0.5), 0 0 26px rgba(56, 189, 248, 0.52), 0 10px 26px rgba(0, 0, 0, 0.65)",
+    transform: "translateY(-1px) scale(1.03)",
+    "&::before": {
+      transform: "translateX(115%)",
+    },
   },
   "&:focus-visible": {
     outline: "2px solid #38bdf8",
@@ -148,10 +198,10 @@ const HomeLink = styled(Link, {
     top: 12,
     left: 12,
     height: 42,
-    padding: "0 12px",
+    padding: "0 12px 0 10px",
     gap: 6,
-    fontSize: "0.72rem",
-    letterSpacing: "0.06em",
+    fontSize: "0.69rem",
+    letterSpacing: "0.08em",
   },
 }));
 
@@ -386,6 +436,9 @@ function DefaultEarthView({
 }: DefaultEarthViewProps) {
   return (
     <>
+      <WanderingSpaceShuttle isDark={isDarkText} />
+      <FloatingRazethGundam isDark={isDarkText} />
+
       <TopHero>
         <TV />
 
@@ -444,6 +497,7 @@ export function NotFoundUI() {
       />
 
       <HomeLink href="/admin" $isDark={isDarkText}>
+        <HomeBeacon $isDark={isDarkText} aria-hidden="true" />
         <HomeIcon fontSize="small" aria-hidden="true" />
         BACK TO HOME
       </HomeLink>

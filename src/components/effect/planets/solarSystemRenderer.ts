@@ -1022,11 +1022,8 @@ export function createSolarSystemWebGLRenderer(
         gl.uniform2f(celestialLoc.uResolution, quadRes, quadRes);
         gl.uniform1i(celestialLoc.uBodyKind, getBodyKindId(bodyKind));
         gl.uniform1f(celestialLoc.uRotation, orientation.rotationRad);
-        // Pass wall-clock uTime only for Sun corona/granulation; planetary spin is driven purely by NASA uRotation
-        gl.uniform1f(
-          celestialLoc.uTime,
-          body.id === "sun" ? params.realTimeSec : 0,
-        );
+        // Pass live realTimeSec so Sun convection/corona and subtle atmospheric weather match standalone 1:1
+        gl.uniform1f(celestialLoc.uTime, params.realTimeSec);
         gl.uniform1f(celestialLoc.uAxialTilt, orientation.axialTiltRad);
         gl.uniform1f(celestialLoc.uPitch, orientation.pitchRad);
         gl.uniform3f(celestialLoc.uSunDir, sunDir[0], sunDir[1], sunDir[2]);
