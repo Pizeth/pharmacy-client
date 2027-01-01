@@ -1,31 +1,22 @@
 import { styled } from "@mui/material/styles";
 import Antenna from "./atenna";
+import Bottom from "./bottom";
+import Buttons from "./buttons";
 import Display from "./display";
 import Lines from "./lines";
-import Buttons from "./buttons";
-import Bottom from "./bottom";
-import Text404 from "./text404";
 
 const PREFIX = "RazethTV";
 const Root = styled("div", {
     name: PREFIX,
     slot: "Root",
     overridesResolver: (_props, styles) => styles.root,
-    // })(({ theme }) => ({
-})<{ size?: number }>(({ theme, size = 100 }) => ({
+})(() => ({
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
     alignItems: "center",
-    // minHeight: "5vmin",
-    // height: `${size}vmin`, // Dynamic height
     position: "relative",
     overflow: "visible",
-    // height: "100vh",
-    // position: "absolute",
-    // top: "50%",
-    // left: "50%",
-    // transform: "translate(-50%, -50%)",
 }));
 
 // ─── Wrapper ──────────────────────────────────────────────────────────────────
@@ -38,9 +29,10 @@ const TVWrapper = styled("div", {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    width: "30em",
-    height: "30em",
-    // backgroundColor: "#c7b29e",
+    width: "auto",
+    height: "auto",
+    paddingTop: "5.25em",
+    paddingBottom: "0.25em",
 }));
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
@@ -54,7 +46,7 @@ const Main = styled("div", {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: "5em",
+    marginTop: 0,
 }));
 
 // ─── TV Body ──────────────────────────────────────────────────────────────────
@@ -91,6 +83,13 @@ const TVBody = styled("div", {
 
 // ─── Curve ────────────────────────────────────────────────────────────────────
 
+const CurveAnchor = styled("div", {
+    name: PREFIX,
+    slot: "CurveAnchor",
+})({
+    position: "relative",
+});
+
 const CurveSVG = styled("svg", {
     name: PREFIX,
     slot: "CurveSVG",
@@ -103,32 +102,37 @@ const CurveSVG = styled("svg", {
     width: "12px",
 }));
 
+function TVChassis() {
+    return (
+        <TVBody>
+            <CurveAnchor>
+                <CurveSVG
+                    version="1.1"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 189.929 189.929"
+                >
+                    <path d="M70.343,70.343c-30.554,30.553-44.806,72.7-39.102,115.635l-29.738,3.951C-5.442,137.659,11.917,86.34,49.129,49.13C86.34,11.918,137.664-5.445,189.928,1.502l-3.95,29.738C143.041,25.54,100.895,39.789,70.343,70.343z" />
+                </CurveSVG>
+            </CurveAnchor>
+            <Display />
+            <Lines />
+            <Buttons />
+        </TVBody>
+    );
+}
+
 const TV = () => {
     return (
         <Root>
             <TVWrapper>
                 <Main>
                     <Antenna />
-                    <TVBody >
-                        <div style={{ position: "relative" }}>
-                            <CurveSVG
-                                version="1.1"
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 189.929 189.929"
-                            >
-                                <path d="M70.343,70.343c-30.554,30.553-44.806,72.7-39.102,115.635l-29.738,3.951C-5.442,137.659,11.917,86.34,49.129,49.13C86.34,11.918,137.664-5.445,189.928,1.502l-3.95,29.738C143.041,25.54,100.895,39.789,70.343,70.343z" />
-                            </CurveSVG>
-                        </div>
-                        <Display />
-                        <Lines />
-                        <Buttons />
-                    </TVBody>
+                    <TVChassis />
                     <Bottom />
                 </Main>
-                {/* <Text404 /> */}
             </TVWrapper>
         </Root>
-    )
-}
+    );
+};
 
-export default TV
+export default TV;
