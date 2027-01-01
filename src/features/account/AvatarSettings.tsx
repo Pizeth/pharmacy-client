@@ -174,27 +174,26 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const concurrentRefresh = user.image !== saved.base;
       const refresh = () => refreshIdentity({ throwOnError: false }).catch(() => undefined);
       const isCurrent = () => lastSave.current === controller && !signal.aborted;
-      let identityConfirmed = false;
+      const fallback = { image: uploadedImage, confirmed: false };
       const reconcile = async () => {
         let result = await refresh();
-        if (!isCurrent()) return uploadedImage;
+        if (!isCurrent()) return fallback;
         if (concurrentRefresh && (result?.error || !result?.data || String(result.data.id) !== String(user.id))) {
           result = await refresh();
         }
-        if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return uploadedImage;
+        if (!isCurrent() || result?.error || !result?.data || String(result.data.id) !== String(user.id)) return fallback;
         const avatar = result.data.image;
-        if (!avatar || avatar === saved.base || avatar === user.image || avatar === image) return uploadedImage;
-        identityConfirmed = true;
+        if (!avatar || avatar === saved.base || avatar === user.image || avatar === image) return fallback;
         setSavedImage(previous => previous === saved ? { ...saved, value: avatar } : previous);
-        return avatar;
+        return { image: avatar, confirmed: true };
       };
-      const reconciliation = reconcile().catch(() => uploadedImage);
-      let confirmed = uploadedImage;
+      const reconciliation = reconcile().catch(() => fallback);
+      let outcome = fallback;
       if (onSaved && !signal.aborted) {
-        const timeoutResult = new Promise<string>(resolve => {
-          signal.addEventListener("abort", () => { resolve(uploadedImage); }, { once: true });
+        const timeoutResult = new Promise<typeof fallback>(resolve => {
+          signal.addEventListener("abort", () => { resolve(fallback); }, { once: true });
         });
-        confirmed = await Promise.race([reconciliation, timeoutResult]);
+        outcome = await Promise.race([reconciliation, timeoutResult]);
         if (upload.current !== controller) return;
       }
       setFile(null);
@@ -203,9 +202,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
       const parentImage = latestImage.current;
-      const finalImage = !identityConfirmed && parentImage && parentImage !== saved.base
+      const finalImage = !outcome.confirmed && parentImage && parentImage !== saved.base
         ? parentImage
-        : confirmed;
+        : outcome.image;
       onSaved?.(finalImage);
     } catch (error) {
       if (upload.current !== controller) return;
