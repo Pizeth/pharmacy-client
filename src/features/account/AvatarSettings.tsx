@@ -201,7 +201,8 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
       const parentImage = latestImage.current;
-      onSaved?.(parentImage && parentImage !== saved.base && parentImage !== uploadedImage ? parentImage : confirmed);
+      const newerParent = signal.aborted && parentImage && parentImage !== saved.base && parentImage !== uploadedImage;
+      onSaved?.(newerParent ? parentImage : confirmed);
     } catch (error) {
       if (upload.current !== controller) return;
       if (signal.aborted) refreshIdentity({ throwOnError: false }).catch(() => undefined);

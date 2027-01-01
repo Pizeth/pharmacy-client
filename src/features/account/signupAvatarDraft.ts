@@ -32,19 +32,28 @@ export async function storeSignupAvatar(userId: string | number, file: File): Pr
 export function readSignupAvatar(userId: string | number): File | null {
   try {
     const raw = localStorage.getItem(draftKey(userId));
-    if (!raw) return null;
+    if (raw === null) return null;
     const draft = JSON.parse(raw) as { userId?: string; data?: string; expires?: number } | null;
     if (!draft || typeof draft.expires !== "number" || !Number.isFinite(draft.expires) || draft.expires <= Date.now()) {
-      localStorage.removeItem(draftKey(userId));
+      clearSignupAvatar(userId);
       return null;
     }
-    if (draft.userId !== String(userId) || typeof draft.data !== "string") return null;
+    if (draft.userId !== String(userId) || typeof draft.data !== "string") {
+      clearSignupAvatar(userId);
+      return null;
+    }
     const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(draft.data);
-    if (!match) return null;
+    if (!match) {
+      clearSignupAvatar(userId);
+      return null;
+    }
     const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
     const file = new File([bytes], "Registration avatar", { type: match[1] });
-    return isValidAvatar(file) ? file : null;
+    if (isValidAvatar(file)) return file;
+    clearSignupAvatar(userId);
+    return null;
   } catch {
+    clearSignupAvatar(userId);
     return null;
   }
 }

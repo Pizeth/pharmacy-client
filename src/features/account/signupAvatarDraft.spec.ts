@@ -44,3 +44,10 @@ it("removes a null draft when reading it", () => {
   expect(readSignupAvatar("42")).toBeNull();
   expect(localStorage.getItem("razeth.signupAvatar:42")).toBeNull();
 });
+
+it.each(["invalid", "data:image/png;base64,==="])("removes corrupt avatar data %s", data => {
+  const key = "razeth.signupAvatar:42";
+  localStorage.setItem(key, JSON.stringify({ userId: "42", expires: Date.now() + 60000, data }));
+  expect(readSignupAvatar("42")).toBeNull();
+  expect(localStorage.getItem(key)).toBeNull();
+});
