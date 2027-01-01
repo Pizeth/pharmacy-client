@@ -8,13 +8,14 @@ jest.mock("./avatarImage", () => ({
 }));
 
 const decode = jest.mocked(decodeDraft);
+const validPng = () => Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), char => char.charCodeAt(0));
 beforeEach(() => {
   localStorage.clear();
   decode.mockReset().mockImplementation(() => Promise.resolve());
 });
 
 it("retains an uploaded registration avatar only for the created account", async () => {
-  const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1])], "avatar.png", { type: "image/png" });
+  const file = new File([validPng()], "avatar.png", { type: "image/png" });
   expect(await storeSignupAvatar("42", file)).toBe(true);
   expect(await readSignupAvatar("43")).toBeNull();
   expect(await readSignupAvatar("42")).toMatchObject({ type: "image/png", size: file.size });
@@ -28,7 +29,7 @@ it("rejects unsupported files and expires stored drafts", async () => {
   expect(await storeSignupAvatar("42", new File(["text"], "avatar.txt", { type: "text/plain" }))).toBe(false);
   const clock = jest.spyOn(Date, "now").mockReturnValue(0);
   try {
-    expect(await storeSignupAvatar("42", new File([new Uint8Array([0x52, 0x49, 0x46, 0x46, 8, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0])], "avatar.webp", { type: "image/webp" }))).toBe(true);
+    expect(await storeSignupAvatar("42", new File([validPng()], "avatar.png", { type: "image/png" }))).toBe(true);
     expect(await readSignupAvatar("42")).not.toBeNull();
     clock.mockReturnValue(24 * 60 * 60 * 1000);
     expect(await readSignupAvatar("42")).toBeNull();
@@ -37,7 +38,7 @@ it("rejects unsupported files and expires stored drafts", async () => {
   }
 });
 it("keeps pending uploads separate across accounts", async () => {
-  const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1])], "avatar.png", { type: "image/png" });
+  const file = new File([validPng()], "avatar.png", { type: "image/png" });
   await storeSignupAvatar("42", file);
   await storeSignupAvatar("43", file);
   clearSignupAvatar("43");
@@ -65,7 +66,7 @@ it.each(["invalid", "data:image/png;base64,==="])("removes corrupt avatar data %
 });
 
 it("rejects undecodable images on both storage and restoration", async () => {
-  const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1])], "avatar.png", { type: "image/png" });
+  const file = new File([validPng()], "avatar.png", { type: "image/png" });
   const key = "razeth.signupAvatar:42";
   expect(await storeSignupAvatar("42", file)).toBe(true);
   decode.mockRejectedValue(new Error("Invalid image"));
