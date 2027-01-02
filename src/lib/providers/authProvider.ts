@@ -2,6 +2,8 @@
 "use client";
 
 import { AuthActionResponse, AuthProvider } from "@refinedev/core";
+import { activationPath, rememberSignup, signupCallback } from "@/lib/auth/activation";
+import { storeSignupAvatar } from "@/features/account/signupAvatarDraft";
 import { authClient } from "@/lib/auth-client";
 import { getGeneratedAvatarUrl } from "@/lib/auth/generatedAvatar";
 import {
@@ -12,8 +14,6 @@ import {
 import type { ClientUser } from "@/lib/auth-client";
 import { SignInResult } from "@/types/auth";
 import {
-  API_URL,
-  COOKIE_TOKEN_KEY,
   LANDING_PAGE,
   TOKEN_KEY,
 } from "@/types/constants";
@@ -52,7 +52,7 @@ export const authProvider: AuthProvider = {
      */
     const redirectTo = getBrowserAuthRedirectTarget(LANDING_PAGE);
 
-    const credentials = { password, fetchOptions: { headers }, callbackURL: redirectTo, rememberMe: false };
+    const credentials = { password, fetchOptions: { headers }, callbackURL: window.location.origin + redirectTo, rememberMe: false };
     const result: SignInResult = identifier.includes("@")
       ? await authClient.signIn.email({ ...credentials, email: identifier })
       : await authClient.signIn.username({ ...credentials, username: identifier });
@@ -85,7 +85,14 @@ export const authProvider: AuthProvider = {
 
     // Token is already captured by authClient.fetchOptions.onSuccess ✅
     // Also set it in axios for dataProvider
-    const token = sessionStorage.getItem(TOKEN_KEY);
+    let token: string | null = null;
+    try {
+      token = sessionStorage.getItem(TOKEN_KEY);
+    } catch {
+      // Use the sign-in response for this in-memory client when storage is blocked.
+      token = data.token ?? null;
+    }
+    if (!token) token = data.token ?? null;
     if (token) setupAxiosAuth(token);
 
     // Respect the callbackUrl if present
@@ -143,7 +150,11 @@ export const authProvider: AuthProvider = {
       };
     }
 
-    sessionStorage.removeItem(TOKEN_KEY);
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Cookie-based logout and redirect still succeed when storage is blocked.
+    }
     // Clear all auth-related cookies
     clearAuthCookies();
     clearAxiosAuth();
@@ -162,12 +173,14 @@ export const authProvider: AuthProvider = {
     //   redirectPath?: string,
     // ) => {
     // Refine passes whatever you call register() with — cast to your shape
-    const { email, username, password, name, captchaToken } = params as {
+    const { email, username, password, name, captchaToken, image, avatarFile } = params as {
       email: string;
       username: string;
       password: string;
       name: string;
       captchaToken?: string;
+      image?: string;
+      avatarFile?: File;
     };
 
     // Build headers if captcha token is provided (matching your login flow)
@@ -175,12 +188,14 @@ export const authProvider: AuthProvider = {
       ? { "x-captcha-response": captchaToken }
       : undefined;
 
+    const callbackURL = signupCallback();
     const { data, error } = await authClient.signUp.email({
       email,
       username,
       password,
       name,
-      callbackURL: new URL("/settings?flow=signup", window.location.origin).href,
+      ...(image ? { image } : {}),
+      callbackURL,
       fetchOptions: { headers }, // 👈 Attach captcha headers here
     });
 
@@ -191,17 +206,19 @@ export const authProvider: AuthProvider = {
         success: false,
         error: {
           name: "RegisterError",
-          message: error.message || error.statusText || "Registration failed",
+          message: error?.message || error?.statusText || "Registration failed",
           statusCode: error?.status ?? 400,
         },
       };
 
+    await rememberSignup(callbackURL, data.user.id, email);
+    const avatarStored = !avatarFile || await storeSignupAvatar(data.user.id, avatarFile);
     return {
       success: true,
-      redirectTo: "/login",
+      redirectTo: activationPath(email),
       successNotification: {
         message: "Registration Successful",
-        description: `Welcome, ${data.user.name}! Please check your email to verify your account.`,
+        description: `Welcome, ${data.user.name}! Please check your email to verify your account.${avatarStored ? "" : " Your selected avatar could not be retained; please choose it again in account settings."}`,
       },
     };
   },
@@ -230,7 +247,7 @@ export const authProvider: AuthProvider = {
       }
 
       return { authenticated: true };
-    } catch (error) {
+    } catch {
       return {
         authenticated: false,
         redirectTo: getUnauthenticatedLoginRedirect(LANDING_PAGE),
@@ -268,30 +285,28 @@ export const authProvider: AuthProvider = {
     //   return null;
     // }
 
-    try {
-      const { data: session, error } = await authClient.getSession();
+    const { data: session, error } = await authClient.getSession();
 
-      if (error || !session?.user) return null;
-      const user = session.user as ClientUser;
+    if (error) throw error;
+    if (!session?.user) return null;
+    const user = session.user as ClientUser;
 
-      return {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.image || getGeneratedAvatarUrl(user.id),
-        role: user.role, // ✅ now typed correctly
-        isLinked: user.isLinked, // 👈 add this
-        profileComplete: user.profileComplete,
-        isVerified: user.emailVerified,
-        roleId: user.roleId,
-        mustChangePassword: user.mustChangePassword,
-        isEnabled: user.isEnabled,
-        isLocked: user.isLocked,
-        isActivated: user.isActivated,
-      };
-    } catch {
-      return null;
-    }
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      image: user.image,
+      avatar: user.image || getGeneratedAvatarUrl(user.id),
+      role: user.role, // ✅ now typed correctly
+      isLinked: user.isLinked, // 👈 add this
+      profileComplete: user.profileComplete,
+      isVerified: user.emailVerified,
+      roleId: user.roleId,
+      mustChangePassword: user.mustChangePassword,
+      isEnabled: user.isEnabled,
+      isLocked: user.isLocked,
+      isActivated: user.isActivated,
+    };
 
     // const session = await authClient.getSession();
     // if (!session.data?.user) return null;

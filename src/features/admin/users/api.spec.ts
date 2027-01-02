@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { usersApi, userSchema } from "./api";
+import { editUserInputSchema, usersApi, userSchema } from "./api";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/types/constants";
 jest.mock("@/lib/auth-client", () => ({ authClient: { admin: { createUser: jest.fn(), updateUser: jest.fn() } } }));
@@ -68,4 +68,12 @@ it("retains safe account timestamps and ban metadata for dedicated details", () 
  const data = userSchema.parse({ id: 12, name: "Jane", email: "jane@example.com", createdAt: new Date("2026-10-27T00:00:00Z"), updatedAt: "2026-10-28T00:00:00Z", banReason: "Review required", banExpires: null, passwordHash: "must-not-be-returned" });
  expect(data).toMatchObject({ createdAt: "2026-10-27T00:00:00.000Z", updatedAt: "2026-10-28T00:00:00Z", banReason: "Review required", banExpires: null });
  expect(data).not.toHaveProperty("passwordHash");
+});
+
+it("allows a stored legacy username only when it is unchanged", () => {
+  const record = userSchema.parse({ id: "12", name: "Jane", username: "jane-doe", email: "jane@example.com" });
+  const schema = editUserInputSchema(record);
+  const input = { ...record, name: "Jane Doe", password: "" };
+  expect(schema.safeParse(input).success).toBe(true);
+  expect(schema.safeParse({ ...input, username: "new-name" }).success).toBe(false);
 });

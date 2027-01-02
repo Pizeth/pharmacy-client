@@ -236,6 +236,7 @@ export function RolesPage() {
           <ResourceDataTable onViewRecord={record => router.push(`/admin/roles/${encodeURIComponent(String(record.id))}`)}
             resourceId="admin/roles"
             table={table}
+            footerRowActions={actions}
             persistence={{
               storageId: "admin/roles",
               storage: adminTableStorage,

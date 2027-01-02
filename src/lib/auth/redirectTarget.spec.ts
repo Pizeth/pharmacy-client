@@ -29,6 +29,10 @@ describe("auth redirect target", () => {
     ).toBe("/dashboard");
   });
 
+  it("rejects paths that normalize to a different host", () => {
+    expect(normalizeInternalRedirectTarget("/..//evil.example", "/dashboard")).toBe("/dashboard");
+  });
+
   it("rejects protocol-relative redirects", () => {
     expect(
       normalizeInternalRedirectTarget("//evil.example/steal", "/dashboard"),

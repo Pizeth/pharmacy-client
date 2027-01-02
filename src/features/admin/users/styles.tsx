@@ -2,7 +2,7 @@
 import { Avatar, IconButton, type IconButtonProps } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import type { CSSInterpolation } from "@mui/system";
-export type AdminUserSlot = "profileSocialLinks" | "profileSocialLink" | "profileHeader" | "profileCover" | "profileBody" | "profileIdentity" | "profileAvatar" | "profileHeading" | "profileContact" | "identity" | "avatar" | "details" | "detailHero" | "detailSection" | "detailHeading" | "detailFields" | "detailField" | "accountList";
+export type AdminUserSlot = "profileSocialLinks" | "profileSocialLink" | "profileHeader" | "profileCover" | "profileBody" | "profileIdentity" | "profileAvatar" | "profileAvatarFrame" | "profileAvatarAction" | "profileHeading" | "profileContact" | "identity" | "avatar" | "details" | "detailHero" | "detailSection" | "detailHeading" | "detailFields" | "detailField" | "accountList";
 function slot(name: Capitalize<AdminUserSlot>) {
   const key = name.charAt(0).toLowerCase() + name.slice(1);
   return { name: "RazethAdminUsers", slot: name, overridesResolver: (_: unknown, styles: Record<string, CSSInterpolation>) => styles[key] };
@@ -80,6 +80,15 @@ export const ProfileAvatar = styled(Avatar, slot("ProfileAvatar"))(({ theme }) =
   backgroundColor: (theme.vars ?? theme).palette.primary.main, color: (theme.vars ?? theme).palette.primary.contrastText,
   fontSize: "2.5rem", fontWeight: 600,
   [theme.breakpoints.down("sm")]: { width: 112, height: 112, fontSize: "2rem", borderWidth: 5 },
+}));
+export const ProfileAvatarFrame = styled("div", slot("ProfileAvatarFrame"))({
+  position: "relative", width: "fit-content",
+});
+export const ProfileAvatarAction = styled(IconButton, slot("ProfileAvatarAction"))(({ theme }) => ({
+  position: "absolute", insetInlineEnd: 0, insetBlockEnd: 0, width: 36, height: 36,
+  border: `1px solid ${(theme.vars ?? theme).palette.divider}`,
+  backgroundColor: (theme.vars ?? theme).palette.background.paper,
+  "&:hover": { backgroundColor: (theme.vars ?? theme).palette.background.default },
 }));
 export const ProfileHeading = styled("div", slot("ProfileHeading"))(({ theme }) => ({
   display: "grid", gap: theme.spacing(1), minWidth: 0, paddingTop: 64, overflowWrap: "anywhere",

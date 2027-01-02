@@ -1,7 +1,7 @@
 import { StyleComponent } from "@/types/classKey";
 import { Theme } from "@emotion/react";
 import { ButtonProps, SxProps } from "@mui/material";
-import { CSSProperties, HtmlHTMLAttributes, ReactNode } from "react";
+import { CSSProperties, HtmlHTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { Meteor, MeteorConfig, MeteorState } from "./theme.interface";
 import { extend } from "lodash";
 import { Field } from "react-hook-form";
@@ -103,7 +103,7 @@ export interface SocialLoginProps extends HtmlHTMLAttributes<HTMLDivElement> {
 }
 
 // export interface SocialButtonProps extends ButtonProps /*ExtendButtonBase<ButtonTypeMap> & ButtonOwnProps */ {
-export interface SocialButtonProps extends HtmlHTMLAttributes<HTMLDivElement> /*ExtendButtonBase<ButtonTypeMap> & ButtonOwnProps */ {
+export interface SocialButtonProps extends Omit<HtmlHTMLAttributes<HTMLDivElement>, "onClick"> /*ExtendButtonBase<ButtonTypeMap> & ButtonOwnProps */ {
   placeholder?: boolean;
   className?: string;
   icon?: ReactNode;
@@ -116,7 +116,7 @@ export interface SocialButtonProps extends HtmlHTMLAttributes<HTMLDivElement> /*
   disabled?: boolean;
   sx?: SxProps<Theme>;
   children?: ReactNode;
-  // onClick?: MouseEventHandler<T> | undefined;
+  onClick?: MouseEventHandler<HTMLElement>;
 }
 
 export interface AuthNavigationProps extends HtmlHTMLAttributes<HTMLDivElement> {

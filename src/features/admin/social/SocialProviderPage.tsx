@@ -12,7 +12,7 @@ import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { ResourceTableCreateButton } from "@/components/Tables/ResourceTableCreateButton";
 import { ResourceTableLoading } from "@/components/Tables/ResourceTableLoading";
 import { ResourceDataTable } from "@/components/Tables/ResourceDataTable";
-import { useMuiDataTable, type DataTableBulkAction, type DataTableCardConfig, type DataTableRowAction } from "@/components/DataTable";
+import { useMuiDataTable, type DataTableCardConfig, type DataTableRowAction } from "@/components/DataTable";
 import { socialApi, type SocialProvider } from "./api";
 import { useAdminAccess } from "./useAdminAccess";
 import { SocialProviderDialog } from "./forms/SocialProviderDialog";
@@ -56,10 +56,6 @@ export function SocialProviderPage() {
     renderBody: ({ row }) => <ResourceStatusBadge active={row.original.isEnabled} activeLabel="Enabled" inactiveLabel="Disabled" />,
     renderMetadata: ({ row }) => <Typography variant="caption"><ProviderWebsite url={row.original.websiteUrl} /></Typography>,
   }), [rowActions]);
-  const selectionActions = useMemo<readonly DataTableBulkAction<SocialProvider>[]>(() => [
-    { id: "edit-selected", label: "Edit selected", color: "error", renderIcon: () => <EditOutlined />, isDisabled: ({ selectedCount, selectedRows }) => selectedCount !== 1 || selectedRows.length !== 1, onClick: ({ selectedRows }) => { if (selectedRows.length === 1) setEditor({ mode: "edit", record: selectedRows[0].original }); } },
-    { id: "delete-selected", label: "Delete selected", color: "primary", renderIcon: () => <DeleteOutlined />, isDisabled: ({ selectedCount, selectedRows }) => selectedCount !== 1 || selectedRows.length !== 1, onClick: ({ selectedRows }) => { if (selectedRows.length === 1) setEditor({ mode: "delete", record: selectedRows[0].original }); } },
-  ], []);
 
   return <ResourcePage showHeader={false} title="Social providers" subtitle="Manage platforms, metadata and availability. Select a row to edit or delete it." maxWidth="xl"><S.Root data-page-content>
     {access.isLoading ? <ResourceTableLoading message="Loading social providers…" /> : !access.allowed ? <Alert severity="error">Administrator access is required.</Alert> : <>
@@ -69,7 +65,7 @@ export function SocialProviderPage() {
       {providers.data && <ResourceDataTable onViewRecord={record => router.push(`/admin/social-provider/${encodeURIComponent(String(record.id))}`)} resourceId="admin/social-providers" persistence={{ storageId: "admin/social-providers", storage: adminTableStorage }} table={table} card={card}
         refreshing={providers.isFetching && !providers.isLoading}
         rowPinning={{ displayMode: "select-sticky" }}
-        selectionBar={{ clearable: true, actions: selectionActions }}
+        footerRowActions={rowActions}
         toolbar={{ searchPlaceholder: "Search social providers…", startContent: <S.Actions><ResourceTableCreateButton startIcon={<AddRounded />} onClick={() => { setEditor({ mode: "create" }); }}>Create provider</ResourceTableCreateButton></S.Actions> }}
         renderDetailPanel={({ row }) => <SocialProviderDetail record={row.original} />}
       />}

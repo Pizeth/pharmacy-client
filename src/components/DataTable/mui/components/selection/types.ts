@@ -97,6 +97,12 @@ export interface DataTableBulkAction<TData extends RowData> {
  * Configuration for the high-level selection status bar.
  */
 export interface DataTableSelectionBarConfig<TData extends RowData> {
+  /** Show the count when this is the table's only selection summary. */
+  readonly showCount?: boolean;
+
+  /** Shared presentation for Clear and actions without a variant. */
+  readonly buttonVariant?: ButtonProps["variant"];
+
   /**
    * Application-defined bulk actions.
    */

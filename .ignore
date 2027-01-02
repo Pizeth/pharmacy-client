@@ -1,0 +1,6 @@
+# Routine search exclusions (read by ripgrep); Git and security are unaffected
+archive/
+.codex-remote-attachments/
+package-lock.json
+*.tsbuildinfo
+.env*

@@ -1,6 +1,7 @@
 import NextLink from "next/link";
 import { render, screen, within } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RecordPageActionsProvider } from "@/components/Tables/recordPageActions";
 import { UserProfileHeader } from "./UserProfileHeader";
 import type { AdminUserDetail } from "./api";
@@ -29,4 +30,16 @@ it("keeps record navigation within the profile cover without a duplicate page ti
   expect(within(actions).getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/admin/users/edit/1");
   expect(within(actions).getByRole("link", { name: "Back to list" })).toBeInTheDocument();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});
+
+it("offers the avatar camera only on the verified owner's profile", () => {
+  const client = new QueryClient();
+  const verified = { ...user, emailVerified: true };
+  const profile = (isSelf: boolean) => <QueryClientProvider client={client}>
+    <ThemeProvider theme={createTheme()}><UserProfileHeader user={verified} isSelf={isSelf} /></ThemeProvider>
+  </QueryClientProvider>;
+  const { rerender } = render(profile(false));
+  expect(screen.queryByRole("button", { name: "Change avatar" })).not.toBeInTheDocument();
+  rerender(profile(true));
+  expect(screen.getByRole("button", { name: "Change avatar" })).toBeEnabled();
 });

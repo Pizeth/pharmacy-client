@@ -15,6 +15,16 @@ import { normalizeIconSize } from "@/utils/themeUtils";
 
 const PREFIX = "RazethSocialButton";
 
+// Plain MUI themes do not define the application's custom shadows.
+function socialButtonPalette(theme: Pick<Theme, "palette"> & { vars?: Theme["vars"] | null }) {
+  const variables: Theme["vars"] | null | undefined = theme.vars;
+  return variables?.palette ?? theme.palette;
+}
+
+function socialButtonShadow(palette: Partial<Pick<Theme["palette"], "customShadows">>) {
+  return palette.customShadows?.neumorphic;
+}
+
 // The main button component
 const SocialButtonRoot = styled(Box, {
   name: PREFIX,
@@ -30,6 +40,15 @@ const SocialButtonRoot = styled(Box, {
     // width: "100%",
     // padding: theme.spacing(1.25, 3),
     textTransform: "none",
+    gap: theme.spacing(1),
+    padding: theme.spacing(1),
+  },
+  "& .MuiButton-root:not(.Mui-disabled)": {
+    color: socialButtonPalette(theme).text.primary,
+    border: `1px solid ${socialButtonPalette(theme).divider}`,
+    backgroundColor: "transparent",
+    boxShadow: socialButtonShadow(socialButtonPalette(theme)),
+    "&:hover": { backgroundColor: socialButtonPalette(theme).action.hover, borderColor: socialButtonPalette(theme).divider, boxShadow: theme.shadows[3] },
     // color: theme.vars.palette.text.primary,
     // borderColor: theme.alpha(theme.vars.palette.text.primary, 0.15),
     // boxShadow: theme.vars.palette.customShadows?.neumorphic,
@@ -104,7 +123,7 @@ const SocialButtonRoot = styled(Box, {
   //   width: "100%",
   //   padding: theme.spacing(1),
   //   textTransform: "none",
-  //   border: `1px solid ${theme.palette.divider}`,
+  //   border: `1px solid ${socialButtonPalette(theme).divider}`,
   //   boxShadow: theme.vars.palette.customShadows.neumorphic,
   //   transition: theme.transitions.create(["transform", "background-color"], {
   //     duration: theme.transitions.duration.standard,
@@ -112,7 +131,7 @@ const SocialButtonRoot = styled(Box, {
   //   }),
   //   "&:hover": {
   //     border: `1px solid ${theme.vars.palette.divider}`,
-  //     backgroundColor: theme.palette.action.hover,
+  //     backgroundColor: socialButtonPalette(theme).action.hover,
   //     transform: "scale(1.05)", // enlarge smoothly
   //     boxShadow: theme.shadows[3],
   //   },
@@ -189,6 +208,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
     size = "small",
     disabled = false,
     placeholder = false,
+    onClick,
     children,
     ...rest
   } = props;
@@ -198,6 +218,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
   const socialIconButton = (
     <IconButton
       {...(disabled || placeholder ? {} : { href, target: "_blank", rel: "noopener noreferrer" })}
+      onClick={placeholder ? undefined : onClick}
       aria-label={label}
       aria-disabled={placeholder || undefined}
       size={size}
@@ -215,7 +236,7 @@ export const SocialButton = (inProps: SocialButtonProps) => {
           {disabled ? <span>{socialIconButton}</span> : socialIconButton}
         </Tooltip>
       ) : (
-        <Button variant={variant} disabled={disabled} fullWidth>
+        <Button variant={variant} disabled={disabled || placeholder} onClick={placeholder ? undefined : onClick} fullWidth>
           {/* {icon} */}
           {/* {icon}
           <SocialButtonLabel variant="body2" preText={preText}>
@@ -244,10 +265,10 @@ export default SocialButton;
 //   width: "100%",
 //   padding: theme.spacing(1),
 //   textTransform: "none",
-//   border: `1px solid ${theme.palette.divider}`,
+//   border: `1px solid ${socialButtonPalette(theme).divider}`,
 //   "&:hover": {
-//     border: `1px solid ${theme.palette.divider}`,
-//     backgroundColor: theme.palette.action.hover,
+//     border: `1px solid ${socialButtonPalette(theme).divider}`,
+//     backgroundColor: socialButtonPalette(theme).action.hover,
 //   },
 //   "& svg": {
 //     width: 16,

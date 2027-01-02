@@ -4,12 +4,29 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
+import { styled } from "@mui/material/styles";
+import PasswordRounded from "@mui/icons-material/PasswordRounded";
+import LinkRounded from "@mui/icons-material/LinkRounded";
+import { PROVIDER_REGISTRY, type RegisteredProviderId } from "@/lib/providers/socialProvider";
+import SocialButton from "@/components/icons/components/socialButton";
+
 import { ResourcePage } from "@/components/layouts/ResourcePage";
 import { RecordCard, RecordSection } from "@/components/Tables/ResourceRecordPage";
 import { authClient, type ClientUser } from "@/lib/auth-client";
 import { API_URL } from "@/types/constants";
 import { ContactSettings } from "./ContactSettings";
-import { AvatarSettings } from "./AvatarSettings";
+import { AvatarSettings } from "@/features/account/AvatarSettings";
+
+const connectableProviders = [
+  ["google", PROVIDER_REGISTRY.google],
+  ["facebook", PROVIDER_REGISTRY.facebook],
+  ["telegram", PROVIDER_REGISTRY.telegram],
+] as const;
+
+const ConnectedAccountRow = styled("div", { name: "RazethConnectedAccounts", slot: "Row" })(({ theme }) => ({
+  display: "flex", alignItems: "center", gap: theme.spacing(1.5),
+  minHeight: 44,
+}));
 
 export default function AccountSettingsPage() {
   const searchParams = useSearchParams();
@@ -136,16 +153,19 @@ export default function AccountSettingsPage() {
             {providers.isError && <Alert severity="error" action={<Button onClick={() => { providers.refetch().catch(() => { console.error("Could not reload sign-in providers."); }); }}>Retry providers</Button>}>Could not load available sign-in providers.</Alert>}
             {accounts.data && <>
               {accounts.data.length === 0 && <Typography>No connected accounts.</Typography>}
-              {Array.from(linkedProviders).map(provider =>
-                <Typography key={provider}>{provider === "credential" ? "Password" : provider}</Typography>
-              )}
-              {(["google", "facebook", "telegram"] as const).filter(provider =>
+              {Array.from(linkedProviders).map(provider => {
+                const entry = PROVIDER_REGISTRY[provider as RegisteredProviderId];
+                const Icon = provider === "credential" ? PasswordRounded : entry?.icon ?? LinkRounded;
+                const name = provider === "credential" ? "Password" : entry?.name ?? provider;
+                return <ConnectedAccountRow key={provider}><Icon /><Typography>{name}</Typography></ConnectedAccountRow>;
+              })}
+              {connectableProviders.filter(([provider]) =>
                 providers.data?.includes(provider) && !linkedProviders.has(provider)
-              ).map(provider => (
-                <Button key={provider} variant="outlined" disabled={pending} onClick={() => { connect(provider).catch(() => { console.error("Account settings request failed."); }); }}>
-                  Connect {provider.charAt(0).toUpperCase() + provider.slice(1)}
-                </Button>
-              ))}
+              ).map(([provider, { icon: Icon, name }]) => {
+                return <SocialButton key={provider} variant="outlined" preText="" icon={<Icon fontSize="medium" />} disabled={pending} onClick={() => { connect(provider).catch(() => { console.error("Account settings request failed."); }); }}>
+                  Connect {name}
+                </SocialButton>;
+              })}
             </>}
           </RecordCard>
         </>}

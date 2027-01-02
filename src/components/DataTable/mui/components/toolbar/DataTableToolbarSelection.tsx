@@ -30,26 +30,28 @@ export function DataTableToolbarSelection<TData extends RowData>(
   const { table } = props;
 
   return (
-    <table.Subscribe source={table.atoms.rowSelection}>
-      {(rowSelection) => {
-        const selectedCount =
-          Object.values(rowSelection).filter(Boolean).length;
+    <span role="status" aria-live="polite" aria-atomic="true">
+      <table.Subscribe source={table.atoms.rowSelection}>
+        {(rowSelection) => {
+          const selectedCount =
+            Object.values(rowSelection).filter(Boolean).length;
 
-        if (selectedCount === 0) {
-          return null;
-        }
+          if (selectedCount === 0) {
+            return null;
+          }
 
-        return (
-          <ToolbarSelectionRoot
-            className={dataTableClasses.toolbarSelection}
-            size="small"
-            icon={<CheckCircleOutlined />}
-            label={`${selectedCount} selected`}
-            color="primary"
-            variant="outlined"
-          />
-        );
-      }}
-    </table.Subscribe>
+          return (
+            <ToolbarSelectionRoot
+              className={dataTableClasses.toolbarSelection}
+              size="small"
+              icon={<CheckCircleOutlined />}
+              label={`${selectedCount} selected`}
+              color="primary"
+              variant="outlined"
+            />
+          );
+        }}
+      </table.Subscribe>
+    </span>
   );
 }

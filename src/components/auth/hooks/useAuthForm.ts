@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useRegistrationAvatar } from "./useRegistrationAvatar";
+
 import { useLogin, useRegister, type RefineError } from "@refinedev/core";
 import { useRouter } from "next/navigation";
 import { useSetAtom } from "jotai";
 import { resetAllValidationsAtom } from "@/Stores/validationStore";
 import { beginLoginAttempt, reportLoginFailure } from "@/lib/auth/loginFeedback";
+import { activationPath } from "@/lib/auth/activation";
 import { loginSchema, registerSchema, type LoginValues, type RegisterValues } from "@/schema/auth.schema";
 import { useAsyncFieldRule, usePasswordValidation } from "@/lib/hooks/useFieldValidation";
 import hybridResolver from "@/lib/validations/hybridResolver";
@@ -34,6 +37,12 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
   const isCaptchaSubmitting = useCallback(() => submissionRef.current !== null, []);
   const [hasCaptchaToken, setHasCaptchaToken] = useState(false);
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
+  const [registrationError, setRegistrationError] = useState("");
+  const [previousMode, setPreviousMode] = useState(mode);
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    setRegistrationError("");
+  }
   const setCaptchaToken = useCallback((token: string | null) => {
     if (token && submissionRef.current) return;
     captchaTokenRef.current = token ? { token, receivedAt: Date.now(), mode } : null;
@@ -63,19 +72,26 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
     form.reset(getDefaults(mode));
     resetAllValidations();
   }, [mode, form, resetAllValidations]);
+
+  const avatar = useRegistrationAvatar(isLogin);
+
   const { mutate: login, isPending } = useLogin();
   const { mutate: register, isPending: isRegisterPending } = useRegister<RegisterValues & {
     captchaToken?: string | null;
+    image?: string;
+    avatarFile?: File;
   }>();
   const { handleSubmit } = form;
   const onSubmit = (values: LoginValues | RegisterValues) => {
     const captcha = captchaTokenRef.current;
-    if (!captcha || captcha.mode !== mode || submissionRef.current || isPending || isRegisterPending) return;
+    if (!captcha || captcha.mode !== mode || submissionRef.current || isPending || isRegisterPending || (!isLogin && avatar.error)) return;
     if (Date.now() - captcha.receivedAt >= CAPTCHA_TTL_MS) {
+      if (!isLogin) setRegistrationError("Human verification expired. Complete the new challenge and try again.");
       setCaptchaToken(null);
       setCaptchaAttempt((attempt) => attempt + 1);
       return;
     }
+    if (!isLogin) setRegistrationError("");
     const submission = Symbol("Turnstile submission");
     submissionRef.current = submission;
     setCaptchaSubmitting(true);
@@ -97,7 +113,7 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
               const error = data.error as RefineError;
               if(error?.name === "EMAIL_NOT_VERIFIED") {
                 const identifier = (values as LoginValues).identifier;
-                router.replace(`/activate?email=${encodeURIComponent(identifier)}`);
+                router.replace(activationPath(identifier));
               }
             }
           },
@@ -108,12 +124,17 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
         });
       }
       else {
-        register({ ...(values as RegisterValues), captchaToken }, {
+        const registration = values as RegisterValues;
+        const image = avatar.file ? undefined : avatar.image;
+        register({ ...registration, captchaToken, ...(image ? { image } : {}), ...(avatar.file ? { avatarFile: avatar.file } : {}) }, {
           onSettled,
+          onError: (error) => {
+            if (submissionRef.current === submission) setRegistrationError(error.message || "Registration failed. Please try again.");
+          },
           onSuccess: (data) => {
             if (submissionRef.current !== submission) return;
             if(!data.success) {
-              console.error("Registration failed:", data.error);
+              setRegistrationError(data.error?.message || "Registration failed. Please try again.");
               return;
             }
           },
@@ -122,7 +143,7 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
     } catch {
       if (submissionRef.current === submission) {
         if (isLogin) reportLoginFailure();
-        else form.setError("root", { message: "Registration could not start. Please try again." });
+        else setRegistrationError("Registration could not start. Please try again.");
       }
       onSettled();
     }
@@ -131,6 +152,6 @@ export function useAuthForm(mode: AuthAction, forgotPasswordUrl: string) {
     window.location.href = forgotPasswordUrl;
   }, [forgotPasswordUrl]);
   const isSubmitting = captchaSubmitting || isPending || isRegisterPending;
-  const isReady = hasCaptchaToken && form.formState.isValid && !form.formState.isValidating && !isSubmitting;
-  return { form, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting };
+  const isReady = hasCaptchaToken && form.formState.isValid && !form.formState.isValidating && !isSubmitting && (isLogin || !avatar.error);
+  return { form, avatar, registrationError, emailFeedback, usernameFeedback, isLogin, isSubmitting, isReady, handleSubmit, onSubmit, handleForgotPassword, captchaAttempt, setCaptchaToken, handleCaptchaExpire, isCaptchaSubmitting };
 }

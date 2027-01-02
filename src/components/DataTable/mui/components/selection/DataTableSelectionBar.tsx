@@ -128,6 +128,8 @@ export function DataTableSelectionBar<TData extends RowData>(
     table,
     actions = [],
     clearable = true,
+    showCount = true,
+    buttonVariant,
     startContent,
     renderStartContent,
     endContent,
@@ -187,13 +189,13 @@ export function DataTableSelectionBar<TData extends RowData>(
                *
                * selected status + application content
                */}
-              <SelectionBarStartRoot
+              {(showCount || renderedStartContent != null) && <SelectionBarStartRoot
                 className={dataTableClasses.selectionBarStart}
                 data-embedded={embedded ? "true" : undefined}
                 direction="row"
                 spacing={1}
               >
-                <SelectionBarStatusRoot
+                {showCount && <SelectionBarStatusRoot
                   className={dataTableClasses.selectionBarStatus}
                   variant="body2"
                   role="status"
@@ -203,10 +205,10 @@ export function DataTableSelectionBar<TData extends RowData>(
                   {selectedCount === 1
                     ? "1 row selected"
                     : `${selectedCount} rows selected`}
-                </SelectionBarStatusRoot>
+                </SelectionBarStatusRoot>}
 
                 {renderedStartContent}
-              </SelectionBarStartRoot>
+              </SelectionBarStartRoot>}
 
               {/**
                * RIGHT SIDE
@@ -223,6 +225,7 @@ export function DataTableSelectionBar<TData extends RowData>(
                 <DataTableBulkActions<TData>
                   actions={actions}
                   context={context}
+                  variant={buttonVariant}
                 />
 
                 {clearable && (
@@ -230,6 +233,7 @@ export function DataTableSelectionBar<TData extends RowData>(
                     className={dataTableClasses.selectionClearButton}
                     size="small"
                     color="inherit"
+                    variant={buttonVariant}
                     aria-label="Clear all selected rows"
                     startIcon={<CloseOutlined fontSize="small" />}
                     onClick={(event) => {
