@@ -209,7 +209,9 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
       const parentImage = latestImage.current;
-      const finalImage = parentImage && parentImage !== parentAtReconcile
+      const finalImage = outcome.confirmed
+        ? outcome.image
+        : parentImage && parentImage !== parentAtReconcile
         ? parentImage
         : !outcome.confirmed && parentImage && parentImage !== saved.base
         ? parentImage

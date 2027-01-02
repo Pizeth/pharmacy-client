@@ -5,6 +5,33 @@ const maxAvatarPixels = 16_000_000;
 export const isValidAvatar = (file: File) => allowedImageTypes.includes(file.type) && file.size > 0 && file.size <= maxAvatarBytes;
 export class AvatarNotFoundError extends Error {}
 
+function assertPixelBudget(bytes: Uint8Array, type: string) {
+  let width = 0;
+  let height = 0;
+  if (type === "image/png" && bytes.length >= 24 && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(12) === 0x49484452) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    width = view.getUint32(16);
+    height = view.getUint32(20);
+  } else if (type === "image/webp" && bytes.length >= 30 && String.fromCharCode(...bytes.slice(12, 16)) === "VP8X") {
+    width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+    height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+  } else if (type === "image/jpeg" && bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    for (let offset = 2; offset + 8 < bytes.length;) {
+      if (bytes[offset] !== 0xff) { offset++; continue; }
+      const marker = bytes[offset + 1];
+      const length = (bytes[offset + 2] << 8) + bytes[offset + 3];
+      if (marker >= 0xc0 && marker <= 0xc3 && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        height = (bytes[offset + 5] << 8) + bytes[offset + 6];
+        width = (bytes[offset + 7] << 8) + bytes[offset + 8];
+        break;
+      }
+      if (length < 2) break;
+      offset += 2 + length;
+    }
+  }
+  if (width > 0 && height > 0 && width * height > maxAvatarPixels) throw new Error("Image dimensions are too large");
+}
+
 export async function fetchAvatar(url: string, signal: AbortSignal) {
   const response = await window.fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal });
   const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
@@ -38,10 +65,7 @@ export async function decodeDraft(data: string) {
   const encoded = data.split(",", 2)[1];
   if (!encoded) throw new Error("Invalid image data");
   const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-  if (data.startsWith("data:image/png") && bytes.length >= 24) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (view.getUint32(12) === 0x49484452 && view.getUint32(16) * view.getUint32(20) > maxAvatarPixels) throw new Error("Image dimensions are too large");
-  }
+  assertPixelBudget(bytes, data.slice(5, data.indexOf(";")));
   const image = new Image();
   image.src = data;
   await image.decode();
