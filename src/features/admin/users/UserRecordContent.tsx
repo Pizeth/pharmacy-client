@@ -100,10 +100,10 @@ export function UserRecordContent({ user, isSelf, canManageRole, accountActions,
     </S.Main>;
   const aside = <S.Aside data-record-sidebar>
       <RecordCard title="Role & access" icon={<BadgeOutlined />}><S.Badges><RoleBadge role={user.userRole} fallback={user.role} /></S.Badges><S.Prose variant="body2" color="text.secondary">{user.userRole?.description || "No role description is available."}</S.Prose><RecordFacts items={[{ label: "Authentication role", value: user.role || "Not specified" }]} />{canManageRole && user.userRole && <Button component={NextLink} href={`/admin/roles/${user.userRole.id}`}>View role & permissions</Button>}</RecordCard>
-      <RecordCard title="Account administration">
+      {(accountActions || !isSelf) && <RecordCard title="Account administration">
         {accountActions}
         {!isSelf && <UserSecurityActions userId={user.id}>{securityActions}</UserSecurityActions>}
-      </RecordCard>
+      </RecordCard>}
       <UserRecordInformation metadata={metadata} user={user} />
     </S.Aside>;
   return <>

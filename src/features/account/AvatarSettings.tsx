@@ -22,7 +22,10 @@ function useSignupGravatar(email: string | undefined, chosen: { current: boolean
       const controller = new AbortController();
       const timeout = setTimeout(() => { controller.abort(); }, 8_000);
       fetchGravatar(email, controller.signal).then(result => {
-        if (result && !controller.signal.aborted && !chosen.current) select(result.file);
+        if (result && !controller.signal.aborted && !chosen.current) {
+          chosen.current = true;
+          select(result.file);
+        }
       }).catch(() => undefined).finally(() => { clearTimeout(timeout); });
       return () => {
         clearTimeout(timeout);
@@ -181,6 +184,7 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       const refresh = () => refreshIdentity({ throwOnError: false }).catch(() => undefined);
       const isCurrent = () => lastSave.current === controller && !signal.aborted;
       const fallback = { image: uploadedImage, confirmed: false };
+      const parentAtReconcile = latestImage.current;
       const reconcile = async () => {
         let result = await refresh();
         if (!isCurrent()) return fallback;
@@ -208,7 +212,11 @@ export function AvatarSettings({ user, afterSignup = false, onSaved, onPendingCh
       setChanging(false);
       setMessage({ error: false, text: "Avatar saved." });
       const parentImage = latestImage.current;
-      const finalImage = !outcome.confirmed && parentImage && parentImage !== saved.base
+      const finalImage = outcome.confirmed
+        ? outcome.image
+        : parentImage && parentImage !== parentAtReconcile
+        ? parentImage
+        : !outcome.confirmed && parentImage && parentImage !== saved.base
         ? parentImage
         : outcome.image;
       onSaved?.(finalImage);
